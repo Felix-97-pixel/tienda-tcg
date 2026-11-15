@@ -20,7 +20,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
       // Rutas que son estrictamente de cliente (compras, carrito, checkout público, wishlist de usuario)
       const isWishlistCustomer =
-        (url === '/wishlist' || url.startsWith('/wishlist/')) &&
+        url.includes('/wishlist') &&
         !url.includes('/count') &&
         !url.includes('/leads');
 
