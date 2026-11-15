@@ -177,6 +177,25 @@ export class CommitTransactionHandler
           );
         }
       }
+
+      // 4. Auto-limpieza de Wishlist: si el comprador adquirió estas cartas, eliminarlas de su lista de deseos
+      if (isApproved && payment.order.userId) {
+        const purchasedProductIds = payment.order.vendorOrders
+          .flatMap((vo) => vo.items.map((it) => it.productId))
+          .filter(Boolean);
+
+        if (purchasedProductIds.length > 0) {
+          await tx.wishlistItem.deleteMany({
+            where: {
+              userId: payment.order.userId,
+              productId: { in: purchasedProductIds },
+            },
+          });
+          this.logger.log(
+            `Wishlist depurada automáticamente para userId=${payment.order.userId} (${purchasedProductIds.length} productos comprados)`,
+          );
+        }
+      }
     });
 
     return {

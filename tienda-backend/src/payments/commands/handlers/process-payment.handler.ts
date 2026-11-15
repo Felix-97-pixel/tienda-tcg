@@ -368,6 +368,25 @@ export class ProcessPaymentHandler implements ICommandHandler<ProcessPaymentComm
             tx,
           );
         }
+
+        // Auto-limpieza de Wishlist: si el comprador adquirió estas cartas, eliminarlas de su lista de deseos
+        if (userId) {
+          const purchasedProductIds = order.vendorOrders
+            .flatMap((vo) => vo.items.map((it) => it.productId))
+            .filter(Boolean);
+
+          if (purchasedProductIds.length > 0) {
+            await tx.wishlistItem.deleteMany({
+              where: {
+                userId,
+                productId: { in: purchasedProductIds },
+              },
+            });
+            this.logger.log(
+              `Wishlist depurada automáticamente para userId=${userId} (${purchasedProductIds.length} productos comprados)`,
+            );
+          }
+        }
       });
     }
 

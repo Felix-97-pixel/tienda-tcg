@@ -19,13 +19,19 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       const isFromAdminUi = referer.includes('/admin') || referer.includes('/superadmin');
 
       // Rutas que son estrictamente de cliente (compras, carrito, checkout público, wishlist de usuario)
-      const isCustomerRoute = url.includes('/cart') || 
-                              url.includes('/wishlist/user') ||
-                              url.includes('/users/me') ||
-                              url.includes('/payments/process') ||
-                              url.includes('/payments/init-transaction') ||
-                              url.includes('/payments/order/') ||
-                              url.includes('/my-account');
+      const isWishlistCustomer =
+        (url === '/wishlist' || url.startsWith('/wishlist/')) &&
+        !url.includes('/count') &&
+        !url.includes('/leads');
+
+      const isCustomerRoute =
+        url.includes('/cart') ||
+        isWishlistCustomer ||
+        url.includes('/users/me') ||
+        url.includes('/payments/process') ||
+        url.includes('/payments/init-transaction') ||
+        url.includes('/payments/order/') ||
+        url.includes('/my-account');
 
       // 1. Si la petición especifica scope de administración explícito o el referer proviene del panel admin
       if ((hasAdminScope || isFromAdminUi) && adminToken) {
@@ -35,7 +41,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       // 2. Si es una ruta estrictamente de cliente, preferir token de cliente
       if (isCustomerRoute) {
         if (customerToken) return customerToken;
-        // Si solo hay token admin en una ruta de cliente, denegar
+        if (adminToken) return adminToken;
         return null;
       }
 

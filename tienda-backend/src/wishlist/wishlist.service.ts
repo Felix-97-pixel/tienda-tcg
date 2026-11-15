@@ -24,7 +24,12 @@ export class WishlistService {
   async getWishlistCount(userId: string) {
     // Find store for the admin
     const store = await this.prisma.store.findFirst({
-      where: { ownerId: userId }
+      where: {
+        OR: [
+          { ownerId: userId },
+          { members: { some: { userId } } }
+        ]
+      }
     });
 
     const products = await this.prisma.product.findMany({
@@ -78,6 +83,140 @@ export class WishlistService {
         storePrice
       };
     });
+  }
+
+  async getProductWishlistLeads(userId: string, productId: string) {
+    const store = await this.prisma.store.findFirst({
+      where: {
+        OR: [
+          { ownerId: userId },
+          { members: { some: { userId } } }
+        ]
+      },
+      include: {
+        originCommune: true,
+      }
+    });
+
+    const wishlistItems = await this.prisma.wishlistItem.findMany({
+      where: { productId },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            phone: true,
+            city: true,
+            addresses: {
+              select: { phone: true, city: true, regionCode: true, isDefault: true }
+            }
+          }
+        },
+        product: {
+          select: {
+            id: true,
+            name: true,
+            imageUrl: true,
+            cardDetail: {
+              select: {
+                expansion: true,
+                collectorNum: true,
+                rarity: true,
+              }
+            },
+            items: store ? {
+              where: { storeId: store.id },
+              select: { price: true, stock: true, condition: true }
+            } : undefined
+          }
+        }
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+
+    const storeCity = (store?.address || store?.originCommune?.name || '').trim().toLowerCase();
+
+    const leads = await Promise.all(
+      wishlistItems.map(async (item) => {
+        const u = item.user;
+        const defaultAddr = u.addresses?.find((a) => a.isDefault) || u.addresses?.[0] || null;
+
+        const rawPhone = (u.phone || defaultAddr?.phone || '').trim();
+        const city = (u.city || defaultAddr?.city || '').trim();
+
+        // Limpieza y normalización de teléfono chileno (+569...)
+        let cleanPhone = rawPhone.replace(/\D/g, '');
+        if (cleanPhone.startsWith('569') && cleanPhone.length === 11) {
+          // OK
+        } else if (cleanPhone.startsWith('9') && cleanPhone.length === 9) {
+          cleanPhone = '56' + cleanPhone;
+        } else if (cleanPhone.length === 8) {
+          cleanPhone = '569' + cleanPhone;
+        }
+
+        const isLocal = storeCity !== '' && city !== '' && (
+          storeCity.includes(city.toLowerCase()) || city.toLowerCase().includes(storeCity)
+        );
+
+        let hasBoughtBefore = false;
+        if (store) {
+          const pastOrderCount = await this.prisma.vendorOrder.count({
+            where: {
+              storeId: store.id,
+              order: { userId: u.id, status: 'PAID' }
+            }
+          });
+          hasBoughtBefore = pastOrderCount > 0;
+        }
+
+        const daysAgo = Math.max(
+          0,
+          Math.floor((Date.now() - new Date(item.createdAt).getTime()) / (1000 * 60 * 60 * 24)),
+        );
+        let freshness: 'HOT' | 'WARM' | 'COLD' = 'HOT';
+        if (daysAgo > 90) {
+          freshness = 'COLD';
+        } else if (daysAgo > 30) {
+          freshness = 'WARM';
+        }
+
+        return {
+          userId: u.id,
+          name: u.name || u.email.split('@')[0],
+          email: u.email,
+          phone: cleanPhone.length >= 8 ? cleanPhone : null,
+          city: city || null,
+          isLocal,
+          hasBoughtBefore,
+          addedAt: item.createdAt,
+          daysAgo,
+          freshness,
+        };
+      })
+    );
+
+    const productInfo = wishlistItems[0]?.product;
+    const availableStock = (productInfo?.items as any[])?.reduce((acc: number, it: any) => acc + (it.stock || 0), 0) || 0;
+    const firstItem = (productInfo?.items as any[]) && (productInfo?.items as any[]).length > 0 ? (productInfo?.items as any[])[0] : null;
+    const storePrice = firstItem ? Number(firstItem.price) : 0;
+    const rawCond = firstItem?.condition;
+    const condition = typeof rawCond === 'object' && rawCond !== null
+      ? (rawCond.displayName || rawCond.name || 'Near Mint')
+      : (typeof rawCond === 'string' ? rawCond : 'Near Mint');
+
+    return {
+      productId,
+      productName: productInfo?.name || '',
+      expansion: productInfo?.cardDetail?.expansion || '',
+      imageUrl: productInfo?.imageUrl || null,
+      storeName: store?.name || 'TapTrade Store',
+      storeSubdomain: store?.subdomain || '',
+      storePrice,
+      availableStock,
+      condition,
+      leads,
+    };
   }
 
 

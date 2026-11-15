@@ -499,7 +499,7 @@ const MyAccount = () => {
       id: "orders" as const,
       label: t("orders"),
       description: t("tab_orders_desc"),
-      count: orders.length > 0 ? orders.length : undefined,
+      count: visibleOrders.length > 0 ? visibleOrders.length : undefined,
       icon: <IconBox className="w-5 h-5" />,
     },
     {

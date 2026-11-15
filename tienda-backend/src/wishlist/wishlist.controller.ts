@@ -17,9 +17,19 @@ export class WishlistController {
 
   @Get('count')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ADMIN)
+  @Roles(Role.ADMIN, Role.SUPERADMIN)
   getWishlistCount(@Req() req: any) {
     return this.wishlistService.getWishlistCount(req.user.userId);
+  }
+
+  @Get('products/:productId/leads')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN, Role.SUPERADMIN)
+  getProductWishlistLeads(
+    @Req() req: any,
+    @Param('productId') productId: string,
+  ) {
+    return this.wishlistService.getProductWishlistLeads(req.user.userId, productId);
   }
 
   @Post(':productId')
