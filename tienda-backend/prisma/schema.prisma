@@ -71,6 +71,7 @@ model Product {
   store        Store?          @relation("StoreCustomProducts", fields: [storeId], references: [id])
   wishlistedBy WishlistItem[]
   buyListItems BuyListItem[]
+  binderItems  UserBinderItem[]
   barcode      String?
   sku          String?
 
@@ -396,6 +397,7 @@ model User {
   stores             Store[]
   companies          Company[]
   wishlist           WishlistItem[]
+  binderItems        UserBinderItem[]
   orders             Order[]
   storeCredits       StoreCredit[]
   creditTransactions StoreCreditTransaction[]
@@ -581,6 +583,30 @@ model WishlistItem {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, productId])
+}
+
+model UserBinderItem {
+  id            String    @id @default(uuid())
+  userId        String
+  productId     String
+  quantity      Int       @default(1)
+  condition     String    @default("NM")
+  language      String    @default("es")
+  isFoil        Boolean   @default(false)
+  priceTarget   Decimal?  @db.Decimal(10, 2)
+  acceptsCredit Boolean   @default(true)
+  acceptsCash   Boolean   @default(true)
+  notes         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product       Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId, condition, language, isFoil])
+  @@index([userId])
+  @@index([productId])
+  @@index([createdAt])
 }
 
 enum Role {

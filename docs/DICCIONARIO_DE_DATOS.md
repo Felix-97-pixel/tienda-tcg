@@ -400,6 +400,23 @@ Lista de deseos de cartas de los compradores.
 * `productId` (`String`, FK -> `Product`, PK compuesta)
 * `createdAt` (`DateTime`, default: `now()`)
 
+### `UserBinderItem`
+Carpeta digital de cartas para venta e intercambio de los jugadores (máx 50 cartas distintas por usuario, con copias/playsets).
+* `id` (`String`, UUID, PK)
+* `userId` (`String`, FK -> `User`): Jugador/coleccionista dueño de la carta.
+* `productId` (`String`, FK -> `Product`): Carta del catálogo maestro de TapTrade.
+* `quantity` (`Int`, default: 1): Número de copias disponibles (ej: playsets de 4 copias, lotes de staples).
+* `condition` (`String`, default: "NM"): Estado físico de la carta (Near Mint, Lightly Played, etc.).
+* `language` (`String`, default: "es"): Idioma de la carta.
+* `isFoil` (`Boolean`, default: false): Acabado foil / brillante.
+* `priceTarget` (`Decimal(10,2)?`): Precio unitario pretendido o estimado (opcional; null = abierto a ofertas).
+* `acceptsCredit` (`Boolean`, default: true): Si el jugador acepta crédito en tienda como medio de pago.
+* `acceptsCash` (`Boolean`, default: true): Si el jugador acepta transferencia/efectivo.
+* `notes` (`String?`): Notas adicionales del jugador.
+* `createdAt` / `updatedAt` (`DateTime`).
+* **Relaciones:** `user`, `product`.
+* **Restricción y unicidad:** `@@unique([userId, productId, condition, language, isFoil])`. Límite de 50 registros únicos por usuario validado a nivel de servicio.
+
 ---
 
 ## 7. Órdenes, Pagos y Transacciones

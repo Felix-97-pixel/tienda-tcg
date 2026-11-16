@@ -18,15 +18,20 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       const hasAdminScope = req.headers && req.headers['x-auth-scope'] === 'admin';
       const isFromAdminUi = referer.includes('/admin') || referer.includes('/superadmin');
 
-      // Rutas que son estrictamente de cliente (compras, carrito, checkout público, wishlist de usuario)
+      // Rutas que son estrictamente de cliente (compras, carrito, checkout público, wishlist y binder de usuario)
       const isWishlistCustomer =
         url.includes('/wishlist') &&
         !url.includes('/count') &&
         !url.includes('/leads');
 
+      const isBinderCustomer =
+        url.includes('/binder') &&
+        !url.includes('/community');
+
       const isCustomerRoute =
         url.includes('/cart') ||
         isWishlistCustomer ||
+        isBinderCustomer ||
         url.includes('/users/me') ||
         url.includes('/payments/process') ||
         url.includes('/payments/init-transaction') ||

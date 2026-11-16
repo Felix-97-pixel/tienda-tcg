@@ -13,6 +13,8 @@
     "contact_support": "Contact & Support",
     "account_menu": {
       "buyer_badge": "Buyer",
+      "binder_title": "My Sell Binder",
+      "binder_desc": "List your cards (up to 50) to local stores",
       "orders_title": "My Orders",
       "orders_desc": "Purchase history and tracking",
       "addresses_title": "Shipping Addresses",
@@ -87,6 +89,8 @@
   },
   "account_menu": {
     "buyer_badge": "Buyer",
+    "binder_title": "My Sell Binder",
+    "binder_desc": "List your cards (up to 50) to local stores",
     "orders_title": "My Orders",
     "orders_desc": "Purchase history and tracking",
     "addresses_title": "Shipping Addresses",

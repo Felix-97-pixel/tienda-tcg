@@ -13,6 +13,8 @@
     "contact_support": "Contacto & Soporte",
     "account_menu": {
       "buyer_badge": "Comprador",
+      "binder_title": "Mi Carpeta de Venta",
+      "binder_desc": "Ofrece tus cartas (hasta 50) a tiendas locales",
       "orders_title": "Mis Pedidos",
       "orders_desc": "Historial y seguimiento de compras",
       "addresses_title": "Direcciones de Envío",
@@ -87,6 +89,8 @@
   },
   "account_menu": {
     "buyer_badge": "Comprador",
+    "binder_title": "Mi Carpeta de Venta",
+    "binder_desc": "Ofrece tus cartas (hasta 50) a tiendas locales",
     "orders_title": "Mis Pedidos",
     "orders_desc": "Historial y seguimiento de compras",
     "addresses_title": "Direcciones de Envío",

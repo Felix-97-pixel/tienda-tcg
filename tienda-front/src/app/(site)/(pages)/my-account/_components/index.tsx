@@ -37,8 +37,10 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconX,
+  IconBookOpen,
 } from "@/components/ui/Icons";
 import CarrierTimeline from "@/components/ui/CarrierTimeline";
+import SellBinderTab from "./SellBinderTab";
 import { useTranslations } from "next-intl";
 
 type UserProfile = {
@@ -134,8 +136,9 @@ type CreditTransaction = {
   };
 };
 
-const normalizeTab = (t: string | null): "orders" | "addresses" | "credits" | "account-details" => {
+const normalizeTab = (t: string | null): "orders" | "addresses" | "credits" | "account-details" | "sell-binder" => {
   if (!t) return "orders";
+  if (t === "sell-binder" || t === "binder" || t === "carpeta" || t === "ventas") return "sell-binder";
   if (t === "credits" || t === "creditos" || t === "saldo" || t === "store-credits") return "credits";
   if (t === "address" || t === "addresses" || t === "direcciones") return "addresses";
   if (t === "account" || t === "account-details" || t === "cuenta") return "account-details";
@@ -152,7 +155,7 @@ const MyAccount = () => {
   const searchParams = useSearchParams();
   const rawTab = searchParams.get("tab");
 
-  const [activeTab, setActiveTab] = useState<"orders" | "addresses" | "credits" | "account-details">(normalizeTab(rawTab));
+  const [activeTab, setActiveTab] = useState<"orders" | "addresses" | "credits" | "account-details" | "sell-binder">(normalizeTab(rawTab));
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [addresses, setAddresses] = useState<UserAddress[]>([]);
@@ -258,7 +261,7 @@ const MyAccount = () => {
     }
   }, [rawTab]);
 
-  const handleTabChange = (tab: "orders" | "addresses" | "credits" | "account-details") => {
+  const handleTabChange = (tab: "orders" | "addresses" | "credits" | "account-details" | "sell-binder") => {
     setActiveTab(tab);
     if (typeof window !== "undefined") {
       window.history.replaceState(null, "", `/my-account?tab=${tab}`);
@@ -515,6 +518,12 @@ const MyAccount = () => {
       description: t("tab_credits_desc"),
       count: storeCredits.length > 0 ? storeCredits.length : undefined,
       icon: <IconCoins className="w-5 h-5" />,
+    },
+    {
+      id: "sell-binder" as const,
+      label: t("sell_binder"),
+      description: t("sell_binder_subtitle"),
+      icon: <IconBookOpen className="w-5 h-5" />,
     },
     {
       id: "account-details" as const,
@@ -1487,6 +1496,9 @@ const MyAccount = () => {
                 </div>
               </div>
             )}
+
+            {/* ══════════ PESTAÑA: CARPETA DE VENTA (SELL BINDER) ══════════ */}
+            {activeTab === "sell-binder" && <SellBinderTab />}
 
             {/* ══════════ PESTAÑA 4: DATOS DE CUENTA (PERFIL PERSONAL) ══════════ */}
             {activeTab === "account-details" && (

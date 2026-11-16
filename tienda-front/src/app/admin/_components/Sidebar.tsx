@@ -28,6 +28,7 @@ import {
   IconSliders,
   IconArrowLeft,
   IconLogout,
+  IconBookOpen,
 } from "@/components/ui/Icons";
 
 interface NavItem {
@@ -111,6 +112,7 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
             { href: "/admin/buylist", label: ta("items.buylist_branch"), icon: <IconRepeat className="w-4 h-4" /> },
             { href: "/admin/price-sync", label: ta("items.price_sync"), icon: <IconRefresh className="w-4 h-4" /> },
             { href: "/admin/wishlist", label: ta("items.wishlist"), icon: <IconHeart className="w-4 h-4" /> },
+            { href: "/admin/sourcing", label: ta("items.sourcing_radar"), icon: <IconBookOpen className="w-4 h-4" /> },
           ],
         },
         {
@@ -152,6 +154,7 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
             { href: "/admin/sealed", label: ta("items.sealed"), icon: <IconBox className="w-4 h-4" /> },
             { href: "/admin/buylist", label: ta("items.buylist_branch"), icon: <IconRepeat className="w-4 h-4" /> },
             { href: "/admin/wishlist", label: ta("items.wishlist"), icon: <IconHeart className="w-4 h-4" /> },
+            { href: "/admin/sourcing", label: ta("items.sourcing_radar"), icon: <IconBookOpen className="w-4 h-4" /> },
           ],
         },
         {
@@ -190,6 +193,7 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
           { href: "/admin/buylist", label: ta("items.buylist_branch"), icon: <IconRepeat className="w-4 h-4" /> },
           { href: "/admin/price-sync", label: ta("items.price_sync"), icon: <IconRefresh className="w-4 h-4" /> },
           { href: "/admin/wishlist", label: ta("items.wishlist"), icon: <IconHeart className="w-4 h-4" /> },
+          { href: "/admin/sourcing", label: ta("items.sourcing_radar"), icon: <IconBookOpen className="w-4 h-4" /> },
         ],
       },
       {

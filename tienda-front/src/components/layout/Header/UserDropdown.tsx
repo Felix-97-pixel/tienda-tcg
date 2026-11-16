@@ -16,6 +16,7 @@ import {
   IconLogout,
   IconChevronDown,
   IconChevronRight,
+  IconBookOpen,
 } from "@/components/ui/Icons";
 
 interface UserDropdownProps {
@@ -131,6 +132,31 @@ export default function UserDropdown({ user }: UserDropdownProps) {
 
           {/* Opciones Principales de Navegación */}
           <div className="space-y-1">
+            <Link
+              href="/my-account?tab=sell-binder"
+              onClick={() => setIsOpen(false)}
+              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-[var(--tt-text-muted)] hover:text-[var(--tt-text-main)] hover:bg-black/5 dark:hover:bg-white/5 transition-all group bg-red-500/5 border border-red-500/20"
+              role="menuitem"
+            >
+              <div className="w-7 h-7 rounded-lg bg-red-500/10 text-red-500 flex items-center justify-center transition-colors">
+                <IconBookOpen className="w-4 h-4" />
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center gap-1.5">
+                  <p className="font-bold text-[var(--tt-text-main)] group-hover:text-red-500 transition-colors">
+                    {tNav("binder_title")}
+                  </p>
+                  <span className="px-1.5 py-0.2 rounded text-[9px] font-black bg-red-500 text-white uppercase">
+                    50 Slots
+                  </span>
+                </div>
+                <p className="text-[10px] text-[var(--tt-text-muted)] opacity-75 group-hover:opacity-100 transition-opacity">
+                  {tNav("binder_desc")}
+                </p>
+              </div>
+              <IconChevronRight className="w-3.5 h-3.5 opacity-50 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all text-red-500" />
+            </Link>
+
             <Link
               href="/my-account?tab=orders"
               onClick={() => setIsOpen(false)}

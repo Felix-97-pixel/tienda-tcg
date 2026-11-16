@@ -12,8 +12,9 @@ export enum Permission {
   CASH_SHIFT_MANAGE = 'CASH_SHIFT_MANAGE',
   STORE_CREDIT_REDEEM = 'STORE_CREDIT_REDEEM',
 
-  // Catálogo, Precios & Inventario
+  // Catálogo, Precios, Inventario & Sourcing
   CATALOG_READ = 'CATALOG_READ',
+  SOURCING_READ = 'SOURCING_READ',
   LOCAL_STOCK_MANAGE = 'LOCAL_STOCK_MANAGE',
   GLOBAL_PRICE_SYNC = 'GLOBAL_PRICE_SYNC',
 
@@ -37,6 +38,7 @@ export const ROLE_PERMISSIONS: Record<string, Permission[]> = {
     Permission.WALLET_WITHDRAW,
     Permission.ORDERS_MANAGE_ALL,
     Permission.CATALOG_READ,
+    Permission.SOURCING_READ,
     Permission.POS_ACCESS,
   ],
   BRANCH_MANAGER: [
@@ -44,6 +46,7 @@ export const ROLE_PERMISSIONS: Record<string, Permission[]> = {
     Permission.CASH_SHIFT_MANAGE,
     Permission.STORE_CREDIT_REDEEM,
     Permission.CATALOG_READ,
+    Permission.SOURCING_READ,
     Permission.LOCAL_STOCK_MANAGE,
     Permission.GLOBAL_PRICE_SYNC,
     Permission.ORDERS_DISPATCH,

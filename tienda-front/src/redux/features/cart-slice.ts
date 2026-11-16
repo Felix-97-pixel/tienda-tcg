@@ -48,8 +48,19 @@ const getInitialCartState = (): InitialState => {
       const stored = localStorage.getItem(CART_STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
+        const rawItems = Array.isArray(parsed.items) ? parsed.items : [];
+        const sanitizedItems: CartItem[] = rawItems.map((it: any) => ({
+          ...it,
+          price: typeof it.price === "number" ? it.price : parseFloat(String(it.price || 0)) || 0,
+          discountedPrice:
+            typeof it.discountedPrice === "number"
+              ? it.discountedPrice
+              : parseFloat(String(it.discountedPrice ?? it.price ?? 0)) || 0,
+          quantity: typeof it.quantity === "number" ? it.quantity : parseInt(String(it.quantity || 1), 10) || 1,
+        }));
+
         return {
-          items: Array.isArray(parsed.items) ? parsed.items : [],
+          items: sanitizedItems,
           appliedCoupons: Array.isArray(parsed.appliedCoupons) ? parsed.appliedCoupons : [],
         };
       }
@@ -91,6 +102,11 @@ export const cart = createSlice({
       const existingItem = state.items.find((item) => item.id === id);
       
       const actualStock = stock !== undefined ? stock : 999;
+      const numPrice = typeof price === "number" ? price : parseFloat(String(price || 0)) || 0;
+      const numDiscountedPrice =
+        typeof discountedPrice === "number"
+          ? discountedPrice
+          : parseFloat(String(discountedPrice ?? numPrice ?? 0)) || 0;
 
       if (existingItem) {
         if (existingItem.quantity + quantity <= actualStock) {
@@ -104,9 +120,9 @@ export const cart = createSlice({
           productId,
           slug: action.payload.slug,
           title,
-          price,
+          price: numPrice,
           quantity: quantity > actualStock ? actualStock : quantity,
-          discountedPrice,
+          discountedPrice: numDiscountedPrice,
           inventoryItemId: action.payload.inventoryItemId,
           stock: actualStock,
           storeId: action.payload.storeId,
@@ -171,7 +187,12 @@ export const selectCartItemsWithDiscounts = createSelector(
   [selectCartItems, selectAppliedCoupons],
   (items, coupons) => {
     return items.map(item => {
-      let finalPrice = item.discountedPrice;
+      const baseDiscountedPrice =
+        typeof item.discountedPrice === "number"
+          ? item.discountedPrice
+          : parseFloat(String(item.discountedPrice ?? item.price ?? 0)) || 0;
+
+      let finalPrice = baseDiscountedPrice;
       let appliedCoupon = null;
 
       if (item.storeId) {
@@ -186,8 +207,8 @@ export const selectCartItemsWithDiscounts = createSelector(
             applies = coupon.applicableItemIds.includes(String(item.inventoryItemId || item.id));
           } else {
             if (coupon.scope === 'STORE_WIDE') applies = true;
-            if (coupon.scope === 'CATEGORY_SPECIFIC' && item.categoryId && coupon.categories.some(c => c.id === item.categoryId)) applies = true;
-            if (coupon.scope === 'GAME_SPECIFIC' && item.gameId && coupon.games.some(g => g.id === item.gameId)) applies = true;
+            if (coupon.scope === 'CATEGORY_SPECIFIC' && item.categoryId && coupon.categories?.some(c => c.id === item.categoryId)) applies = true;
+            if (coupon.scope === 'GAME_SPECIFIC' && item.gameId && coupon.games?.some(g => g.id === item.gameId)) applies = true;
           }
 
           if (applies && coupon.discountPercent > maxDiscount) {
@@ -197,16 +218,19 @@ export const selectCartItemsWithDiscounts = createSelector(
         }
 
         if (bestCoupon) {
-          finalPrice = item.discountedPrice * (1 - (bestCoupon.discountPercent / 100));
+          finalPrice = baseDiscountedPrice * (1 - (bestCoupon.discountPercent / 100));
           appliedCoupon = bestCoupon;
         }
       }
 
+      const numFinalPrice = typeof finalPrice === "number" ? finalPrice : parseFloat(String(finalPrice)) || 0;
+      const discountDiff = Math.max(0, baseDiscountedPrice - numFinalPrice);
+
       return {
         ...item,
-        originalPrice: item.discountedPrice,
-        finalPrice: parseFloat(finalPrice.toFixed(2)),
-        discountAmount: parseFloat((item.discountedPrice - finalPrice).toFixed(2)),
+        originalPrice: baseDiscountedPrice,
+        finalPrice: parseFloat(numFinalPrice.toFixed(2)),
+        discountAmount: parseFloat(discountDiff.toFixed(2)),
         appliedCouponCode: appliedCoupon?.code,
       };
     });
@@ -215,14 +239,18 @@ export const selectCartItemsWithDiscounts = createSelector(
 
 export const selectTotalPrice = createSelector([selectCartItemsWithDiscounts], (items) => {
   const total = items.reduce((acc, item) => {
-    return acc + item.finalPrice * item.quantity;
+    const p = typeof item.finalPrice === "number" ? item.finalPrice : parseFloat(String(item.finalPrice)) || 0;
+    const q = typeof item.quantity === "number" ? item.quantity : parseInt(String(item.quantity), 10) || 1;
+    return acc + p * q;
   }, 0);
   return parseFloat(total.toFixed(2));
 });
 
 export const selectTotalDiscount = createSelector([selectCartItemsWithDiscounts], (items) => {
   const totalDiscount = items.reduce((acc, item) => {
-    return acc + item.discountAmount * item.quantity;
+    const d = typeof item.discountAmount === "number" ? item.discountAmount : parseFloat(String(item.discountAmount)) || 0;
+    const q = typeof item.quantity === "number" ? item.quantity : parseInt(String(item.quantity), 10) || 1;
+    return acc + d * q;
   }, 0);
   return parseFloat(totalDiscount.toFixed(2));
 });
