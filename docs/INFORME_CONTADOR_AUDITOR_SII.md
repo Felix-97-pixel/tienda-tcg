@@ -43,78 +43,92 @@ Durante el diseño financiero se evaluaron dos alternativas para liquidar el din
 
 ---
 
-## 3. Estructura de Cobros y Flujo Numérico de una Orden Online
+## 3. Estructura de Cobros y Flujo Numérico de una Orden Online (Modelo V3.0)
 
-En el Marketplace Online, todos los precios publicados por las tiendas son **Precios Brutos en CLP (IVA 19% incluido)**, redondeados a la decena conforme a la Ley N° 20.956.
+En el Marketplace Online de TapTrade rigen los siguientes principios tributarios y comerciales:
+1. **Precios Transparentes al Comprador (0% Sobrecargo al Checkout):**  
+   El comprador final paga estrictamente el valor de los productos seleccionados más el costo del despacho:
+   $$\text{Total Cobrado al Comprador} = \text{Subtotal Productos (IVA incluido)} + \text{Despacho (IVA incluido)}$$
+   No se agregan líneas sorpresa de comisiones de plataforma ni recargos de pasarela en el pago del cliente.
+2. **Precios Brutos con IVA Incluido (Ley N° 20.956 de Redondeo):**  
+   Todos los precios publicados en catálogo incluyen el IVA (19%) de la tienda vendedora y están redondeados a la decena más cercana conforme a la ley chilena.
+3. **Comisión de Intermediación Tecnológica a la Tienda (3.00% Neto + IVA):**  
+   TapTrade cobra a la tienda vendedora una comisión del **3% neto más IVA (19%)** sobre las ventas generadas, la cual se retiene directamente de la liquidación en el libro mayor (*escrow ledger*). TapTrade emite a la tienda la **Factura Electrónica Afecta (Cód. 33)** por esta comisión, otorgándole crédito fiscal.
+
+---
 
 ### Ejemplo Numérico de una Venta Online (`CheckoutPricingService`)
 Supongamos que un comprador adquiere cartas de la **Tienda A** por **$100.000 CLP (Bruto)** con un despacho por **$3.690 CLP (Bruto)**, pagando mediante **Webpay Plus (Transbank)**:
 
 | Concepto | Fórmula / Regla | Monto Neto (CLP) | IVA 19% (CLP) | Monto Bruto (CLP) | Destinatario Contable |
 |---|---|---:|---:|---:|---|
-| **1. Venta de Tienda (Productos + Envío)** | $100.000 + $3.690 | $87.134 | $16.556 | **$103.690** | **Fondos de Terceros (Tienda A)** |
-| **2. Cargo por Servicio TapTrade al Comprador (3% Neto + IVA)** | 3% sobre $103.690 | $3.111 | $591 | **$3.702** | **Ingreso Propio TapTrade SpA** |
-| **3. Comisión al Vendedor (Parametrizable: 0% por defecto)** | 0% (o % según acuerdo) | $0 | $0 | **$0** | **Ingreso Propio TapTrade SpA** |
-| **4. Recargo Pasarela (Gross-up Webpay 2,29% + IVA)** | Cubre retención de Transbank | $2.521 | $479 | **$3.000** | **Retenido por Transbank S.A.** |
-| **TOTAL COBRADO AL COMPRADOR (`amountToCharge`)** | (1) + (2) + (4) | — | — | **$110.392** | Recaudado en Pasarela |
+| **1. Total Venta Tienda A (Productos + Envío)** | $100.000 + $3.690 | $87.134 | $16.556 | **$103.690** | **Venta de Tienda A (Boleta/Factura al Cliente)** |
+| **2. Comisión TapTrade a la Tienda (3% Neto + IVA)** | 3% sobre $103.690 | $3.111 | $591 | **$3.702** | **Ingreso Propio TapTrade (Factura a Tienda A)** |
+| **3. Abono Líquido a la Tienda en Billetera (Payout)** | (1) - (2) | — | — | **$99.988** | **Pasivo Mandato por Rendir a Tienda A** |
+| **4. Costo Pasarela Transbank (2.29% + IVA aprox.)** | Retención peor caso Transbank | $2.375 | $451 | **$2.826** | **Costo Operacional Pasarela (Factura Transbank)** |
+| **TOTAL COBRADO AL COMPRADOR (`amountToCharge`)** | Productos + Envío | — | — | **$103.690** | **Recaudado en Pasarela Webpay Plus** |
 
 ---
 
 ## 4. Contabilización Propuesta y Asientos Tipo (Libro Diario / Mayor)
 
-El software de TapTrade cuenta con un **Libro Mayor Financiero Inmutable (`WalletTransaction`)** que registra cada operación sin sobrescribir saldos históricos. A continuación se presentan los asientos contables propuestos para validación del Contador Auditor (usando el ejemplo anterior de **$110.392** cobrados en Webpay):
+El software de TapTrade cuenta con un **Libro Mayor Financiero Inmutable (`WalletTransaction`)** que registra cada operación sin sobrescribir saldos históricos. A continuación se presentan los asientos contables para validación del Contador Auditor utilizando el ejemplo anterior (**$103.690 cobrados en Webpay Plus**):
 
-### Asiento 1: Recaudación de Venta Online Confirmada
-Cuando el comprador paga **$110.392** en Webpay Plus:
-- **Disponible por cobrar a Transbank:** $107.392 (Total cobrado $110.392 menos $3.000 retenidos por Transbank).
-- **Pasivo por Fondos de Terceros (Tienda A):** $103.690.
-- **Ingreso Propio Neto de TapTrade (Cargo por Servicio 3%):** $3.111.
-- **IVA Débito Fiscal Propio de TapTrade:** $591.
-
-| Cuenta Contable | Naturaleza | Debe (CLP) | Haber (CLP) |
-|---|---|---:|---:|
-| Cuentas por Cobrar Pasarela (Transbank / MercadoPago) | Activo Circulante | $107.392 | |
-| Costo de Procesamiento Pasarela por Facturar (Provisión) | Gasto / Activo Transitorio | $3.000 | |
-| **a** Fondos por Rendir a Tiendas (Mandato Terceros — Tienda A) | **Pasivo Circulante** | | **$103.690** |
-| **a** Ingresos por Comisiones y Servicios de Plataforma | **Resultado Ganancia** | | **$3.111** |
-| **a** IVA Débito Fiscal (Propio TapTrade) | **Pasivo Impuesto** | | **$591** |
-| *Glosa: Registro de orden online #ORD-XXX recaudada por cuenta de Tienda A y comisión TapTrade.* | | **$110.392** | **$110.392** |
-
-### Asiento 2: Recepción de Factura Mensual de Transbank / MercadoPago
-A fin de mes, Transbank emite a TapTrade SpA su Factura Electrónica Afecta por las comisiones de procesamiento retenidas ($2.521 Neto + $479 IVA = $3.000 Bruto):
+### Asiento 1: Recaudación de Venta Online y Devengo de Comisión
+Cuando el comprador paga **$103.690** en Webpay Plus:
+- **Disponible por cobrar a Transbank:** $100.864 (Total $103.690 menos $2.826 retenidos por Transbank).
+- **Costo de procesamiento Transbank por facturar:** $2.826.
+- **Pasivo por Fondos de Terceros por Rendir (Tienda A):** $99.988 (Saldo líquido exacto en su Wallet).
+- **Ingreso Propio Neto de TapTrade (Comisión 3%):** $3.111.
+- **IVA Débito Fiscal Propio de TapTrade (19% sobre comisión):** $591.
 
 | Cuenta Contable | Naturaleza | Debe (CLP) | Haber (CLP) |
 |---|---|---:|---:|
-| Gasto Comisiones Bancarias y Pasarela de Pago | Resultado Pérdida | $2.521 | |
-| IVA Crédito Fiscal (Factura Transbank / MercadoPago) | Activo Impuesto | $479 | |
-| **a** Costo de Procesamiento Pasarela por Facturar (Provisión) | Activo Transitorio | | **$3.000** |
-| *Glosa: Reconocimiento de Factura Electrónica de Transbank y uso de IVA Crédito Fiscal.* | | **$3.000** | **$3.000** |
+| Cuentas por Cobrar Pasarela (Transbank / MercadoPago) | Activo Circulante | $100.864 | |
+| Costo de Procesamiento Pasarela por Facturar (Provisión) | Gasto / Activo Transitorio | $2.826 | |
+| **a** Fondos por Rendir a Tiendas (Mandato Terceros — Tienda A) | **Pasivo Circulante** | | **$99.988** |
+| **a** Ingresos por Comisiones de Marketplace | **Resultado Ganancia** | | **$3.111** |
+| **a** IVA Débito Fiscal (Comisión TapTrade — F29 Cód. 538) | **Pasivo Impuesto** | | **$591** |
+| *Glosa: Registro de orden online #ORD-XXX recaudada por mandato de Tienda A y comisión propia.* | | **$103.690** | **$103.690** |
 
-### Asiento 3: Liquidación y Transferencia Bancaria a la Tienda (`WithdrawalRequest`)
-Cuando la orden pasa a estado `DELIVERED` y se ejecuta la transferencia bancaria (TEF) del lote de liquidación a la cuenta corriente de la **Tienda A** por **$103.690**:
+### Asiento 2: Recepción de Factura Electrónica Mensual de Transbank
+A fin de mes, Transbank emite a TapTrade SpA su Factura Electrónica Afecta por las comisiones de procesamiento retenidas ($2.375 Neto + $451 IVA = $2.826 Bruto):
 
 | Cuenta Contable | Naturaleza | Debe (CLP) | Haber (CLP) |
 |---|---|---:|---:|
-| Fondos por Rendir a Tiendas (Mandato Terceros — Tienda A) | Pasivo Circulante | $103.690 | |
-| **a** Banco Cuenta Corriente TapTrade SpA | Activo Disponible | | **$103.690** |
-| *Glosa: Pago de Liquidación #LIQ-XXX a Tienda A según cartola bancaria y detalle de sub-órdenes.* | | **$103.690** | **$103.690** |
+| Gasto Comisiones Bancarias y Pasarela de Pago | Resultado Pérdida | $2.375 | |
+| IVA Crédito Fiscal (Factura Transbank — F29 Cód. 520) | Activo Impuesto | $451 | |
+| **a** Costo de Procesamiento Pasarela por Facturar (Provisión) | Activo Transitorio | | **$2.826** |
+| *Glosa: Reconocimiento de Factura Electrónica de Transbank y uso de IVA Crédito Fiscal.* | | **$2.826** | **$2.826** |
+
+### Asiento 3: Emisión de Factura de Comisión a la Tienda A (DTE Cód. 33)
+TapTrade emite a fin de mes la Factura Electrónica Afecta por **$3.702 Bruto** ($3.111 Neto + $591 IVA) a la razón social y RUT de la Tienda A. Como el ingreso y el IVA débito ya se devengaron en el Asiento 1, la emisión del DTE respalda la operación ante el SII y le confiere a la tienda su derecho a **$591 de IVA Crédito Fiscal**.
+
+### Asiento 4: Liquidación y Transferencia Bancaria (TEF) a la Tienda (`WithdrawalRequest`)
+Cuando los pedidos pasan a estado `DELIVERED` y se ejecuta la transferencia bancaria (TEF) del lote de liquidación a la cuenta corriente de la **Tienda A** por **$99.988**:
+
+| Cuenta Contable | Naturaleza | Debe (CLP) | Haber (CLP) |
+|---|---|---:|---:|
+| Fondos por Rendir a Tiendas (Mandato Terceros — Tienda A) | Pasivo Circulante | $99.988 | |
+| **a** Banco Cuenta Corriente TapTrade SpA | Activo Disponible | | **$99.988** |
+| *Glosa: Pago de Liquidación #LIQ-XXX a Tienda A según cartola bancaria y comprobante TEF.* | | **$99.988** | **$99.988** |
 
 ---
 
 ## 5. Esquema de Emisión de Documentos Tributarios Electrónicos (DTE)
 
 1. **De la Tienda Vendedora al Comprador Final:**
-   - La tienda emite su propia **Boleta Electrónica (Cód. 39 o 41)** o **Factura Electrónica (Cód. 33)** al comprador por el valor bruto de sus productos más el despacho (**$103.690** en el ejemplo).
-   - El panel de la tienda en TapTrade le entrega el desglose exacto de cada venta (`Neto: $87.134`, `IVA 19%: $16.556`, `Bruto: $103.690`) y un archivo CSV/Excel mensual para su contador.
-2. **De TapTrade SpA al Comprador Final:**
-   - TapTrade emite **Boleta Electrónica Afecta (Cód. 39)** por el cargo de intermediación/servicio cobrado al comprador.
-3. **De TapTrade SpA a la Tienda Vendedora:**
+   - La tienda emite su propia **Boleta Electrónica (Cód. 39 o 41)** o **Factura Electrónica (Cód. 33)** al comprador por el valor bruto total de los productos más el despacho (**$103.690** en el ejemplo).
+   - El panel de la tienda en TapTrade entrega el desglose exacto de cada venta (`Neto: $87.134`, `IVA 19%: $16.556`, `Bruto: $103.690`) y un archivo CSV/Excel mensual para su contador.
+2. **De TapTrade SpA a la Tienda Vendedora:**
    - TapTrade emite **Factura Electrónica Afecta (Cód. 33)** a la razón social de la tienda por:
-     - Su **Suscripción Mensual del Plan SaaS en UF + IVA**.
-     - La **Comisión al Vendedor retenida** (en caso de que la tienda tenga pactada una comisión porcentual descontada de sus ventas).
-   - Esa factura constituye **Gasto Aceptado e IVA Crédito Fiscal** para la tienda en su propio F29.
+     - La **Comisión de Marketplace retenida** ($3.111 Neto + $591 IVA = $3.702 en el ejemplo).
+     - La **Suscripción Mensual SaaS en UF + IVA** contratada (Starter, Store, Mega Store, Enterprise).
+   - Estas facturas constituyen **Gasto Aceptado e IVA Crédito Fiscal** para la tienda en su propio F29.
+3. **Del Comprador Final:**
+   - Como TapTrade no aplica cargos adicionales de servicio ni sobrecostos al comprador (0% recargo sorpresa), TapTrade **no emite boleta al comprador**, ya que toda la mercadería y el envío son facturados íntegramente por la tienda vendedora.
 4. **De Transbank / MercadoPago a TapTrade SpA:**
-   - La pasarela emite mensualmente su **Factura Electrónica Afecta (Cód. 33)** a TapTrade SpA por las comisiones de procesamiento retenidas, la cual TapTrade utiliza como **IVA Crédito Fiscal** y gasto operacional.
+   - La pasarela emite mensualmente su **Factura Electrónica Afecta (Cód. 33)** a TapTrade SpA por las tarifas de adquirencia retenidas, la cual TapTrade utiliza como **IVA Crédito Fiscal (Cód. 520 del F29)** y gasto operacional tributario.
 
 ---
 
@@ -137,17 +151,17 @@ Al reunirte con el Contador Auditor, entrégale este documento y pídele validar
    - Confirmar los códigos de giro ante el SII para cubrir tanto la **edición/suscripción de software SaaS** (ej. *620100 / 620200 / 631100 - Portales Web y Procesamiento de Datos*) como el **servicio de intermediación/comisión en marketplace**.
 2. **Validación de la Cláusula de Mandato Mercantil en los Términos y Condiciones:**
    - Revisar que el contrato digital de adhesión que aceptan las tiendas al registrarse establezca expresamente el **Mandato Mercantil de Recaudación** (Art. 233 y siguientes del Código de Comercio), dejando constancia de que TapTrade recauda en nombre y por cuenta de la tienda y que la tienda es la obligada a emitir la Boleta/Factura al comprador por la mercadería.
-3. **Tratamiento del Recargo de Pasarela (`gatewayFee`) en la Boleta de TapTrade:**
-   - Confirmar si en la Boleta Electrónica (Cód. 39) que TapTrade emite al comprador final por el servicio de plataforma se debe incluir la suma del **Cargo por Servicio (3% + IVA) + Recargo de Pasarela (`$3.702 + $3.000 = $6.702 Bruto`)**, de modo que el IVA Débito de esa boleta calce 1:1 contra el IVA Crédito de la factura que Transbank/MercadoPago le entrega a TapTrade a fin de mes.
+3. **Tratamiento del Costo de Pasarela de Pago (Transbank / Mercado Pago):**
+   - Confirmar el registro contable del costo financiero de procesamiento retenido por Transbank (aprox. 2.29% + IVA) como gasto operacional y la acreditación de su IVA Crédito Fiscal (Cód. 520 del F29) para rebajar el IVA Débito mensual de TapTrade.
 4. **Cuentas del Plan de Cuentas y Respaldo de Auditoría para la Cuenta de Pasivo "Fondos por Rendir a Tiendas":**
    - Confirmar que el reporte de **Lotes de Liquidación (`WithdrawalRequest`)** que genera el sistema (el cual vincula cada transferencia bancaria TEF con el ID exacto de las órdenes entregadas, el RUT de la tienda y la fecha de pago) cumple con todos los requisitos de trazabilidad para respaldar las salidas de banco ante una eventual fiscalización del SII.
 5. **Validación de Códigos del Formulario 29 (F29) de TapTrade SpA:**
    - Confirmar los casilleros exactos donde se declararán:
-     - **Facturas emitidas por Planes SaaS y Comisiones a Tiendas** (Cód. 503 / 502).
-     - **Boletas electrónicas emitidas por Cargo de Servicio al Comprador** (Cód. 110 / 111).
-     - **Notas de Crédito emitidas por anulaciones de comisiones** (Cód. 509 / 510).
-     - **IVA Crédito Fiscal de Facturas de Transbank / MercadoPago y proveedores** (Cód. 520).
-     - **Base Imponible de PPM mensual** (Cód. 563 — calculada exclusivamente sobre los ingresos netos propios de TapTrade).
+     - **Facturas Electrónicas emitidas por Suscripciones SaaS y Comisiones a Tiendas** (Línea de Ventas y Servicios Afectos — Cód. 503 / Débito Cód. 502 y Cód. 538).
+     - **Notas de Crédito Electrónicas emitidas por anulaciones o devoluciones** (Cód. 509 / 510).
+     - **IVA Crédito Fiscal de Facturas de Transbank y proveedores tecnológicos** (Cód. 520).
+     - **Base Imponible de PPM mensual** (Cód. 563 — calculada exclusivamente sobre los ingresos netos propios de comisiones y SaaS con descuentos deducidos).
+     - **Pago Provisional Mensual determinado** (Cód. 115 — tasa 0.25% Régimen Pro-Pyme).
 6. **Procedimiento para Devoluciones / Reembolsos (`REFUNDED`) en Cambio de Mes:**
    - Confirmar el protocolo operativo cuando una compra online pagada el día 29 de un mes se reembolsa el día 3 del mes siguiente (emisión de Nota de Crédito Electrónica Cód. 61 dentro del plazo legal para anular el IVA Débito de la comisión devuelta).
 
