@@ -84,17 +84,23 @@ interface AccountingKPIs {
   };
   saas?: {
     activeCompaniesCount: number;
+    paidInvoicesCount?: number;
     totalUf: number;
+    grossUf?: number;
+    discountUf?: number;
+    discountClp?: number;
     ufValueClp: number;
     netRevenue: number;
     vatDebit: number;
     grossRevenue: number;
+    isProjected?: boolean;
   };
   f29?: {
     marketplaceNet: number;
     marketplaceVatDebit: number;
     saasNet: number;
     saasVatDebit: number;
+    saasDiscountClp?: number;
     totalNetSales: number;
     totalVatDebit: number;
     transbankVatCredit: number;
@@ -643,6 +649,17 @@ export default function SuperAdminAccountingPage() {
                   {formatCLP(kpis?.f29?.saasNet || 0)}
                 </span>
               </div>
+              {Boolean(kpis?.saas?.discountClp && kpis.saas.discountClp > 0) && (
+                <div className="flex justify-between items-center text-emerald-400">
+                  <span className="flex items-center gap-1 text-[11px]">
+                    <span>{t("f29_col1_saas_discount")}</span>
+                    {kpis?.saas?.discountUf ? `(-${kpis.saas.discountUf} UF)` : ""}
+                  </span>
+                  <span className="font-mono font-bold">
+                    -{formatCLP(kpis?.saas?.discountClp || 0)}
+                  </span>
+                </div>
+              )}
               <div className="pt-2 border-t border-white/10 flex justify-between items-center text-sm font-black text-white">
                 <span>{t("f29_col1_total")}</span>
                 <span className="font-mono text-emerald-400">

@@ -25,7 +25,7 @@ Antes de proponer o agregar un nuevo campo o modelo a la base de datos:
 3. [Tiendas y Vendedores (Multi-Tenant Marketplace)](#3-tiendas-y-vendedores)
    * `Store`, `StoreSetting`, `SyncBackup`
 4. [Suscripciones y Monetización SaaS](#4-suscripciones-y-monetización-saas)
-   * `SubscriptionPlan`
+   * `SubscriptionPlan`, `CompanySubscription`, `SubscriptionInvoice`, `PendingStoreRegistration`, `SystemSetting`
 5. [Logística, Envíos y Territorio (Chile)](#5-logística-envíos-y-territorio)
    * `LogisticZone`, `Region`, `Commune`, `ShippingProvider`, `ShippingLabel`
 6. [Usuarios, Autenticación y Direcciones](#6-usuarios-autenticación-y-direcciones)
@@ -297,15 +297,81 @@ Pares clave-valor para configuraciones adicionales de la tienda (redes sociales,
 ## 4. Suscripciones y Monetización SaaS
 
 ### `SubscriptionPlan`
-Planes SaaS contratables por los dueños de tiendas (Básico, Pro, Enterprise).
+Planes SaaS contratables por los dueños de tiendas (Starter, Store, Mega Store, Enterprise).
 * `id` (`String`, UUID, PK)
 * `name` (`String`, Unique): Nombre del plan.
 * `description` (`String?`)
-* `price` (`Decimal(10,2)`): Costo mensual del plan.
+* `price` (`Decimal(10,2)`): Costo mensual del plan en UF.
 * `skuLimit` (`Int`, default: -1): Límite de cartas/productos únicos en inventario (-1 = ilimitado).
-* `commissionRate` (`Decimal(5,4)`, default: 0): Comisión porcentual sobre ventas a la tienda (0.00% bajo el modelo SaaS actual; el 3.00% neto + IVA de servicio y protección lo asume el comprador en checkout).
+* `commissionRate` (`Decimal(5,4)`, default: 0): Comisión porcentual sobre ventas a la tienda (0.00% bajo el modelo SaaS actual).
 * `isStandard` (`Boolean`, default: `true`).
-* **Relaciones:** `stores`, `companies`.
+* **Relaciones:** `stores`, `companies`, `companySubscriptions`.
+
+### `CompanySubscription`
+Registro del ciclo de vida y vigencia del plan de suscripción de cada tienda / empresa.
+* `id` (`String`, UUID, PK)
+* `companyId` (`String`, Unique, FK -> `Company`)
+* `planId` (`String`, FK -> `SubscriptionPlan`)
+* `status` (`SubscriptionStatus`, enum: `ACTIVE`, `PAST_DUE`, `EXPIRED`, `CANCELED`)
+* `currentPeriodStart` (`DateTime`): Fecha de inicio del periodo pagado actual.
+* `currentPeriodEnd` (`DateTime`): Fecha exacta de vencimiento del plan pagado.
+* `extraBranchesCount` (`Int`, default: 0): Cantidad de sucursales adicionales activas (+2.5 UF cada una).
+* `autoRenew` (`Boolean`, default: `true`)
+* `createdAt` / `updatedAt` (`DateTime`)
+* **Relaciones:** `company`, `plan`, `invoices`.
+
+### `SubscriptionInvoice`
+Historial y comprobantes de cada pago de mensualidad SaaS realizado por las tiendas.
+* `id` (`String`, UUID, PK)
+* `subscriptionId` (`String`, FK -> `CompanySubscription`)
+* `companyId` (`String`, FK -> `Company`)
+* `planId` (`String`)
+* `grossUf` (`Decimal(10,4)`): Subtotal bruto en UF antes de descuentos comerciales.
+* `discountPercentage` (`Int`, default: 0): Porcentaje de descuento aplicado (0%, 10% por 6 meses, 20% por 1 año).
+* `discountUf` (`Decimal(10,4)`): Monto descontado en UF.
+* `netUf` (`Decimal(10,4)`): Base neta facturada en UF.
+* `netClp` (`Decimal(10,2)`): Base imponible neta en pesos chilenos (Base F29 de ventas afectas a IVA).
+* `vatClp` (`Decimal(10,2)`): Débito fiscal IVA 19% en pesos chilenos.
+* `amountClp` (`Decimal(10,2)`): Monto bruto total pagado en pesos chilenos (`netClp + vatClp`).
+* `amountUf` (`Decimal(10,4)`): Equivalente neto facturado en UF (`netUf`).
+* `ufValueApplied` (`Decimal(10,2)`): Valor oficial de la UF aplicado en la fecha de pago.
+* `periodMonths` (`Int`, default: 1): Meses contratados (1 mes, 6 meses [-10%], 12 meses [-20%]).
+* `paymentMethod` (`String`, default: "WEBPAY"): Pasarela utilizada.
+* `gatewayBuyOrder` (`String?`, Unique): Identificador de orden en Webpay Plus.
+* `gatewayToken` (`String?`): Token transaccional de Transbank.
+* `gatewayAuthCode` (`String?`): Código de autorización bancaria.
+* `status` (`String`, default: "PENDING"): "PENDING" | "PAID" | "FAILED".
+* `paidAt` (`DateTime?`): Fecha y hora de confirmación bancaria.
+* `periodStart` / `periodEnd` (`DateTime`): Cobertura temporal del pago.
+* `pdfReceiptUrl` (`String?`): URL a comprobante o factura.
+* `createdAt` (`DateTime`)
+* **Relaciones:** `subscription`, `company`.
+
+### `PendingStoreRegistration`
+Almacén temporal para registros de tiendas en proceso de pago de su primera mensualidad.
+* `id` (`String`, UUID, PK)
+* `buyOrder` (`String`, Unique): Orden única de Webpay generada para el registro.
+* `planId` (`String`)
+* `periodMonths` (`Int`, default: 1)
+* `ownerEmail` (`String`)
+* `ownerName` (`String`)
+* `passwordHash` (`String`): Hash Bcrypt de la contraseña del dueño.
+* `companyName` (`String`)
+* `rut` (`String`)
+* `subdomain` (`String`)
+* `address`, `communeId`, `regionId` (`String?`)
+* `grossUf`, `discountPercentage`, `discountUf`, `netUf` (`Decimal` / `Int`): Desglose de cotización en UF.
+* `netClp`, `vatClp`, `amountClp`, `amountUf`, `ufValueApplied` (`Decimal`): Desglose en pesos chilenos con IVA 19% y valor UF.
+* `webpayToken` (`String?`)
+* `status` (`String`, default: "INITIATED"): "INITIATED" | "COMPLETED" | "FAILED"
+* `createdAt` / `expiresAt` (`DateTime`): Expira automáticamente a los 30 minutos si no se paga.
+
+### `SystemSetting`
+Parámetros globales y valores del sistema persistidos para alta disponibilidad.
+* `id` (`String`, UUID, PK)
+* `key` (`String`, Unique): Clave del sistema (ej: `LAST_OFFICIAL_UF`, `MANUAL_UF_OVERRIDE`).
+* `value` (`String`): Valor configurado.
+* `createdAt` / `updatedAt` (`DateTime`)
 
 ---
 

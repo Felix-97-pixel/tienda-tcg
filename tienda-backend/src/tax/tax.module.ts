@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
+import { SubscriptionsModule } from '../subscriptions/subscriptions.module';
 import { PricingService } from './pricing.service';
 import { SellerTaxProfileService } from './seller-tax-profile.service';
 import { CheckoutPricingService } from './checkout-pricing.service';
@@ -9,7 +10,7 @@ import { AccountingController } from './accounting.controller';
 import { FinancialLedgerService } from './financial-ledger.service';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, SubscriptionsModule],
   controllers: [TaxController, AccountingController],
   providers: [
     PricingService,

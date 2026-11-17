@@ -30,6 +30,7 @@ import { LocationsModule } from './locations/locations.module';
 import { PosModule } from './pos/pos.module';
 import { TaxModule } from './tax/tax.module';
 import { BinderModule } from './binder/binder.module';
+import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 
@@ -74,6 +75,7 @@ import { APP_GUARD } from '@nestjs/core';
     PosModule,
     TaxModule,
     BinderModule,
+    SubscriptionsModule,
   ],
   controllers: [AppController],
   providers: [

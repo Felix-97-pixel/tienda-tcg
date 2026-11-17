@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { UfService } from '../subscriptions/uf.service';
 
 export interface AccountingSummaryFilter {
   startDate?: string;
@@ -12,7 +13,10 @@ export interface AccountingSummaryFilter {
 
 @Injectable()
 export class AccountingService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly ufService: UfService,
+  ) {}
 
   /**
    * Obtiene el consolidado tributario y financiero para el Superadministrador / Contador.
@@ -99,14 +103,37 @@ export class AccountingService {
     const transbankVatCreditEstimate = Math.round((transbankFeeEstimate * 0.19) / 1.19);
     const netPlatformMargin = platformServiceFeeNet;
 
-    // 2. Fondos en Custodia de Tiendas (Ledger WalletTransaction) & Facturación SaaS
+    // 2. Fondos en Custodia de Tiendas (Ledger WalletTransaction) & Facturación SaaS Real (SubscriptionInvoice)
+    const whereInvoice: any = {
+      status: 'PAID',
+    };
+
+    if (filter.startDate || filter.endDate) {
+      whereInvoice.paidAt = {};
+      if (filter.startDate) {
+        whereInvoice.paidAt.gte = new Date(filter.startDate);
+      }
+      if (filter.endDate) {
+        const end = new Date(filter.endDate);
+        end.setHours(23, 59, 59, 999);
+        whereInvoice.paidAt.lte = end;
+      }
+    }
+
+    if (filter.storeId && filter.storeId !== 'ALL') {
+      whereInvoice.company = {
+        stores: { some: { id: filter.storeId } },
+      };
+    }
+
     const [
       companiesWithPlan,
-      ufSetting,
+      currentUfData,
       heldSalesSum,
       releasedEscrowSum,
       storeBalancesSum,
       totalWithdrawnSum,
+      paidInvoices,
     ] = await Promise.all([
       this.prisma.company.findMany({
         where: { planId: { not: null } },
@@ -121,9 +148,7 @@ export class AccountingService {
           },
         },
       }),
-      this.prisma.globalSetting.findUnique({
-        where: { key: 'platform.ufValue' },
-      }),
+      this.ufService.getCurrentUf(),
       this.prisma.walletTransaction.aggregate({
         where: { type: 'SALE', isWithdrawable: false },
         _sum: { amount: true },
@@ -139,43 +164,95 @@ export class AccountingService {
         where: { status: 'COMPLETED' },
         _sum: { amount: true },
       }),
+      this.prisma.subscriptionInvoice.findMany({
+        where: whereInvoice,
+        include: {
+          subscription: { include: { plan: true } },
+          company: {
+            select: { id: true, name: true, rut: true },
+          },
+        },
+        orderBy: { paidAt: 'desc' },
+      }),
     ]);
 
-    const ufValueClp = ufSetting && ufSetting.value ? parseFloat(ufSetting.value) : 38500;
-    const extraBranchUfRate = 2.50; // +2.50 UF/mes por sucursal física adicional
-    const extraCashierUfRate = 0.35; // +0.35 UF/mes por cajero POS extra
+    const ufValueClp = currentUfData.value;
 
-    let totalSaaSPlanUf = 0;
-    let totalSaaSExtraBranchesUf = 0;
-    let totalSaaSExtraCashiersUf = 0;
+    let saasGrossUf = 0;
+    let saasDiscountUf = 0;
+    let saasNetUf = 0;
+    let saasNetRevenue = 0;   // Base Imponible Neta de Ventas SaaS (con descuento comercial aplicado)
+    let saasVatDebit = 0;     // Débito Fiscal IVA 19%
+    let saasGrossRevenue = 0; // Total efectivamente recaudado vía Webpay (Neto + IVA)
+    let saasDiscountClp = 0;  // Total descuentos otorgados en pesos chilenos
 
-    for (const c of companiesWithPlan) {
-      if (c.plan) {
-        totalSaaSPlanUf += Number(c.plan.price || 0);
+    if (paidInvoices.length > 0) {
+      for (const inv of paidInvoices) {
+        const ufRate = Number(inv.ufValueApplied || ufValueClp);
+        const grossUfItem = Number(inv.grossUf || 0) > 0 ? Number(inv.grossUf) : Number(inv.amountUf || 0);
+        const netUfItem = Number(inv.netUf || 0) > 0 ? Number(inv.netUf) : Number(inv.amountUf || 0);
+        const discountUfItem = Number(inv.discountUf || 0) > 0 ? Number(inv.discountUf) : Math.max(0, grossUfItem - netUfItem);
+
+        saasGrossUf += grossUfItem;
+        saasDiscountUf += discountUfItem;
+        saasNetUf += netUfItem;
+
+        // Base neta y Débito IVA
+        const netClpItem = Number(inv.netClp || 0) > 0 
+          ? Number(inv.netClp) 
+          : Math.round(Number(inv.amountClp || 0) / 1.19);
+        const vatClpItem = Number(inv.vatClp || 0) > 0 
+          ? Number(inv.vatClp) 
+          : Math.round(Number(inv.amountClp || 0) - netClpItem);
+        const grossClpItem = Number(inv.amountClp || 0);
+
+        saasNetRevenue += netClpItem;
+        saasVatDebit += vatClpItem;
+        saasGrossRevenue += grossClpItem;
+
+        // Descuento en pesos: (Subtotal bruto sin descuento) - (Base neta facturada)
+        const itemDiscountClp = Math.max(0, Math.round(grossUfItem * ufRate) - netClpItem);
+        saasDiscountClp += itemDiscountClp;
       }
-      const branchCount = c.stores?.length || (c.extraBranchesCount ? c.extraBranchesCount + 1 : 1);
-      const extraBranches = Math.max(0, branchCount - 1);
-      if (extraBranches > 0) {
-        totalSaaSExtraBranchesUf += extraBranches * extraBranchUfRate;
-      }
+    } else {
+      // Proyección teórica si no hay facturas pagadas en el rango de fechas seleccionado
+      const extraBranchUfRate = 2.50; // +2.50 UF/mes por sucursal física adicional
+      const extraCashierUfRate = 0.35; // +0.35 UF/mes por cajero POS extra
 
-      // Conteo de cajeros extra (más de 1 cajero en una sucursal física)
-      if (c.stores && c.stores.length > 0) {
-        for (const s of c.stores) {
-          const cashiersCount = s.members?.length || 0;
-          if (cashiersCount > 1) {
-            totalSaaSExtraCashiersUf += (cashiersCount - 1) * extraCashierUfRate;
+      let totalSaaSPlanUf = 0;
+      let totalSaaSExtraBranchesUf = 0;
+      let totalSaaSExtraCashiersUf = 0;
+
+      for (const c of companiesWithPlan) {
+        if (c.plan) {
+          totalSaaSPlanUf += Number(c.plan.price || 0);
+        }
+        const branchCount = c.stores?.length || (c.extraBranchesCount ? c.extraBranchesCount + 1 : 1);
+        const extraBranches = Math.max(0, branchCount - 1);
+        if (extraBranches > 0) {
+          totalSaaSExtraBranchesUf += extraBranches * extraBranchUfRate;
+        }
+
+        if (c.stores && c.stores.length > 0) {
+          for (const s of c.stores) {
+            const cashiersCount = s.members?.length || 0;
+            if (cashiersCount > 1) {
+              totalSaaSExtraCashiersUf += (cashiersCount - 1) * extraCashierUfRate;
+            }
           }
         }
       }
+
+      saasGrossUf = Number((totalSaaSPlanUf + totalSaaSExtraBranchesUf + totalSaaSExtraCashiersUf).toFixed(2));
+      saasNetUf = saasGrossUf;
+      saasDiscountUf = 0;
+      saasDiscountClp = 0;
+      saasNetRevenue = Math.round(saasNetUf * ufValueClp);
+      saasVatDebit = Math.round(saasNetRevenue * 0.19);
+      saasGrossRevenue = saasNetRevenue + saasVatDebit;
     }
 
-    const totalSaaSUf = Number((totalSaaSPlanUf + totalSaaSExtraBranchesUf + totalSaaSExtraCashiersUf).toFixed(2));
-    const saasNetRevenue = Math.round(totalSaaSUf * ufValueClp);
-    const saasVatDebit = Math.round(saasNetRevenue * 0.19);
-    const saasGrossRevenue = saasNetRevenue + saasVatDebit;
-
-    // Consolidación Liquidación F29 Total (Marketplace + Suscripciones SaaS)
+    // Consolidación Liquidación F29 Total (Marketplace + Suscripciones SaaS Facturadas)
     const totalNetSales = Math.round(platformServiceFeeNet + saasNetRevenue);
     const totalVatDebit = Math.round(platformVatDebit + saasVatDebit);
     const netVatToPay = Math.max(0, totalVatDebit - transbankVatCreditEstimate);
@@ -234,17 +311,23 @@ export class AccountingService {
         },
         saas: {
           activeCompaniesCount: companiesWithPlan.length,
-          totalUf: totalSaaSUf,
+          paidInvoicesCount: paidInvoices.length,
+          totalUf: Number(saasNetUf.toFixed(2)),
+          grossUf: Number(saasGrossUf.toFixed(2)),
+          discountUf: Number(saasDiscountUf.toFixed(2)),
+          discountClp: Math.round(saasDiscountClp),
           ufValueClp,
-          netRevenue: saasNetRevenue,
-          vatDebit: saasVatDebit,
-          grossRevenue: saasGrossRevenue,
+          netRevenue: Math.round(saasNetRevenue),
+          vatDebit: Math.round(saasVatDebit),
+          grossRevenue: Math.round(saasGrossRevenue),
+          isProjected: paidInvoices.length === 0,
         },
         f29: {
           marketplaceNet: Math.round(platformServiceFeeNet),
           marketplaceVatDebit: Math.round(platformVatDebit),
-          saasNet: saasNetRevenue,
-          saasVatDebit: saasVatDebit,
+          saasNet: Math.round(saasNetRevenue),
+          saasVatDebit: Math.round(saasVatDebit),
+          saasDiscountClp: Math.round(saasDiscountClp),
           totalNetSales,
           totalVatDebit,
           transbankVatCredit: Math.round(transbankVatCreditEstimate),
@@ -259,6 +342,23 @@ export class AccountingService {
           withdrawn: Math.round(totalWithdrawn),
         },
       },
+      saasInvoices: paidInvoices.map((inv) => ({
+        id: inv.id,
+        buyOrder: inv.gatewayBuyOrder,
+        companyName: inv.company?.name || 'Empresa',
+        rut: inv.company?.rut || 'Sin RUT',
+        periodMonths: inv.periodMonths,
+        grossUf: Number(inv.grossUf),
+        discountPercentage: inv.discountPercentage,
+        discountUf: Number(inv.discountUf),
+        netUf: Number(inv.netUf),
+        netClp: Number(inv.netClp),
+        vatClp: Number(inv.vatClp),
+        amountClp: Number(inv.amountClp),
+        ufValueApplied: Number(inv.ufValueApplied),
+        paidAt: inv.paidAt,
+        status: inv.status,
+      })),
       pagination: {
         page,
         limit,

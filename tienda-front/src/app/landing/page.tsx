@@ -233,7 +233,7 @@ export default function MarketingPage() {
               {t("hero.cta_explore")}
             </Link>
             <Link
-              href="/admin/login"
+              href="/register-store"
               className="w-full sm:w-auto px-8 py-4 bg-[var(--tt-bg-subtle)] hover:bg-[var(--tt-bg-canvas)] text-[var(--tt-text-main)] font-bold text-sm rounded-2xl border border-[var(--tt-border-medium)] transition-all flex items-center justify-center gap-2 shadow-lg cursor-pointer"
             >
               <IconStore className="w-4 h-4 text-amber-500" />

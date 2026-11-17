@@ -22,5 +22,6 @@ import { TaxModule } from '../tax/tax.module';
     ...CommandHandlers,
     ...QueryHandlers,
   ],
+  exports: [WebpayProvider],
 })
 export class PaymentsModule {}

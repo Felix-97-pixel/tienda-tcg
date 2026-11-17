@@ -162,6 +162,7 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
           items: [
             { href: "/admin/sales", label: ta("items.reports_sales"), icon: <IconPieChart className="w-4 h-4" /> },
             { href: "/admin/wallet", label: ta("items.wallet_payouts"), icon: <IconWallet className="w-4 h-4" /> },
+            { href: "/admin/subscription", label: ta("items.subscription"), icon: <IconCreditCard className="w-4 h-4" /> },
           ],
         },
         {
@@ -201,6 +202,7 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
         items: [
           { href: "/admin/sales", label: ta("items.metrics_sales"), icon: <IconPieChart className="w-4 h-4" /> },
           { href: "/admin/wallet", label: ta("items.wallet_payouts"), icon: <IconWallet className="w-4 h-4" /> },
+          { href: "/admin/subscription", label: ta("items.subscription"), icon: <IconCreditCard className="w-4 h-4" /> },
         ],
       },
       {

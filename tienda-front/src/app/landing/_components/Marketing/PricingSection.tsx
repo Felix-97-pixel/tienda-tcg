@@ -179,7 +179,7 @@ export default function PricingSection() {
 
             {/* Bottom CTA Button */}
             <Link
-              href="mailto:contacto@taptrade.cl"
+              href={`/register-store?plan=${plan.id}`}
               className={`w-full text-center py-3.5 rounded-xl font-bold text-sm transition-all duration-200 block shadow-sm ${
                 plan.popular
                   ? "bg-gradient-to-r from-[#E10E0E] to-[#FF2E2E] hover:from-[#F21A1A] hover:to-[#FF4D4D] text-white font-black shadow-lg shadow-[#E10E0E]/40 border border-[#FF5555]/30 active:scale-[0.98]"

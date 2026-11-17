@@ -151,3 +151,44 @@ Al reunirte con el Contador Auditor, entrégale este documento y pídele validar
 6. **Procedimiento para Devoluciones / Reembolsos (`REFUNDED`) en Cambio de Mes:**
    - Confirmar el protocolo operativo cuando una compra online pagada el día 29 de un mes se reembolsa el día 3 del mes siguiente (emisión de Nota de Crédito Electrónica Cód. 61 dentro del plazo legal para anular el IVA Débito de la comisión devuelta).
 
+---
+
+## 8. Tratamiento Tributario de Suscripciones SaaS y Descuentos Comerciales Multimes
+
+### 8.1 Marco Legal Aplicable
+1. **Deducción de Descuentos en la Base Imponible de IVA (DL N° 825, Art. 15 N° 1):**
+   - El Artículo 15 N° 1 del Decreto Ley N° 825 sobre Impuesto a las Ventas y Servicios establece que para determinar la base imponible del IVA:  
+     *"Se deducirán de la remuneración o precio los descuentos y bonificaciones otorgados a los compradores o beneficiarios del servicio coetáneamente con la facturación"*.
+   - Por tanto, las rebajas del **10% (por pago semestral)** y del **20% (por pago anual)** otorgadas al momento de contratar o renovar la plataforma son **descuentos comerciales legítimos** que disminuyen directamente la Venta Neta afecta a IVA.
+   - El Débito Fiscal (19%) debe calcularse exclusivamente sobre el **valor neto final convenido**, sin gravar la porción rebajada.
+
+2. **Base Imponible del Pago Provisional Mensual - PPM (DL N° 824, Art. 84 Letra a):**
+   - La base del PPM se compone de los **ingresos brutos percibidos o devengados que constituyan renta líquida imponible**, excluyendo el IVA y deduciendo los descuentos coetáneos otorgados.
+   - En consecuencia, el PPM mensual (tasa 0.25% Régimen Pro-Pyme) se aplica sobre:
+     $$\text{Base PPM} = \text{Comisiones Netas Marketplace} + \text{Ventas Netas SaaS con Descuento Deducido}$$
+
+3. **Conversión y Exigibilidad en UF (Banco Central de Chile):**
+   - Los precios de los planes se fijan en Unidades de Fomento (UF) para proteger el valor del servicio contra la inflación.
+   - Conforme al Artículo 35 N° 9 de la Ley Orgánica Constitucional del Banco Central (Ley N° 18.840), la conversión de la UF a pesos chilenos se realiza al valor oficial publicado por el Banco Central (`mindicador.cl`) correspondiente al día del pago efectivo en la pasarela Webpay Plus.
+
+### 8.2 Caso Práctico Numérico (Auditoría de Factura SaaS Anual)
+Contratación de **Plan Store (3.5 UF/mes)** por un período de **12 meses** con UF fijada en **$41.350 CLP**:
+
+| Etapa Contable | Cálculo en UF | Fórmula en CLP | Monto en CLP | Efecto en Formulario 29 (F29) |
+|---|---|---|---:|---|
+| **1. Subtotal Bruto Teórico** | $3.5 \times 12 = 42.0\text{ UF}$ | $42.0 \times \$41.350$ | $1.736.700 | Solo informativo de lista |
+| **2. Descuento Comercial (20%)** | $42.0 \times 20\% = 8.4\text{ UF}$ | $8.4 \times \$41.350$ | -$347.340 | **Deducción legal según Art. 15 N° 1 DL 825** |
+| **3. Venta Neta Facturada (Base Imponible)** | $42.0 - 8.4 = \mathbf{33.6\text{ UF}}$ | $33.6 \times \$41.350$ | **$1.389.360** | **Línea Ventas Propias Netas (Cód. 503 / Cód. 563 PPM)** |
+| **4. IVA Débito Fiscal (19%)** | — | $\$1.389.360 \times 19\%$ | **$263.978** | **Débito Fiscal a declarar (Cód. 502 / Cód. 538)** |
+| **5. Monto Total Pagado (Webpay Plus)** | — | $\$1.389.360 + \$263.978$ | **$1.653.338** | Ingreso bruto a cuenta corriente bancaria |
+
+### 8.3 Asiento Contable Tipo: Cobro de Suscripción Anual Adelantada
+
+| Cuenta Contable | Naturaleza | Debe (CLP) | Haber (CLP) |
+|---|---|---:|---:|
+| Banco Cuenta Corriente TapTrade SpA | Activo Circulante | $1.653.338 | |
+| **a** Ingresos por Servicios SaaS (Planes de Plataforma) | **Resultado Ganancia** | | **$1.389.360** |
+| **a** IVA Débito Fiscal (Factura Electrónica emitida a la Tienda) | **Pasivo Impuesto** | | **$263.978** |
+| *Glosa: Facturación anual Plan Store con 20% descuento comercial según Art. 15 N° 1 DL 825.* | | **$1.653.338** | **$1.653.338** |
+
+
