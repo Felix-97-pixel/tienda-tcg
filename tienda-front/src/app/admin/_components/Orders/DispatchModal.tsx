@@ -450,7 +450,7 @@ export default function DispatchModal({
             </span>
           </div>
 
-          <div className="p-4 rounded-xl border border-white/10 bg-[#141720] space-y-3">
+          <div data-tour="dispatch-courier-select" className="p-4 rounded-xl border border-white/10 bg-[#141720] space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <ShippingBadge name={courierMeta.badgeName} size="md" />
@@ -764,32 +764,34 @@ export default function DispatchModal({
           >
             {t("btn_cancel")}
           </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={isSubmitDisabled}
-            className={`font-bold flex items-center gap-1.5 ${
-              isSubmitDisabled
-                ? "bg-gray-700 text-gray-400 cursor-not-allowed opacity-60"
-                : "bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-950/40"
-            }`}
-          >
-            {isLocalPickup ? (
-              <>
-                <IconCheckCircle className="w-4 h-4 shrink-0" />
-                <span>{t("btn_confirm_pickup")}</span>
-              </>
-            ) : (
-              <>
-                {loading ? (
-                  <IconLoader className="w-4 h-4 shrink-0 animate-spin" />
-                ) : (
-                  <IconBox className="w-4 h-4 shrink-0" />
-                )}
-                <span>{t("btn_confirm_dispatch")}</span>
-              </>
-            )}
-          </Button>
+          <div data-tour="btn-confirm-dispatch">
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={isSubmitDisabled}
+              className={`font-bold flex items-center gap-1.5 ${
+                isSubmitDisabled
+                  ? "bg-gray-700 text-gray-400 cursor-not-allowed opacity-60"
+                  : "bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-950/40"
+              }`}
+            >
+              {isLocalPickup ? (
+                <>
+                  <IconCheckCircle className="w-4 h-4 shrink-0" />
+                  <span>{t("btn_confirm_pickup")}</span>
+                </>
+              ) : (
+                <>
+                  {loading ? (
+                    <IconLoader className="w-4 h-4 shrink-0 animate-spin" />
+                  ) : (
+                    <IconBox className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>{t("btn_confirm_dispatch")}</span>
+                </>
+              )}
+            </Button>
+          </div>
         </div>
       </form>
     </Modal>

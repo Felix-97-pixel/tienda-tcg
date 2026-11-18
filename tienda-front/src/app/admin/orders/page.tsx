@@ -64,7 +64,7 @@ export default function AdminOrdersPage() {
       </div>
 
       {/* Tabs de Filtro Operativo */}
-      <div className="flex border-b border-white/5 pb-3">
+      <div data-tour="order-tab-pending" className="flex border-b border-white/5 pb-3">
         <SegmentedControl
           fullWidth={false}
           value={deliveryStatus}
@@ -96,16 +96,18 @@ export default function AdminOrdersPage() {
       </div>
 
       {/* Tabla Operativa */}
-      <OrderTable
-        orders={orders}
-        loading={loading}
-        statusClasses={STATUS_CLS}
-        statusLabel={statusLabel}
-        onViewDetails={setSelectedOrder}
-        page={page}
-        totalPages={totalPages}
-        onPageChange={setPage}
-      />
+      <div data-tour="orders-table-list">
+        <OrderTable
+          orders={orders}
+          loading={loading}
+          statusClasses={STATUS_CLS}
+          statusLabel={statusLabel}
+          onViewDetails={setSelectedOrder}
+          page={page}
+          totalPages={totalPages}
+          onPageChange={setPage}
+        />
+      </div>
 
       {/* Modal de Detalles y Guía de Armado */}
       <OrderDetailsModal

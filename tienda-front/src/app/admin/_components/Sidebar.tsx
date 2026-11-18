@@ -29,6 +29,7 @@ import {
   IconArrowLeft,
   IconLogout,
   IconBookOpen,
+  IconGraduationCap,
 } from "@/components/ui/Icons";
 
 interface NavItem {
@@ -288,6 +289,28 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
               </Link>
             </div>
           )}
+
+          {/* TapTrade Academy Link */}
+          <div>
+            <Link
+              href="/admin/academy"
+              className={`group relative flex items-center justify-between rounded-xl py-2.5 px-3 font-bold text-xs transition-all duration-200 border ${
+                pathname.startsWith("/admin/academy")
+                  ? "bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 text-white shadow-lg shadow-red-500/25 border-red-400"
+                  : "bg-white/[0.04] hover:bg-white/[0.08] text-white/80 hover:text-white border-white/10 hover:border-amber-500/40"
+              }`}
+            >
+              <div className="flex items-center gap-2.5 truncate">
+                <div className="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/30">
+                  <IconGraduationCap className="w-3.5 h-3.5" />
+                </div>
+                <span className="truncate">{ta("items.academy")}</span>
+              </div>
+              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                XP
+              </span>
+            </Link>
+          </div>
 
           {/* Dynamic Categorized Sections */}
           {sections.map((section) => (

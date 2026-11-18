@@ -473,7 +473,7 @@ export default function AdminTeamPage() {
                 </div>
               </div>
 
-              <div className="flex justify-end pt-2">
+              <div data-tour="btn-invite-member" className="flex justify-end pt-2">
                 <Button
                   type="submit"
                   disabled={isSubmitting}
@@ -486,7 +486,7 @@ export default function AdminTeamPage() {
           </div>
 
           {/* Members List */}
-          <div className="space-y-3">
+          <div data-tour="team-members-table" className="space-y-3">
             <div className="flex items-center justify-between px-1">
               <h3 className="text-xs font-bold text-white/70 uppercase tracking-wider">
                 {t("assigned_staff_count", { count: branchMembers.length })}

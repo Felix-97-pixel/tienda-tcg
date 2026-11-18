@@ -352,6 +352,8 @@ model Store {
   subscriptionDiscountValue Decimal @default(0) @db.Decimal(10, 2)
   subscriptionNotes         String?
 
+  academyCompletedMissions  String[] @default([])
+
   buyListItems       BuyListItem[]
   storeCredits       StoreCredit[]
   creditTransactions StoreCreditTransaction[]

@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { List, Column } from "@/components/ui/List";
@@ -144,18 +145,31 @@ export default function AdminCurrencies() {
             {t("subtitle")}
           </p>
         </div>
-        <Button onClick={() => openModal()}>
-          {t("add_rate")}
-        </Button>
+        <div className="flex items-center gap-3">
+          <Link
+            href="/admin/devaluations"
+            data-tour="currencies-devaluations-link"
+            className="px-4 py-2 rounded-xl text-xs font-bold text-[var(--tt-text-muted)] hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-colors"
+          >
+            Reglas de Devaluación
+          </Link>
+          <div data-tour="add-exchange-rate-btn">
+            <Button onClick={() => openModal()}>
+              {t("add_rate")}
+            </Button>
+          </div>
+        </div>
       </div>
 
-      <List
-        columns={columns}
-        data={exchangeRates}
-        loading={loading}
-        emptyMessage={t("empty_rates")}
-        keyExtractor={(rate) => rate.id}
-      />
+      <div data-tour="currencies-table">
+        <List
+          columns={columns}
+          data={exchangeRates}
+          loading={loading}
+          emptyMessage={t("empty_rates")}
+          keyExtractor={(rate) => rate.id}
+        />
+      </div>
 
       <CurrencyModal
         isOpen={isModalOpen}

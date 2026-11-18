@@ -69,6 +69,22 @@ export class StoresController {
     return { ...store, activeFeatures: features };
   }
 
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermissions(Permission.CATALOG_READ)
+  @Get('me/academy')
+  async getAcademyStatus(@Request() req: any) {
+    const requestedStoreId = (req.headers['x-store-id'] as string) || req.user.activeStoreId;
+    return this.storesService.getStoreAcademyStatus(req.user.userId, requestedStoreId);
+  }
+
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermissions(Permission.CATALOG_READ)
+  @Post('me/academy/complete')
+  async completeAcademyMission(@Request() req: any, @Body() data: { missionId: string }) {
+    const requestedStoreId = (req.headers['x-store-id'] as string) || req.user.activeStoreId;
+    return this.storesService.completeAcademyMission(req.user.userId, data.missionId, requestedStoreId);
+  }
+
   @UseGuards(JwtAuthGuard)
   @Get('me/exchange-rates')
   async getExchangeRates(@Request() req: any) {

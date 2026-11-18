@@ -88,7 +88,7 @@ export default function AdminBuylistPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div data-tour="btn-add-buylist-item" className="flex items-center gap-3">
           <Button
             variant="success"
             className="flex items-center gap-2 whitespace-nowrap text-xs font-bold !py-2.5 shadow-lg shadow-emerald-900/30"
@@ -121,7 +121,7 @@ export default function AdminBuylistPage() {
       </div>
 
       {/* Tabla de Productos Base */}
-      <div className="bg-[#0E121B] rounded-2xl shadow-xl border border-white/10 overflow-hidden min-h-[500px]">
+      <div data-tour="buylist-items-table" className="bg-[#0E121B] rounded-2xl shadow-xl border border-white/10 overflow-hidden min-h-[500px]">
         <BuylistTable
           products={products}
           loading={loading}

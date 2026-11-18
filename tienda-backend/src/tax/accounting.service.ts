@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Inject, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UfService } from '../subscriptions/uf.service';
 
@@ -15,6 +15,7 @@ export interface AccountingSummaryFilter {
 export class AccountingService {
   constructor(
     private readonly prisma: PrismaService,
+    @Inject(forwardRef(() => UfService))
     private readonly ufService: UfService,
   ) {}
 

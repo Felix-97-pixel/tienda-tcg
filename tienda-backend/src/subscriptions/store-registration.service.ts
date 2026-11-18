@@ -2,6 +2,8 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Inject,
+  forwardRef,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
@@ -22,6 +24,7 @@ export class StoreRegistrationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly ufService: UfService,
+    @Inject(forwardRef(() => WebpayProvider))
     private readonly webpayProvider: WebpayProvider,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,

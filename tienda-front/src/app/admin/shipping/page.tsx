@@ -183,7 +183,7 @@ export default function AdminShipping() {
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div data-tour="pickup-toggle-switch" className="flex items-center gap-3">
               <span className="text-xs font-bold text-white/70">
                 {pickupEnabled ? t("enabled") : t("disabled")}
               </span>
@@ -235,7 +235,7 @@ export default function AdminShipping() {
         </div>
 
         {/* Sección 2: Comuna de Origen de Despacho */}
-        <div className="bg-[#0E121B] rounded-2xl border border-white/10 p-6 sm:p-8 shadow-xl space-y-6">
+        <div data-tour="origin-commune-select" className="bg-[#0E121B] rounded-2xl border border-white/10 p-6 sm:p-8 shadow-xl space-y-6">
           <div className="flex items-center gap-3 pb-4 border-b border-white/5">
             <div className="w-10 h-10 min-w-[40px] min-h-[40px] flex-shrink-0 rounded-xl bg-red/10 border border-red/25 flex items-center justify-center text-red">
               <IconMapPin className="w-5 h-5" />
@@ -276,7 +276,7 @@ export default function AdminShipping() {
         </div>
 
         {/* Sección 3: Couriers Oficiales y Tarifas de Respaldo */}
-        <div className="bg-[#0E121B] rounded-2xl border border-white/10 p-6 sm:p-8 shadow-xl space-y-6">
+        <div data-tour="shipping-couriers-cards" className="bg-[#0E121B] rounded-2xl border border-white/10 p-6 sm:p-8 shadow-xl space-y-6">
           <div className="flex items-center gap-3 pb-4 border-b border-white/5">
             <div className="w-10 h-10 min-w-[40px] min-h-[40px] flex-shrink-0 rounded-xl bg-blue/10 border border-blue/25 flex items-center justify-center text-blue">
               <IconTruck className="w-5 h-5" />
@@ -373,7 +373,7 @@ export default function AdminShipping() {
         </div>
 
         {/* Botón de Guardado General */}
-        <div className="flex justify-end">
+        <div data-tour="shipping-save-btn" className="flex justify-end">
           <Button variant="primary" size="lg" type="submit" isLoading={saving}>
             {t("save_btn")}
           </Button>

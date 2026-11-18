@@ -819,7 +819,8 @@
       "back_to_shop": "Volver a la Tienda",
       "logout": "Cerrar Sesión",
       "sync_lorcana": "Disney Lorcana",
-      "sync_gundam": "Gundam Card Game"
+      "sync_gundam": "Gundam Card Game",
+      "academy": "TapTrade Academy"
     },
     "roles": {
       "company_owner": "Propietario de Empresa",
@@ -2481,5 +2482,295 @@
   "store_profile": {
     "ph_subdomain": "bloodmoon_santiago",
     "ph_email": "contacto@mitienda.com"
+  },
+  "academy": {
+    "title": "TapTrade Academy",
+    "subtitle": "Centro de Aprendizaje & Aceleración para Tiendas LGS",
+    "badge": "Onboarding & Maestría Gamificada",
+    "overall_progress": "Salud & Configuración de Tienda",
+    "xp_label": "Puntos de Experiencia (XP)",
+    "completed_missions": "{count} de {total} misiones completadas",
+    "filter_all": "Todas ({count})",
+    "filter_level1": "Nivel 1: Setup Esencial",
+    "filter_level2": "Nivel 2: Operación Diaria",
+    "filter_level3": "Nivel 3: Maestría & Escala",
+    "levels": {
+      "level1_title": "Nivel 1: Setup Esencial",
+      "level1_desc": "Configuraciones obligatorias de perfil, juegos, tasas y métodos de pago.",
+      "level2_title": "Nivel 2: Operación Diaria",
+      "level2_desc": "Publicación de catálogo, sincronización de precios, ventas en POS y despachos seguros.",
+      "level3_title": "Nivel 3: Maestría & Escalado",
+      "level3_desc": "Estrategias avanzadas de Buylist, Radar P2P de cartas, equipo y cuadratura F29."
+    },
+    "ranks": {
+      "RECRUIT": "Tienda Recluta",
+      "VERIFIED": "Vitrina Verificada",
+      "PRO": "LGS Profesional",
+      "VAULT_MASTER": "Maestro del Vault TapTrade"
+    },
+    "badges": {
+      "title": "Insignias de Logro",
+      "subtitle": "Reconocimientos oficiales para tu tienda a medida que dominas la plataforma",
+      "badge_ready_to_sell": {
+        "title": "Vitrina Lista",
+        "desc": "Completaste todo el Setup Esencial del Nivel 1. ¡Tu tienda está lista para recibir clientes!"
+      },
+      "badge_catalog_architect": {
+        "title": "Arquitecto del Catálogo",
+        "desc": "Configuraste tasas de cambio y publicaste cartas activas en tu vitrina."
+      },
+      "badge_pos_commander": {
+        "title": "Comandante de Mostrador",
+        "desc": "Abriste turnos de caja y registraste transacciones presenciales en el POS."
+      },
+      "badge_shield_guardian": {
+        "title": "Guardián TapTrade Shield",
+        "desc": "Comprendiste y ejecutaste el protocolo antifraude de 3 fotos para envíos seguros."
+      },
+      "badge_trade_hunter": {
+        "title": "Cazador de Colecciones",
+        "desc": "Activaste tu lista de compras Buylist y el Radar P2P para adquirir cartas de la comunidad."
+      },
+      "badge_tax_master": {
+        "title": "Maestro Financiero SII",
+        "desc": "Registraste tu Ficha Tributaria/Bancaria y dominas el reporte de ventas F29."
+      }
+    },
+    "status": {
+      "completed": "Completada",
+      "auto_verified": "Verificado en BD",
+      "pending": "Pendiente",
+      "action_cta": "Comenzar Misión",
+      "view_guide": "Ver Guía Paso a Paso"
+    },
+    "modal": {
+      "close": "Cerrar",
+      "time_est": "Tiempo estimado",
+      "reward": "Recompensa",
+      "steps_title": "Paso a Paso en la Plataforma",
+      "friction_title": "Evita Errores Comunes (Troubleshooting)",
+      "go_to_section": "Ir a la Sección",
+      "verify_now": "Verificar Progreso Ahora",
+      "mark_as_read": "Marcar como Completada",
+      "already_completed": "Misión Completada con Éxito",
+      "start_guided_tour": "Iniciar Tutorial Guiado en Vivo",
+      "tour_in_progress": "Tutorial en curso..."
+    },
+    "missions": {
+      "M1_PROFILE": {
+        "title": "Personaliza la Identidad y Mapa de tu Sucursal",
+        "short_desc": "Sube tu logotipo oficial, dirección física y ubica el pin GPS en el mapa interactivo.",
+        "time": "2 min",
+        "steps": [
+          "Ingresa al formulario de Perfil de Tienda.",
+          "Sube el logo oficial de tu tienda en alta resolución (se recorta automáticamente).",
+          "Ingresa el nombre comercial, teléfono de WhatsApp para clientes y dirección física.",
+          "Busca tu dirección en el mapa interactivo para fijar las coordenadas GPS exactas.",
+          "Haz clic en el botón 'Guardar Cambios' al pie del formulario."
+        ],
+        "friction": "El subdominio de tu tienda (ej. mitienda.taptrade.cl) es de solo lectura para evitar errores SEO. Si necesitas cambiarlo, solicita asistencia al SuperAdmin. Además, asegúrate de pulsar 'Guardar Cambios' tras mover el pin en el mapa.",
+        "route": "/admin/profile"
+      },
+      "M2_GAMES": {
+        "title": "Activa los Juegos TCG que Trabaja tu Tienda",
+        "short_desc": "Selecciona las franquicias de cartas coleccionables que comercializas en vitrina y mesón.",
+        "time": "1 min",
+        "steps": [
+          "Dirígete a la sección 'Configurar Juegos'.",
+          "Haz clic sobre las píldoras de cada juego que trabajas (Magic: The Gathering, Pokémon, One Piece, Yu-Gi-Oh!, Lorcana, etc.).",
+          "Verifica que queden marcadas en rojo activo.",
+          "Pulsa el botón 'Guardar Cambios'."
+        ],
+        "friction": "¡Paso crítico! Si no activas al menos un juego en este panel, el módulo de Devaluaciones no te permitirá configurar porcentajes y mostrará un mensaje de advertencia bloqueante.",
+        "route": "/admin/games"
+      },
+      "M3_RATES": {
+        "title": "Configura tu Dólar por Juego y Reglas de Devaluación",
+        "short_desc": "Define el valor de conversión USD a CLP y los porcentajes por condición de cartas.",
+        "time": "3 min",
+        "steps": [
+          "Entra a 'Monedas & Divisas' y pulsa 'Añadir Tasa de Cambio'.",
+          "Elige el juego TCG y define a cuántos CLP equivale 1 USD para la venta de singles.",
+          "Configura el porcentaje de avalúo para Trade-In en Efectivo (ej. 50%) y Crédito de Tienda (ej. 70%).",
+          "Luego dirígete a 'Reglas de Estado' (Devaluaciones) y ajusta los deslizadores de Lightly Played, Moderately Played, etc.",
+          "Haz clic en 'Guardar Reglas' por cada pestaña de juego activa."
+        ],
+        "friction": "En Devaluaciones, la condición Near Mint y el idioma Inglés están bloqueados al 100% como anclas de referencia obligatorias. Además, debes guardar las reglas individualmente en cada pestaña de juego.",
+        "route": "/admin/currencies"
+      },
+      "M4_SHIPPING": {
+        "title": "Define tu Comuna de Origen y Retiro en Local",
+        "short_desc": "Habilita couriers de transporte nacional y retiro presencial sin costo para tus clientes.",
+        "time": "2 min",
+        "steps": [
+          "Ingresa a la sección 'Envíos & Retiros'.",
+          "Selecciona tu Región y Comuna de Origen obligatorias (ej. RM -> Providencia).",
+          "Activa el switch 'Retiro en Tienda Física' e ingresa la dirección exacta y horario de entrega.",
+          "Activa Starken o Chilexpress y define la tarifa de respaldo (fallback).",
+          "Haz clic en 'Guardar Configuración de Envíos'."
+        ],
+        "friction": "Si dejas la Comuna de Origen sin configurar, la API de cotización en vivo de Starken y Chilexpress no podrá calcular fletes por distancia y tus clientes solo verán tarifas de respaldo.",
+        "route": "/admin/shipping"
+      },
+      "M5_BANK": {
+        "title": "Registra tu Ficha Tributaria SII y Cuenta Bancaria",
+        "short_desc": "Configura los datos fiscales para emisión de liquidaciones TEF por ventas online.",
+        "time": "3 min",
+        "steps": [
+          "Ve a la sección 'Wallet & Liquidaciones'.",
+          "Pulsa el botón 'Ficha Tributaria SII & Cuenta Bancaria'.",
+          "Ingresa el RUT de la empresa o persona natural, Razón Social y Giro Tributario.",
+          "Completa la cuenta bancaria donde TapTrade transferirá tus liquidaciones (Banco, Tipo de cuenta, Número, RUT del titular).",
+          "Guarda los datos tributarios."
+        ],
+        "friction": "Sin una cuenta bancaria registrada, no podrás solicitar transferencias TEF de tus pedidos online completados. Esta configuración se asocia al RUT de tu holding comercial.",
+        "route": "/admin/wallet"
+      },
+      "M6_FIRST_SKU": {
+        "title": "Carga y Publica tus Primeras Cartas o Sellados",
+        "short_desc": "Añade cartas individuales conectadas al catálogo oficial o importa stock vía CSV.",
+        "time": "4 min",
+        "steps": [
+          "Ingresa a 'Singles' o 'Sellado' en el menú de catálogo.",
+          "Haz clic en '+ Añadir Producto' y busca la carta por nombre en el buscador global.",
+          "Elige condición (NM, LP), idioma, acabado (Foil/Normal), stock y precio de venta.",
+          "Agrega la variante al inventario.",
+          "¡Importante! Activa el switch de publicación o pulsa 'Publicar Todo lo Pausado' para hacerla visible."
+        ],
+        "friction": "Por seguridad de precios, toda nueva carta ingresada se crea inicialmente en estado 'Pausada'. Muchos dueños piensan que falló porque no la ven en su web: simplemente activa el switch verde para publicarla.",
+        "route": "/admin/products"
+      },
+      "M7_PRICE_SYNC": {
+        "title": "Sincroniza tus Precios contra TCGPlayer o Mercado Local",
+        "short_desc": "Automatiza la actualización masiva de precios basada en mercado USA o benchmarks chilenos.",
+        "time": "2 min",
+        "steps": [
+          "Entra a 'Sincronizar Precios' en la barra lateral.",
+          "Selecciona el juego y marca una o más expansiones que deseas actualizar.",
+          "Elige la fuente de referencia: 'Mercado USA' (TCGPlayer USD × tu tasa) o 'Mercado Local Chile'.",
+          "Revisa la simulación previa en la tabla comparativa.",
+          "Pulsa 'Sincronizar Precios Ahora' para aplicar y publicar automáticamente los cambios."
+        ],
+        "friction": "Si seleccionas un juego específico pero dejas la lista de expansiones vacía, el sistema mostrará 0 cartas afectadas. Recuerda marcar al menos una edición en el selector múltiple.",
+        "route": "/admin/price-sync"
+      },
+      "M8_POS_SHIFT": {
+        "title": "Abre tu Primer Turno de Caja en el POS Mostrador",
+        "short_desc": "Controla el efectivo y cuadratura física de tu mesón de atención presencial.",
+        "time": "2 min",
+        "steps": [
+          "Accede al 'Punto de Venta (POS)'.",
+          "Pulsa el botón 'Abrir Caja' en la barra superior del mesón.",
+          "Ingresa el monto de fondo inicial en efectivo (sencillo para vueltos).",
+          "Confirma la apertura para comenzar a vender y recibir cartas.",
+          "Al final del día, pulsa 'Cerrar Caja' e ingresa el efectivo real contado para arqueo automático."
+        ],
+        "friction": "El POS calcula automáticamente el descuadre considerando ventas en efectivo y salidas de dinero por compras Trade-In. Mantén siempre tu turno abierto mientras el local esté operativo.",
+        "route": "/admin/pos"
+      },
+      "M9_POS_SALE": {
+        "title": "Realiza una Venta Presencial o Recepción Trade-In",
+        "short_desc": "Emite tickets de venta en mostrador con 0% de comisión o recibe cartas para inventario.",
+        "time": "3 min",
+        "steps": [
+          "En el POS, escanea el código de barras o busca cartas con la tecla rápida F2.",
+          "Agrega productos al carrito y presiona Cobrar (F10 o barra espaciadora).",
+          "Selecciona el medio de pago: Efectivo, Tarjeta Transbank/POS o Crédito de Tienda.",
+          "Confirma la venta e imprime el ticket para tu cliente.",
+          "Para comprar cartas a jugadores, cambia el interruptor superior a 'Comprar / Trade-In'."
+        ],
+        "friction": "Las ventas de mesón tienen 0% de comisión para TapTrade y el dinero queda íntegramente en tu caja física. Sin embargo, se incluyen automáticamente en tu reporte F29 para tu contador.",
+        "route": "/admin/pos"
+      },
+      "M10_DISPATCH": {
+        "title": "Domina el Despacho Online y el Protocolo TapTrade Shield",
+        "short_desc": "Aprende el flujo de embalaje, evidencia fotográfica y seguimiento verificado por API.",
+        "time": "3 min",
+        "steps": [
+          "Ve a 'Despachos & Pedidos' y filtra por la pestaña 'Por Despachar'.",
+          "Abre el pedido y pulsa 'Despachar Pedido'.",
+          "Para envíos por courier >= $10.000 CLP, sube las 3 fotos de evidencia: Contenido, Protección y Paquete cerrado.",
+          "Ingresa el número de Orden de Transporte (OT) de Starken o Chilexpress.",
+          "Confirma el despacho para notificar automáticamente al comprador con el enlace de rastreo."
+        ],
+        "friction": "El botón de confirmación se mantendrá inactivo si el pedido supera $10.000 CLP y no has cargado las 3 fotos exigidas por TapTrade Shield para protegerte de reclamos fraudulentos.",
+        "route": "/admin/orders"
+      },
+      "M11_BUYLIST": {
+        "title": "Publica tu Lista de Compra (Buylist) Automatizada",
+        "short_desc": "Indica qué cartas busca tu tienda y cuánto pagas en dinero o saldo a favor.",
+        "time": "3 min",
+        "steps": [
+          "Accede a 'Motor Buylist' en el menú de catálogo.",
+          "Pulsa '+ Añadir a Buylist' y busca las cartas que tu tienda necesita comprar.",
+          "Define el precio a pagar en Efectivo y el precio bonificado en Crédito de Tienda.",
+          "Establece la cantidad máxima que deseas adquirir de cada carta.",
+          "Guarda para que tu buylist aparezca visible en el marketplace y en el POS."
+        ],
+        "friction": "Tus clientes pueden consultar tu buylist pública en la web y acudir directamente a tu local a entregar sus cartas con precios 100% transparentes.",
+        "route": "/admin/buylist"
+      },
+      "M12_RADARS": {
+        "title": "Captura Cartas y Clientes con el Radar P2P y Wishlist Leads",
+        "short_desc": "Explora carpetas de venta de jugadores de tu región y contacta clientes interesados.",
+        "time": "3 min",
+        "steps": [
+          "Ingresa al 'Radar de Adquisición' (/admin/sourcing) para escanear carpetas de jugadores.",
+          "Filtra por 'En mi misma región' para encontrar colecciones cercanas.",
+          "Pulsa el icono de WhatsApp para enviar una propuesta de compra directa al coleccionista.",
+          "Luego revisa 'Lista de Deseos' (/admin/wishlist) para ver qué cartas tienen alta demanda en tu vitrina.",
+          "Abre el panel de leads para contactar jugadores que esperan stock de tus productos."
+        ],
+        "friction": "El Radar P2P te permite abastecer tu inventario sin pagar fletes internacionales, negociando directamente con jugadores activos de tu zona geográfica.",
+        "route": "/admin/sourcing"
+      },
+      "M13_COUPONS": {
+        "title": "Lanza tu Primera Campaña con Cupones o Crédito de Tienda",
+        "short_desc": "Fideliza tu comunidad con descuentos promocionales y premios para torneos.",
+        "time": "2 min",
+        "steps": [
+          "Dirígete a la sección 'Cupones'.",
+          "Haz clic en '+ Crear Cupón' y define un código en mayúsculas (ej. LANZAMIENTO10).",
+          "Ingresa el porcentaje de descuento y las fechas de inicio y expiración.",
+          "Elige si aplica a toda la tienda o a un juego en particular.",
+          "Adicionalmente, en 'Crédito de Tienda' puedes abonar saldo a tus jugadores por premios de torneos."
+        ],
+        "friction": "Los cupones de tienda solo aplican sobre los productos de tu sucursal y se descuentan de tu margen de venta sin alterar comisiones de courier.",
+        "route": "/admin/coupons"
+      },
+      "M14_TEAM": {
+        "title": "Delega Operaciones Creando Accesos para Cajeros o Encargados",
+        "short_desc": "Asigna roles seguros a tu equipo para operar el POS sin acceso a tus finanzas.",
+        "time": "2 min",
+        "steps": [
+          "Ingresa a 'Personal de Tienda' (/admin/team).",
+          "Pulsa '+ Invitar Miembro' en la pestaña de sucursal.",
+          "Ingresa el correo electrónico y selecciona el rol: 'Cajero' (CASHIER) o 'Encargado' (BRANCH_MANAGER).",
+          "El sistema generará credenciales de acceso para tu colaborador.",
+          "Los cajeros solo podrán operar el mostrador y despachos sin ver la billetera corporativa."
+        ],
+        "friction": "Si trabajas como tienda unipersonal, puedes marcar esta guía como leída manualmente para recibir los 200 XP correspondientes.",
+        "route": "/admin/team"
+      },
+      "M15_FINANCE_F29": {
+        "title": "Ejecuta una Liquidación Bancaria y Descarga tu Libro F29",
+        "short_desc": "Comprende la liberación de fondos en custodia y entrega reportes listos a tu contador.",
+        "time": "3 min",
+        "steps": [
+          "Entra a 'Wallet & Liquidaciones'.",
+          "Diferencia entre 'Saldo en Custodia' (pedidos en tránsito) y 'Saldo Disponible' (pedidos entregados).",
+          "Selecciona los pedidos liquidados y pulsa 'Solicitar Transferencia de Fondos'.",
+          "En el bloque de Resumen Tributario F29, selecciona el mes correspondiente.",
+          "Descarga el 'Libro de Ventas CSV' consolidado con ventas online y mesón POS para tu declaración mensual."
+        ],
+        "friction": "El dinero de pedidos online permanece protegido en custodia (escrow) hasta que el courier confirma la entrega ('DELIVERED'). Las ventas POS no pasan por custodia porque ya cobraste en tu local.",
+        "route": "/admin/wallet"
+      }
+    },
+    "tabs": {
+      "level1": "Nivel 1",
+      "level2": "Nivel 2",
+      "level3": "Nivel 3"
+    }
   }
 }

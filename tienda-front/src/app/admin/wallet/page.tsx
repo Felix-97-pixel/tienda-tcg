@@ -418,6 +418,7 @@ export default function StoreWalletPage() {
           )}
 
           <Button
+            data-tour="open-tax-bank-modal-btn"
             variant="secondary"
             onClick={() => setShowTaxBankModal((prev) => !prev)}
             className="flex items-center gap-2 border-white/15 text-white hover:border-red/50 text-xs"
@@ -667,7 +668,7 @@ export default function StoreWalletPage() {
       </div>
 
       {/* RESUMEN TRIBUTARIO MACRO F29 DEL MES */}
-      <div className="bg-[#0E121B] rounded-3xl border border-white/10 p-6 shadow-2xl space-y-6 relative overflow-hidden">
+      <div data-tour="f29-summary-block" className="bg-[#0E121B] rounded-3xl border border-white/10 p-6 shadow-2xl space-y-6 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-96 h-96 bg-red/5 rounded-full blur-3xl pointer-events-none" />
 
         {/* Encabezado con Controles de Período, Sucursal y Exportación */}
@@ -859,7 +860,7 @@ export default function StoreWalletPage() {
       </div>
 
       {/* Tarjetas de Saldo Reconstruido desde Ledger y Solicitud de Liquidación por Lotes */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div data-tour="wallet-balances-card" className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="space-y-6">
           {/* Card 1: Saldo Disponible */}
           <div className="bg-[#0E121B] p-6 rounded-2xl border border-white/10 shadow-xl relative overflow-hidden group">
@@ -878,7 +879,7 @@ export default function StoreWalletPage() {
           </div>
 
           {/* Card 2: Saldo en Custodia (Escrow) */}
-          <div className="bg-[#0E121B] p-6 rounded-2xl border border-white/10 shadow-xl relative overflow-hidden group">
+          <div data-tour="wallet-escrow-breakdown" className="bg-[#0E121B] p-6 rounded-2xl border border-white/10 shadow-xl relative overflow-hidden group">
             <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full blur-3xl pointer-events-none group-hover:bg-amber-500/20 transition-all duration-500" />
             <div className="flex items-center justify-between mb-2">
               <h2 className="text-xs font-black tracking-widest uppercase text-amber-400/80">
@@ -1075,9 +1076,11 @@ export default function StoreWalletPage() {
               />
             </div>
 
-            <Button type="submit" variant="primary" className="w-full">
-              {t("submit_withdrawal_btn")}
-            </Button>
+            <div data-tour="btn-request-payout">
+              <Button type="submit" variant="primary" className="w-full">
+                {t("submit_withdrawal_btn")}
+              </Button>
+            </div>
           </form>
         </div>
       </div>

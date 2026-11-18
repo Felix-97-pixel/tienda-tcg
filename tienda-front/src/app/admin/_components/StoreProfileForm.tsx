@@ -118,7 +118,7 @@ export default function StoreProfileForm({ storeId }: StoreProfileFormProps) {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-6">
+            <div data-tour="store-identity-fields" className="grid grid-cols-1 gap-6">
               <Input
                 label={t("store_name")}
                 type="text"
@@ -193,15 +193,17 @@ export default function StoreProfileForm({ storeId }: StoreProfileFormProps) {
               </div>
 
               {/* Logo con subida a Bucket Cloudinary */}
-              <ImageUploadField
-                label={t("logo_label")}
-                value={formData.logoUrl}
-                onChange={(url) => setFormData({ ...formData, logoUrl: url })}
-                folder="stores"
-                storeId={storeId === "me" ? activeBranchId || undefined : storeId}
-                type="logo"
-                description={t("logo_desc")}
-              />
+              <div data-tour="store-logo-field">
+                <ImageUploadField
+                  label={t("logo_label")}
+                  value={formData.logoUrl}
+                  onChange={(url) => setFormData({ ...formData, logoUrl: url })}
+                  folder="stores"
+                  storeId={storeId === "me" ? activeBranchId || undefined : storeId}
+                  type="logo"
+                  description={t("logo_desc")}
+                />
+              </div>
 
               <div>
                 <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-white/50">
@@ -233,7 +235,7 @@ export default function StoreProfileForm({ storeId }: StoreProfileFormProps) {
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 placeholder={t("ph_email")}
               />
-              <div className="md:col-span-2 mt-4">
+              <div data-tour="store-location-picker" className="md:col-span-2 mt-4">
                 <label className="block text-sm font-semibold text-white mb-2">{t("physical_location")}</label>
                 <LocationPicker
                   initialAddress={formData.address}
@@ -336,7 +338,7 @@ export default function StoreProfileForm({ storeId }: StoreProfileFormProps) {
               </>
             )}
 
-            <div className="mt-10 pt-6 border-t border-white/10 flex justify-end">
+            <div data-tour="store-save-btn" className="mt-10 pt-6 border-t border-white/10 flex justify-end">
               <div className="w-full md:w-1/3">
                 <Button type="submit" isLoading={saving} fullWidth>
                   {t("save_changes_btn")}

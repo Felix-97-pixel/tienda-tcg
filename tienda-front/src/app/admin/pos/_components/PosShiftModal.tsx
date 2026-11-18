@@ -99,7 +99,7 @@ export default function PosShiftModal({
         ) : (
           <form onSubmit={handleCloseSubmit} className="space-y-4">
             {/* Resumen del Sistema */}
-            <div className="p-4 rounded-xl bg-white/[0.02] border border-white/10 space-y-2 text-xs">
+            <div data-tour="pos-cash-summary" className="p-4 rounded-xl bg-white/[0.02] border border-white/10 space-y-2 text-xs">
               <div className="flex justify-between text-white/60">
                 <span>{t("initial_float")}</span>
                 <span className="font-mono font-bold text-white">

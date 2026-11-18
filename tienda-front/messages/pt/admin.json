@@ -803,7 +803,8 @@
       "sync_onepiece": "One Piece TCG",
       "config_games": "Jogos (TCG)",
       "sync_lorcana": "Disney Lorcana",
-      "sync_gundam": "Gundam Card Game"
+      "sync_gundam": "Gundam Card Game",
+      "academy": "TapTrade Academy"
     },
     "roles": {
       "company_owner": "Proprietário da Empresa",
@@ -2465,5 +2466,295 @@
   "store_profile": {
     "ph_subdomain": "bloodmoon_santiago",
     "ph_email": "contato@minhaloja.com"
+  },
+  "academy": {
+    "title": "TapTrade Academy",
+    "subtitle": "Centro de Aprendizagem & Aceleração para Lojas LGS",
+    "badge": "Onboarding & Maestria Gamificada",
+    "overall_progress": "Saúde & Configuração da Loja",
+    "xp_label": "Pontos de Experiência (XP)",
+    "completed_missions": "{count} de {total} missões concluídas",
+    "filter_all": "Todas ({count})",
+    "filter_level1": "Nível 1: Setup Essencial",
+    "filter_level2": "Nível 2: Operação Diária",
+    "filter_level3": "Nível 3: Maestria & Escala",
+    "levels": {
+      "level1_title": "Nível 1: Setup Essencial",
+      "level1_desc": "Configurações obrigatórias de perfil, jogos, taxas e métodos de pagamento.",
+      "level2_title": "Nível 2: Operação Diária",
+      "level2_desc": "Publicação de catálogo, sincronização de preços, vendas no PDV e envios seguros.",
+      "level3_title": "Nível 3: Maestria & Escala",
+      "level3_desc": "Estratégias avançadas de Buylist, Radar P2P de cartas, equipe e relatórios fiscais."
+    },
+    "ranks": {
+      "RECRUIT": "Loja Recruta",
+      "VERIFIED": "Vitrine Verificada",
+      "PRO": "LGS Profissional",
+      "VAULT_MASTER": "Mestre do Vault TapTrade"
+    },
+    "badges": {
+      "title": "Emblemas de Conquista",
+      "subtitle": "Reconhecimentos oficiais para sua loja conforme você domina a plataforma",
+      "badge_ready_to_sell": {
+        "title": "Vitrine Pronta",
+        "desc": "Completou todo o Setup Essencial do Nível 1. Sua loja está pronta para receber clientes!"
+      },
+      "badge_catalog_architect": {
+        "title": "Arquiteto do Catálogo",
+        "desc": "Configurou taxas de câmbio e publicou cartas ativas em sua vitrine."
+      },
+      "badge_pos_commander": {
+        "title": "Comandante de Balcão",
+        "desc": "Abriu turnos de caixa e registrou transações presenciais no PDV."
+      },
+      "badge_shield_guardian": {
+        "title": "Guardião TapTrade Shield",
+        "desc": "Compreendeu e aplicou o protocolo antifraude de 3 fotos para envios seguros."
+      },
+      "badge_trade_hunter": {
+        "title": "Caçador de Coleções",
+        "desc": "Ativou sua Buylist e o Radar P2P para adquirir cartas da comunidade."
+      },
+      "badge_tax_master": {
+        "title": "Mestre Financeiro & Fiscal",
+        "desc": "Cadastrou dados bancários corporativos e domina a exportação de relatórios de vendas."
+      }
+    },
+    "status": {
+      "completed": "Concluída",
+      "auto_verified": "Verificado no BD",
+      "pending": "Pendente",
+      "action_cta": "Iniciar Missão",
+      "view_guide": "Ver Guia Passo a Passo"
+    },
+    "modal": {
+      "close": "Fechar",
+      "time_est": "Tempo estimado",
+      "reward": "Recompensa",
+      "steps_title": "Passo a Passo na Plataforma",
+      "friction_title": "Evite Erros Comuns (Troubleshooting)",
+      "go_to_section": "Ir para a Seção",
+      "verify_now": "Verificar Progresso Agora",
+      "mark_as_read": "Marcar como Concluída",
+      "already_completed": "Missão Concluída com Sucesso",
+      "start_guided_tour": "Iniciar Tutorial Guiado ao Vivo",
+      "tour_in_progress": "Tutorial em andamento..."
+    },
+    "missions": {
+      "M1_PROFILE": {
+        "title": "Personalize a Identidade e Mapa da sua Filial",
+        "short_desc": "Envie seu logo oficial, endereço físico e defina o pin GPS no mapa interativo.",
+        "time": "2 min",
+        "steps": [
+          "Acesse o formulário de Perfil da Loja.",
+          "Envie o logo oficial em alta resolução.",
+          "Informe nome comercial, WhatsApp e endereço físico.",
+          "Localize o endereço no mapa interativo para salvar as coordenadas GPS.",
+          "Clique em 'Salvar Alterações' no rodapé."
+        ],
+        "friction": "O subdomínio da sua loja é somente leitura para proteger o SEO. Certifique-se de clicar em salvar após ajustar o mapa.",
+        "route": "/admin/profile"
+      },
+      "M2_GAMES": {
+        "title": "Ative os Jogos TCG da sua Loja",
+        "short_desc": "Selecione as franquias de card games que você comercializa.",
+        "time": "1 min",
+        "steps": [
+          "Vá para 'Configurar Jogos'.",
+          "Clique nas opções dos jogos com os quais trabalha (Magic, Pokémon, One Piece, etc.).",
+          "Verifique se ficaram ativos em vermelho.",
+          "Clique em 'Salvar Alterações'."
+        ],
+        "friction": "Passo crítico: Se não ativar ao menos um jogo, o módulo de Desvalorizações ficará bloqueado.",
+        "route": "/admin/games"
+      },
+      "M3_RATES": {
+        "title": "Configure Câmbio por Jogo e Regras de Estado",
+        "short_desc": "Defina conversão cambial e percentuais de desvalorização por condição.",
+        "time": "3 min",
+        "steps": [
+          "Acesse 'Moedas & Câmbio' e clique em 'Adicionar Taxa de Câmbio'.",
+          "Selecione o TCG e informe o valor da conversão.",
+          "Configure percentuais de avaliação para Trade-In em Dinheiro e Crédito de Loja.",
+          "Em 'Regras de Estado', ajuste os controles de Near Mint, Lightly Played, etc.",
+          "Salve as regras em cada aba de jogo."
+        ],
+        "friction": "Near Mint e Inglês são travados em 100% como âncoras obrigatórias de cálculo.",
+        "route": "/admin/currencies"
+      },
+      "M4_SHIPPING": {
+        "title": "Defina Origem de Envio e Retirada na Loja",
+        "short_desc": "Habilite transportadoras e retirada presencial gratuita para clientes.",
+        "time": "2 min",
+        "steps": [
+          "Acesse 'Envios & Retiradas'.",
+          "Selecione sua Região e Município de origem.",
+          "Ative 'Retirada na Loja Física' e informe endereço e horários.",
+          "Ative as transportadoras e defina tarifas de contingência.",
+          "Salve as configurações de frete."
+        ],
+        "friction": "Sem informar o município de origem, as APIs de frete não conseguem calcular cotações por distância.",
+        "route": "/admin/shipping"
+      },
+      "M5_BANK": {
+        "title": "Cadastre Ficha Fiscal e Conta Bancária",
+        "short_desc": "Configure dados bancários para repasses de pedidos online.",
+        "time": "3 min",
+        "steps": [
+          "Vá em 'Carteira & Repasses'.",
+          "Clique em 'Ficha Fiscal & Conta Bancária'.",
+          "Preencha identificação fiscal, razão social e atividade.",
+          "Informe os dados da conta bancária corporativa para recebimento.",
+          "Salve os dados cadastrais."
+        ],
+        "friction": "Sem conta bancária cadastrada, repasses de vendas concluídas não podem ser solicitados.",
+        "route": "/admin/wallet"
+      },
+      "M6_FIRST_SKU": {
+        "title": "Cadastre e Publique suas Primeiras Cartas",
+        "short_desc": "Adicione cartas individuais ao catálogo oficial ou importe via CSV.",
+        "time": "4 min",
+        "steps": [
+          "Abra 'Singles' ou 'Selados' no menu de catálogo.",
+          "Clique em '+ Adicionar Produto' e busque a carta no catálogo global.",
+          "Defina condição, idioma, acabamento, estoque e preço de venda.",
+          "Adicione a variação ao inventário.",
+          "Importante: Ative a chave de publicação para torná-la visível."
+        ],
+        "friction": "Novas cartas iniciam como 'Pausadas' por segurança de preço. Ative a chave verde para exibi-las na vitrine.",
+        "route": "/admin/products"
+      },
+      "M7_PRICE_SYNC": {
+        "title": "Sincronize Preços com o Mercado",
+        "short_desc": "Atualize preços em massa com base em benchmarks internacionais ou locais.",
+        "time": "2 min",
+        "steps": [
+          "Abra 'Sincronizar Preços' no menu lateral.",
+          "Selecione o jogo e marque uma ou mais coleções.",
+          "Escolha a fonte de referência cambial ou local.",
+          "Revise a prévia na tabela comparativa.",
+          "Clique em 'Sincronizar Preços Agora' para aplicar."
+        ],
+        "friction": "Se selecionar um jogo mas deixar a lista de coleções vazia, 0 cartas serão afetadas.",
+        "route": "/admin/price-sync"
+      },
+      "M8_POS_SHIFT": {
+        "title": "Abra seu Primeiro Turno no PDV de Balcão",
+        "short_desc": "Controle fundo de caixa e conferência física para atendimento presencial.",
+        "time": "2 min",
+        "steps": [
+          "Acesse o 'Ponto de Venda (PDV)'.",
+          "Clique em 'Abrir Caixa' na barra superior.",
+          "Informe o valor do fundo inicial de troco.",
+          "Confirme a abertura para iniciar as vendas.",
+          "No fim do expediente, clique em 'Fechar Caixa' e confira os valores."
+        ],
+        "friction": "O PDV calcula automaticamente divergências considerando entradas e saídas de Trade-In.",
+        "route": "/admin/pos"
+      },
+      "M9_POS_SALE": {
+        "title": "Realize uma Venda no Balcão ou Entrada Trade-In",
+        "short_desc": "Emita cupons de venda com 0% de comissão ou compre cartas para estoque.",
+        "time": "3 min",
+        "steps": [
+          "No PDV, leia o código de barras ou pesquise com o atalho F2.",
+          "Adicione itens ao carrinho e pressione Cobrar (F10 ou barra de espaço).",
+          "Selecione a forma de pagamento: Dinheiro, Cartão ou Crédito da Loja.",
+          "Conclua a venda e imprima o cupom.",
+          "Para comprar cartas, mude o seletor para 'Comprar / Trade-In'."
+        ],
+        "friction": "Vendas presenciais têm 0% de comissão para a plataforma e entram no relatório fiscal da sua loja.",
+        "route": "/admin/pos"
+      },
+      "M10_DISPATCH": {
+        "title": "Domine Envios Online e o TapTrade Shield",
+        "short_desc": "Aprenda o fluxo de embalagem segura, fotos de comprovação e rastreamento.",
+        "time": "3 min",
+        "steps": [
+          "Vá em 'Envios & Pedidos' e filtre por 'Para Enviar'.",
+          "Abra o pedido e clique em 'Enviar Pedido'.",
+          "Para envios acima do valor estipulado, envie as 3 fotos de evidência.",
+          "Informe o código de rastreio da transportadora.",
+          "Confirme o despacho para atualizar o comprador com o link de rastreamento."
+        ],
+        "friction": "O botão de confirmação permanece travado até que todas as fotos exigidas pelo Shield sejam enviadas.",
+        "route": "/admin/orders"
+      },
+      "M11_BUYLIST": {
+        "title": "Publique sua Lista de Compras (Buylist)",
+        "short_desc": "Mostre quais cartas sua loja busca e quanto paga em dinheiro ou crédito.",
+        "time": "3 min",
+        "steps": [
+          "Acesse 'Motor Buylist' no catálogo.",
+          "Clique em '+ Adicionar à Buylist' e busque cartas desejadas.",
+          "Defina o valor em dinheiro e a bonificação em crédito de loja.",
+          "Estabeleça o limite máximo de cópias procuradas.",
+          "Salve para exibir sua buylist publicamente."
+        ],
+        "friction": "Jogadores podem consultar sua buylist online e ir à loja física com valores 100% transparentes.",
+        "route": "/admin/buylist"
+      },
+      "M12_RADARS": {
+        "title": "Capte Cartas com Radar P2P e Leads de Desejos",
+        "short_desc": "Explore pastas de jogadores da sua região e atenda clientes interessados.",
+        "time": "3 min",
+        "steps": [
+          "Acesse 'Radar de Aquisição' (/admin/sourcing) para escanear pastas da comunidade.",
+          "Filtre por 'Na minha região' para encontrar lotes próximos.",
+          "Clique no ícone de WhatsApp para abrir conversa direta.",
+          "Revise 'Lista de Desejos' (/admin/wishlist) para cartas com alta procura.",
+          "Contate colecionadores esperando reposição de estoque."
+        ],
+        "friction": "O Radar P2P permite abastecer seu catálogo localmente sem fretes internacionais elevados.",
+        "route": "/admin/sourcing"
+      },
+      "M13_COUPONS": {
+        "title": "Crie Campanhas com Cupons ou Crédito de Loja",
+        "short_desc": "Fidelize sua comunidade com descontos e premiações para torneios.",
+        "time": "2 min",
+        "steps": [
+          "Acesse a seção 'Cupons'.",
+          "Clique em '+ Criar Cupom' e defina o código promocional.",
+          "Defina o percentual de desconto e validade.",
+          "Escolha o escopo de aplicação da promoção.",
+          "Use 'Crédito de Loja' para premiar jogadores em eventos presenciais."
+        ],
+        "friction": "Cupons de loja incidem sobre a margem dos seus produtos sem afetar tarifas de frete.",
+        "route": "/admin/coupons"
+      },
+      "M14_TEAM": {
+        "title": "Delegue Funções para Caixas e Gerentes",
+        "short_desc": "Dê acessos seguros à sua equipe para operar o PDV sem expor dados financeiros.",
+        "time": "2 min",
+        "steps": [
+          "Acesse 'Equipe da Loja' (/admin/team).",
+          "Clique em '+ Convidar Membro' na aba da filial.",
+          "Informe o e-mail e atribua o perfil: Caixa ou Gerente.",
+          "O sistema gera as credenciais de acesso.",
+          "Caixas só acessam PDV e despachos sem visualizar finanças gerais."
+        ],
+        "friction": "Lojas individuais podem marcar este tutorial como concluído para resgatar os 200 XP.",
+        "route": "/admin/team"
+      },
+      "M15_FINANCE_F29": {
+        "title": "Solicite Repasses e Baixe Relatórios Fiscais",
+        "short_desc": "Entenda a liberação de custódia e forneça dados organizados para sua contabilidade.",
+        "time": "3 min",
+        "steps": [
+          "Acesse 'Carteira & Repasses'.",
+          "Verifique Saldo em Custódia (em trânsito) e Saldo Disponível (entregue).",
+          "Selecione pedidos liberados e solicite a transferência.",
+          "No painel fiscal, selecione o mês desejado.",
+          "Baixe o arquivo CSV de vendas consolidado para declaração mensal."
+        ],
+        "friction": "Valores de vendas online ficam em custódia até a confirmação de entrega. Vendas do PDV não passam por custódia.",
+        "route": "/admin/wallet"
+      }
+    },
+    "tabs": {
+      "level1": "Nível 1",
+      "level2": "Nível 2",
+      "level3": "Nível 3"
+    }
   }
 }

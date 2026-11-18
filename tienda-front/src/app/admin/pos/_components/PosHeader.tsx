@@ -89,25 +89,27 @@ export default function PosHeader({
       </div>
 
       {/* Switch / Interruptor Central de Modo de Operación: VENDER vs COMPRAR (Trade-in) */}
-      <SegmentedControl
-        fullWidth={false}
-        value={posMode}
-        onChange={(val) => onTogglePosMode(val as 'SELL' | 'BUY')}
-        options={[
-          {
-            value: 'SELL',
-            label: 'Vender Cartas',
-            icon: <IconCart className="w-4 h-4" />,
-            variant: 'default',
-          },
-          {
-            value: 'BUY',
-            label: 'Comprar (Trade-in)',
-            icon: <IconRepeat className="w-4 h-4" />,
-            variant: 'success',
-          },
-        ]}
-      />
+      <div data-tour="pos-mode-switch">
+        <SegmentedControl
+          fullWidth={false}
+          value={posMode}
+          onChange={(val) => onTogglePosMode(val as 'SELL' | 'BUY')}
+          options={[
+            {
+              value: 'SELL',
+              label: 'Vender Cartas',
+              icon: <IconCart className="w-4 h-4" />,
+              variant: 'default',
+            },
+            {
+              value: 'BUY',
+              label: 'Comprar (Trade-in)',
+              icon: <IconRepeat className="w-4 h-4" />,
+              variant: 'success',
+            },
+          ]}
+        />
+      </div>
 
       {/* Reloj y Estado de Red */}
       <div className="flex items-center gap-4">
@@ -133,6 +135,7 @@ export default function PosHeader({
       <div className="flex items-center gap-2">
         {isShiftOpen ? (
           <button
+            data-tour="btn-close-shift"
             onClick={onCloseShiftClick}
             type="button"
             className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500/10 border border-amber-500/30 text-amber-300 hover:bg-amber-500/20 transition-all shadow-sm"
@@ -141,6 +144,7 @@ export default function PosHeader({
           </button>
         ) : (
           <button
+            data-tour="btn-open-shift"
             onClick={onOpenShiftClick}
             type="button"
             className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20 transition-all shadow-sm"

@@ -181,6 +181,7 @@ export default function AdminSourcingPage() {
 
         {storeRegion && (
           <button
+            data-tour="sourcing-region-filter"
             type="button"
             onClick={() => setOnlyNearMe((v) => !v)}
             className={`px-4 py-2.5 rounded-xl text-xs font-bold border transition-colors flex items-center gap-2 ${
@@ -217,7 +218,7 @@ export default function AdminSourcingPage() {
           </p>
         </div>
       ) : (
-        <div className="rounded-2xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] overflow-hidden shadow-xl">
+        <div data-tour="sourcing-cards-grid" className="rounded-2xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] overflow-hidden shadow-xl">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-[var(--tt-bg-subtle)] text-xs font-semibold text-[var(--tt-text-muted)] uppercase tracking-wider border-b border-[var(--tt-border-medium)]">

@@ -60,20 +60,24 @@ export default function StoreAdminProducts() {
             - Desktop XL (2xl+): Una sola fila horizontal alineada al contenido
         */}
         <div className="grid grid-cols-1 md:grid-cols-2 2xl:flex 2xl:items-center gap-2.5 sm:gap-3 w-full 2xl:w-auto">
-          <Button
-            variant="success"
-            className="w-full 2xl:w-auto text-xs font-bold text-center justify-center !py-2.5 whitespace-nowrap"
-            onClick={() => setIsGlobalSearchOpen(true)}
-          >
-            Añadir Producto
-          </Button>
-          <Button
-            variant="secondary"
-            className="w-full 2xl:w-auto text-xs font-bold text-center justify-center !py-2.5 whitespace-nowrap"
-            onClick={() => setIsConfirmPublishOpen(true)}
-          >
-            Publicar Todo lo Pausado
-          </Button>
+          <div data-tour="btn-add-product">
+            <Button
+              variant="success"
+              className="w-full 2xl:w-auto text-xs font-bold text-center justify-center !py-2.5 whitespace-nowrap"
+              onClick={() => setIsGlobalSearchOpen(true)}
+            >
+              Añadir Producto
+            </Button>
+          </div>
+          <div data-tour="products-publish-switch">
+            <Button
+              variant="secondary"
+              className="w-full 2xl:w-auto text-xs font-bold text-center justify-center !py-2.5 whitespace-nowrap"
+              onClick={() => setIsConfirmPublishOpen(true)}
+            >
+              Publicar Todo lo Pausado
+            </Button>
+          </div>
           <Button
             variant="secondary"
             className="w-full 2xl:w-auto text-xs font-bold text-center justify-center !py-2.5 whitespace-nowrap"
@@ -85,15 +89,17 @@ export default function StoreAdminProducts() {
       </div>
 
       {/* Filtros */}
-      <ProductFilters
-        searchTerm={searchTerm} onSearchChange={setSearchTerm}
-        selectedCategory={selectedCategory} onCategoryChange={setSelectedCategory}
-        selectedExpansion={selectedExpansion} onExpansionChange={setSelectedExpansion}
-        categories={categories}
-        expansions={expansions}
-        publishState={publishState}
-        onPublishStateChange={setPublishState}
-      />
+      <div data-tour="products-search-filters">
+        <ProductFilters
+          searchTerm={searchTerm} onSearchChange={setSearchTerm}
+          selectedCategory={selectedCategory} onCategoryChange={setSelectedCategory}
+          selectedExpansion={selectedExpansion} onExpansionChange={setSelectedExpansion}
+          categories={categories}
+          expansions={expansions}
+          publishState={publishState}
+          onPublishStateChange={setPublishState}
+        />
+      </div>
 
       {/* Tabla Principal */}
       <ProductTable

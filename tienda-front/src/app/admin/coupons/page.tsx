@@ -108,17 +108,21 @@ export default function AdminCoupons() {
           <h1 className="text-2xl font-bold text-white">{t("title")}</h1>
           <p className="text-gray-4 text-sm mt-1">{t("subtitle")}</p>
         </div>
-        <Button onClick={() => openModal()}>
-          {t("create_coupon")}
-        </Button>
+        <div data-tour="btn-create-coupon">
+          <Button onClick={() => openModal()}>
+            {t("create_coupon")}
+          </Button>
+        </div>
       </div>
 
-      <List
-        columns={columns}
-        data={coupons}
-        loading={loading}
-        keyExtractor={(coupon) => coupon.id}
-      />
+      <div data-tour="coupons-table-list">
+        <List
+          columns={columns}
+          data={coupons}
+          loading={loading}
+          keyExtractor={(coupon) => coupon.id}
+        />
+      </div>
 
       {isModalOpen && (
         <CouponModal

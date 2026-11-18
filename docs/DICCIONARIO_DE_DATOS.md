@@ -281,6 +281,7 @@ Entidad central que representa a una tienda física o virtual vendedora dentro d
 * `subscriptionDiscountType` (`String?`, "NONE" | "PERCENTAGE" | "FIXED_AMOUNT")
 * `subscriptionDiscountValue` (`Decimal(10,2)`)
 * `subscriptionNotes` (`String?`)
+* `academyCompletedMissions` (`String[]`, default: `[]`): Array de identificadores de misiones completadas manualmente o validadas de TapTrade Academy (ej: `["M10_DISPATCH", "M12_RADARS"]`).
 * `createdAt` / `updatedAt` (`DateTime`).
 * **Relaciones:** `owner`, `inventory`, `customProducts`, `vendorOrders`, `shipping`, `settings`, `transactions`, `withdrawals`, `devaluations`, `languageDevaluations`, `gameExchangeRates`, `subscriptionPlans`, `buyListItems`, `storeCredits`, `creditTransactions`, `coupons`, `originRegion`, `originCommune`, `supportedGames`, `cashShifts`.
 

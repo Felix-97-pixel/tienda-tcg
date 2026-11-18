@@ -31,7 +31,7 @@ export default function StoreGamesForm({ storeId }: StoreGamesFormProps) {
     <div className="w-full space-y-6">
       <div className="bg-[#0E121B] p-8 rounded-2xl border border-white/10 shadow-xl">
         <h3 className="text-sm font-bold text-white mb-4">{t("select_enabled_games")}</h3>
-        <div className="flex flex-wrap gap-3">
+        <div data-tour="games-pills-selector" className="flex flex-wrap gap-3">
           {availableGames?.length > 0 ? (
             availableGames.map(game => {
               const isSelected = formData.supportedGames?.some(g => g.id === game.id);
@@ -61,7 +61,7 @@ export default function StoreGamesForm({ storeId }: StoreGamesFormProps) {
         </div>
       </div>
 
-      <div className="flex justify-end">
+      <div data-tour="games-save-btn" className="flex justify-end">
         <Button
           variant="primary"
           onClick={() => saveProfile(storeId)}

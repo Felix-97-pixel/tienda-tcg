@@ -814,7 +814,8 @@
       "logout": "Log Out",
       "config_games": "Games (TCG)",
       "sync_lorcana": "Disney Lorcana",
-      "sync_gundam": "Gundam Card Game"
+      "sync_gundam": "Gundam Card Game",
+      "academy": "TapTrade Academy"
     },
     "roles": {
       "company_owner": "Company Owner",
@@ -2476,5 +2477,295 @@
   "store_profile": {
     "ph_subdomain": "bloodmoon_santiago",
     "ph_email": "contact@mystore.com"
+  },
+  "academy": {
+    "title": "TapTrade Academy",
+    "subtitle": "Learning & Acceleration Center for LGS Stores",
+    "badge": "Gamified Onboarding & Mastery",
+    "overall_progress": "Store Health & Setup",
+    "xp_label": "Experience Points (XP)",
+    "completed_missions": "{count} of {total} missions completed",
+    "filter_all": "All ({count})",
+    "filter_level1": "Level 1: Essential Setup",
+    "filter_level2": "Level 2: Daily Operations",
+    "filter_level3": "Level 3: Mastery & Scale",
+    "levels": {
+      "level1_title": "Level 1: Essential Setup",
+      "level1_desc": "Mandatory configuration for profile, games, exchange rates, and payment methods.",
+      "level2_title": "Level 2: Daily Operations",
+      "level2_desc": "Catalog publishing, price synchronization, POS sales, and secure dispatching.",
+      "level3_title": "Level 3: Mastery & Scaling",
+      "level3_desc": "Advanced Buylist strategies, P2P card radar, staff delegation, and tax reporting."
+    },
+    "ranks": {
+      "RECRUIT": "Rookie Store",
+      "VERIFIED": "Verified Storefront",
+      "PRO": "Professional LGS",
+      "VAULT_MASTER": "TapTrade Vault Master"
+    },
+    "badges": {
+      "title": "Achievement Badges",
+      "subtitle": "Official store recognitions earned as you master the platform",
+      "badge_ready_to_sell": {
+        "title": "Ready to Sell",
+        "desc": "Completed all Level 1 Essential Setup missions. Your store is open for business!"
+      },
+      "badge_catalog_architect": {
+        "title": "Catalog Architect",
+        "desc": "Configured exchange rates and published active trading cards to your storefront."
+      },
+      "badge_pos_commander": {
+        "title": "Counter Commander",
+        "desc": "Opened register shifts and recorded in-person sales transactions on the POS."
+      },
+      "badge_shield_guardian": {
+        "title": "TapTrade Shield Guardian",
+        "desc": "Mastered the 3-photo anti-fraud shipping workflow for secure order dispatching."
+      },
+      "badge_trade_hunter": {
+        "title": "Collection Hunter",
+        "desc": "Activated your Buylist engine and used the P2P Sourcing Radar to acquire cards."
+      },
+      "badge_tax_master": {
+        "title": "Financial & Tax Master",
+        "desc": "Registered your corporate bank details and mastered F29 sales ledger exports."
+      }
+    },
+    "status": {
+      "completed": "Completed",
+      "auto_verified": "Verified in DB",
+      "pending": "Pending",
+      "action_cta": "Start Mission",
+      "view_guide": "View Step-by-Step Guide"
+    },
+    "modal": {
+      "close": "Close",
+      "time_est": "Estimated time",
+      "reward": "Reward",
+      "steps_title": "Step-by-Step Platform Guide",
+      "friction_title": "Avoid Common Mistakes (Troubleshooting)",
+      "go_to_section": "Go to Section",
+      "verify_now": "Check Progress Now",
+      "mark_as_read": "Mark as Completed",
+      "already_completed": "Mission Successfully Completed",
+      "start_guided_tour": "Start Live Guided Tour",
+      "tour_in_progress": "Tour in progress..."
+    },
+    "missions": {
+      "M1_PROFILE": {
+        "title": "Customize Your Branch Identity & GPS Map",
+        "short_desc": "Upload your official logo, physical address, and place the interactive map pin.",
+        "time": "2 min",
+        "steps": [
+          "Open the Store Profile form.",
+          "Upload your high-res store logo (auto-cropped).",
+          "Enter trade name, customer WhatsApp number, and physical address.",
+          "Search your address on the interactive map to save exact GPS coordinates.",
+          "Click 'Save Changes' at the bottom of the form."
+        ],
+        "friction": "Your store subdomain is read-only to safeguard SEO indexation. If you need it modified, contact SuperAdmin. Also ensure you hit 'Save Changes' after adjusting the map pin.",
+        "route": "/admin/profile"
+      },
+      "M2_GAMES": {
+        "title": "Enable Supported TCG Games",
+        "short_desc": "Select the collectible card game franchises you sell in-store and online.",
+        "time": "1 min",
+        "steps": [
+          "Go to 'Config Games'.",
+          "Click the pills for each game you support (Magic, Pokémon, One Piece, Yu-Gi-Oh!, Lorcana, etc.).",
+          "Verify they turn active red.",
+          "Click 'Save Changes'."
+        ],
+        "friction": "Critical requirement: If you do not enable at least one game here, the Devaluations module will block you with a warning banner.",
+        "route": "/admin/games"
+      },
+      "M3_RATES": {
+        "title": "Set Exchange Rates & Condition Devaluations",
+        "short_desc": "Define USD-to-CLP conversion benchmarks and condition discount penalties.",
+        "time": "3 min",
+        "steps": [
+          "Go to 'Currencies' and click 'Add Exchange Rate'.",
+          "Select the TCG and specify how many CLP equal 1 USD for single cards.",
+          "Set appraisal percentages for Cash Trade-In (e.g., 50%) and Store Credit (e.g., 70%).",
+          "Next, visit 'State Rules' (Devaluations) and adjust condition sliders for LP, MP, HP.",
+          "Click 'Save Rules' on each active game tab."
+        ],
+        "friction": "Near Mint and English are locked at 100% as standard pricing anchors. Be sure to save rules on each game tab separately.",
+        "route": "/admin/currencies"
+      },
+      "M4_SHIPPING": {
+        "title": "Define Origin Commune & In-Store Pickup",
+        "short_desc": "Configure nationwide shipping couriers and free in-person customer pickup.",
+        "time": "2 min",
+        "steps": [
+          "Go to 'Shipping & Pickup'.",
+          "Select your mandatory Origin Region and Commune.",
+          "Enable the 'In-Store Pickup' toggle and provide store address and operating hours.",
+          "Enable Starken or Chilexpress and set your fallback rate.",
+          "Click 'Save Shipping Configuration'."
+        ],
+        "friction": "If Origin Commune is left blank, courier live APIs cannot compute distance-based rates and will fallback to generic flat rates.",
+        "route": "/admin/shipping"
+      },
+      "M5_BANK": {
+        "title": "Register Corporate Tax Profile & Bank Account",
+        "short_desc": "Configure banking credentials for online marketplace escrow payouts.",
+        "time": "3 min",
+        "steps": [
+          "Navigate to 'Wallet & Payouts'.",
+          "Click 'Tax Profile & Bank Account'.",
+          "Enter tax ID (RUT), legal entity name, and official tax activity.",
+          "Provide bank account details where TapTrade will transfer your payouts.",
+          "Save tax settings."
+        ],
+        "friction": "Without a valid bank account on file, payout requests for delivered orders cannot be processed.",
+        "route": "/admin/wallet"
+      },
+      "M6_FIRST_SKU": {
+        "title": "Add & Publish Your First Cards or Sealed Products",
+        "short_desc": "Add individual cards linked to the official catalog or upload inventory via CSV.",
+        "time": "4 min",
+        "steps": [
+          "Open 'Singles' or 'Sealed' from the catalog menu.",
+          "Click '+ Add Product' and search for your card in the global database.",
+          "Select condition, language, finish (Foil/Normal), stock, and price.",
+          "Add the variation to inventory.",
+          "Important: Toggle the publish switch or click 'Publish All Paused' to make it live."
+        ],
+        "friction": "For pricing safety, newly added items default to 'Paused' state. Turn on the green switch to make them visible to online shoppers.",
+        "route": "/admin/products"
+      },
+      "M7_PRICE_SYNC": {
+        "title": "Sync Prices against TCGPlayer or Local Benchmarks",
+        "short_desc": "Automate bulk price updates based on US market data or Chilean benchmarks.",
+        "time": "2 min",
+        "steps": [
+          "Open 'Price Sync' in the sidebar.",
+          "Select the game and check one or more expansion sets to update.",
+          "Choose reference benchmark: 'US Market' (TCGPlayer USD × your rate) or 'Local Market'.",
+          "Review preview simulations in the comparison table.",
+          "Click 'Sync Prices Now' to apply and auto-publish updates."
+        ],
+        "friction": "If you select a specific game but leave the set selector empty, 0 cards will be affected. Always check at least one set.",
+        "route": "/admin/price-sync"
+      },
+      "M8_POS_SHIFT": {
+        "title": "Open Your First Cash Shift in the Counter POS",
+        "short_desc": "Manage cash float and physical register balance for in-person transactions.",
+        "time": "2 min",
+        "steps": [
+          "Open 'Point of Sale (POS)'.",
+          "Click 'Open Register' on the top bar.",
+          "Enter the starting cash float for change.",
+          "Confirm opening to start serving walk-in customers.",
+          "At the end of the day, click 'Close Register' and enter counted cash for reconciliation."
+        ],
+        "friction": "The POS automatically factors cash sales and cash buy-in payouts into register balance calculations.",
+        "route": "/admin/pos"
+      },
+      "M9_POS_SALE": {
+        "title": "Record an In-Store Sale or Trade-In Intake",
+        "short_desc": "Issue counter receipts with 0% commission or purchase cards from players.",
+        "time": "3 min",
+        "steps": [
+          "In the POS, scan barcodes or search singles with the F2 hotkey.",
+          "Add items to the cart and press Checkout (F10 or Spacebar).",
+          "Select payment method: Cash, POS Card Terminal, or Store Credit.",
+          "Complete sale and print thermal receipt.",
+          "To buy cards from players, switch the top toggle to 'Buy / Trade-In'."
+        ],
+        "friction": "In-store POS sales carry 0% marketplace commission, but are automatically aggregated into your F29 tax report.",
+        "route": "/admin/pos"
+      },
+      "M10_DISPATCH": {
+        "title": "Master Online Dispatch & TapTrade Shield Protocol",
+        "short_desc": "Learn safe packing, 3-step photo evidence, and API-verified tracking.",
+        "time": "3 min",
+        "steps": [
+          "Go to 'Orders & Dispatch' and select the 'To Dispatch' tab.",
+          "Open order details and click 'Dispatch Order'.",
+          "For courier orders >= $10,000 CLP, upload 3 evidence photos: Content, Protection, and Sealed Box.",
+          "Enter the courier tracking number (OT).",
+          "Confirm dispatch to automatically notify the buyer with live tracking."
+        ],
+        "friction": "Dispatch confirmation remains locked for orders >= $10,000 CLP until all 3 TapTrade Shield photos are uploaded.",
+        "route": "/admin/orders"
+      },
+      "M11_BUYLIST": {
+        "title": "Publish Your Automated Buylist",
+        "short_desc": "Specify which cards your store is seeking and your cash or store credit rates.",
+        "time": "3 min",
+        "steps": [
+          "Open 'Buylist Engine' in the catalog section.",
+          "Click '+ Add to Buylist' and search for singles you want to buy.",
+          "Set your Cash offer and enhanced Store Credit offer.",
+          "Define target maximum purchase quantities.",
+          "Save to make your buylist public on the marketplace and in the POS."
+        ],
+        "friction": "Collectors can view your live buylist online and walk into your physical store with guaranteed transparent pricing.",
+        "route": "/admin/buylist"
+      },
+      "M12_RADARS": {
+        "title": "Source Cards & Find Leads with P2P Radar & Wishlist",
+        "short_desc": "Scan local player binders and connect directly with high-intent buyers.",
+        "time": "3 min",
+        "steps": [
+          "Open 'Sourcing Radar' (/admin/sourcing) to scan local community binders.",
+          "Filter by 'In My Region' to spot nearby card lots.",
+          "Click the WhatsApp icon to initiate a direct trade offer.",
+          "Review 'Wishlist Leads' (/admin/wishlist) to identify sought-after cards.",
+          "Open the leads drawer to notify collectors waiting for restocks."
+        ],
+        "friction": "The P2P Sourcing Radar helps you restock inventory locally without paying international freight.",
+        "route": "/admin/sourcing"
+      },
+      "M13_COUPONS": {
+        "title": "Launch a Promotion with Coupons or Store Credit",
+        "short_desc": "Reward your community with custom discount codes and tournament prizes.",
+        "time": "2 min",
+        "steps": [
+          "Navigate to 'Coupons'.",
+          "Click '+ Create Coupon' and enter an uppercase code (e.g., LAUNCH10).",
+          "Specify discount percentage and valid date range.",
+          "Choose store-wide or game-specific scope.",
+          "Use 'Store Credit' to issue prize balances to tournament winners."
+        ],
+        "friction": "Store coupons apply strictly to your products and reduce your profit margin without altering courier shipping fees.",
+        "route": "/admin/coupons"
+      },
+      "M14_TEAM": {
+        "title": "Delegate Daily Operations with Cashier & Manager Roles",
+        "short_desc": "Grant staff secure POS access without exposing sensitive corporate finances.",
+        "time": "2 min",
+        "steps": [
+          "Go to 'Store Staff' (/admin/team).",
+          "Click '+ Invite Member' on the branch tab.",
+          "Enter staff email and assign role: 'Cashier' or 'Branch Manager'.",
+          "The system generates secure credentials.",
+          "Cashiers can only handle registers and orders without seeing company wallet balances."
+        ],
+        "friction": "Solo store owners can manually mark this guide as completed to claim the 200 XP reward.",
+        "route": "/admin/team"
+      },
+      "M15_FINANCE_F29": {
+        "title": "Request Bank Payout & Export Monthly F29 Ledger",
+        "short_desc": "Understand escrow releases and provide clean bookkeeping data to your accountant.",
+        "time": "3 min",
+        "steps": [
+          "Go to 'Wallet & Payouts'.",
+          "Review Escrow Balance (in transit) vs. Available Balance (delivered).",
+          "Select delivered orders and click 'Request Payout'.",
+          "In the F29 Tax Summary block, choose the filing month.",
+          "Download the consolidated CSV sales ledger (Online + POS sales) for monthly tax filing."
+        ],
+        "friction": "Online order funds stay in escrow until delivery is confirmed by courier. POS cash never enters escrow because you collect it directly.",
+        "route": "/admin/wallet"
+      }
+    },
+    "tabs": {
+      "level1": "Level 1",
+      "level2": "Level 2",
+      "level3": "Level 3"
+    }
   }
 }

@@ -814,24 +814,26 @@ export default function AdminPosPage() {
   return (
     <div className="space-y-4 pb-12 text-white">
       {/* Barra Superior con interruptor VENDER / COMPRAR */}
-      <PosHeader
-        storeName={storeName}
-        cashierName={currentShift?.cashierName || 'Cajero Principal'}
-        isShiftOpen={isShiftOpen}
-        initialCash={Number(currentShift?.initialCash || 0)}
-        networkStatus={networkStatus}
-        onOpenShiftClick={() => setShiftModalMode('OPEN')}
-        onCloseShiftClick={() => setShiftModalMode('CLOSE')}
-        isFullscreen={isFullscreen}
-        onToggleFullscreen={handleToggleFullscreen}
-        posMode={posMode}
-        onTogglePosMode={handleTogglePosMode}
-      />
+      <div data-tour="pos-top-bar">
+        <PosHeader
+          storeName={storeName}
+          cashierName={currentShift?.cashierName || 'Cajero Principal'}
+          isShiftOpen={isShiftOpen}
+          initialCash={Number(currentShift?.initialCash || 0)}
+          networkStatus={networkStatus}
+          onOpenShiftClick={() => setShiftModalMode('OPEN')}
+          onCloseShiftClick={() => setShiftModalMode('CLOSE')}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={handleToggleFullscreen}
+          posMode={posMode}
+          onTogglePosMode={handleTogglePosMode}
+        />
+      </div>
 
       {/* Panel Principal de 2 Columnas */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 h-[calc(100vh-175px)] min-h-[550px]">
         {/* Columna Izquierda: Búsqueda y Resultados (7 columnas en desktop) */}
-        <div className="lg:col-span-7 h-full overflow-hidden">
+        <div data-tour="pos-search-input" className="lg:col-span-7 h-full overflow-hidden">
           <PosSearchBar
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
@@ -855,7 +857,7 @@ export default function AdminPosPage() {
         </div>
 
         {/* Columna Derecha: Ticket de Venta O Ticket de Compra según el modo */}
-        <div className="lg:col-span-5 h-full overflow-hidden">
+        <div data-tour="pos-cart-checkout-btn" className="lg:col-span-5 h-full overflow-hidden">
           {posMode === 'SELL' ? (
             <PosCart
               items={cartItems}

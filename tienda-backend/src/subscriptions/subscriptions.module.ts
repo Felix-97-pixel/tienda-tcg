@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { PrismaModule } from '../prisma/prisma.module';
@@ -12,7 +12,7 @@ import { SubscriptionsController } from './subscriptions.controller';
 @Module({
   imports: [
     PrismaModule,
-    PaymentsModule,
+    forwardRef(() => PaymentsModule),
     ConfigModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],

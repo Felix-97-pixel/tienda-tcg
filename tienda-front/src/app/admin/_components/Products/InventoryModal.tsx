@@ -516,6 +516,7 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
                         </td>
                         <td className="p-3 text-center">
                           <button
+                            data-tour="products-publish-switch"
                             onClick={() => handleUpdateItem(item.id, item.price, item.stock, !item.isPublished)}
                             className={`px-3 py-1.5 text-xs font-bold rounded-lg shadow-md transition-all text-white ${item.isPublished ? "bg-emerald-600 hover:bg-emerald-500 border border-emerald-400/40 shadow-emerald-600/30 ring-1 ring-emerald-400/30" : "bg-amber-500 hover:bg-amber-400 border border-amber-300/40 shadow-amber-500/30 ring-1 ring-amber-300/30"}`}
                           >

@@ -41,7 +41,7 @@ export default function AdminGuard({ children }: { children: React.ReactNode }) 
     // Role-based route guard
     const sessionType = user.sessionType;
 
-    // Cajero: únicamente operaciones y consulta de catálogo
+    // Cajero: únicamente operaciones, consulta de catálogo y academia
     if (sessionType === "CASHIER") {
       const allowedCashierRoutes = [
         "/admin/pos",
@@ -51,6 +51,7 @@ export default function AdminGuard({ children }: { children: React.ReactNode }) 
         "/admin/products",
         "/admin/sealed",
         "/admin/buylist",
+        "/admin/academy",
       ];
       const isAllowed = allowedCashierRoutes.some((route) => pathname.startsWith(route));
       if (!isAllowed) {

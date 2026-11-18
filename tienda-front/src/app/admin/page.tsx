@@ -7,6 +7,8 @@ import {
   IconBarChart,
   IconSettings,
   IconArrowLeft,
+  IconGraduationCap,
+  IconArrowRight,
 } from "@/components/ui/Icons";
 
 import { Metadata } from "next";
@@ -21,6 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AdminHub() {
   const t = await getTranslations("admin.hub");
+  const tAcademy = await getTranslations("admin.academy");
 
   const modules = [
     {
@@ -77,7 +80,7 @@ export default async function AdminHub() {
         </Link>
       </div>
 
-      <div className="text-center mb-12 max-w-2xl mt-12">
+      <div className="text-center mb-8 max-w-2xl mt-12">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red/10 border border-red/20 text-red text-xs font-black tracking-widest uppercase mb-4 shadow-sm">
           <span>{t("badge")}</span>
         </div>
@@ -87,6 +90,41 @@ export default async function AdminHub() {
         <p className="text-base md:text-lg text-white/60 leading-relaxed">
           {t("subtitle")}
         </p>
+      </div>
+
+      {/* Academy Banner */}
+      <div className="w-full max-w-7xl mb-8">
+        <Link
+          href="/admin/academy"
+          className="group relative flex flex-col sm:flex-row items-center justify-between gap-6 p-6 rounded-3xl bg-gradient-to-r from-red-950/40 via-purple-950/30 to-amber-950/40 border border-amber-500/30 hover:border-amber-400/60 shadow-xl transition-all duration-300 hover:-translate-y-1 overflow-hidden"
+        >
+          <div className="flex items-center gap-5">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-amber-500 to-rose-500 text-white flex items-center justify-center shadow-lg shadow-amber-500/25 shrink-0 group-hover:scale-105 transition-transform">
+              <IconGraduationCap className="w-8 h-8" />
+            </div>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                  {tAcademy("badge")}
+                </span>
+                <span className="text-xs font-mono font-bold text-amber-400">
+                  +2.250 XP
+                </span>
+              </div>
+              <h2 className="text-xl font-black text-white group-hover:text-amber-200 transition-colors">
+                {tAcademy("title")}
+              </h2>
+              <p className="text-xs text-white/70 max-w-xl">
+                {tAcademy("subtitle")}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 text-white font-bold text-xs shadow-md shrink-0 group-hover:scale-105 transition-transform">
+            <span>{tAcademy("status.action_cta")}</span>
+            <IconArrowRight className="w-4 h-4" />
+          </div>
+        </Link>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 w-full max-w-7xl">

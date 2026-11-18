@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import AdminGuard from "@/app/admin/_components/AdminGuard";
 import Sidebar from "@/app/admin/_components/Sidebar";
 import Header from "@/app/admin/_components/Header";
+import { AcademyTourSpotlight } from "@/app/admin/_components/Tour/AcademyTourSpotlight";
 import { ReduxProvider } from "@/redux/provider";
 import ToastContainer from "@/components/layout/ToastContainer";
 
@@ -55,6 +56,7 @@ export default function AdminLayoutClient({
               </main>
             </div>
           </div>
+          <AcademyTourSpotlight />
           <ToastContainer />
         </AdminGuard>
       )}

@@ -1442,4 +1442,234 @@ export class StoresService {
       },
     });
   }
+
+  async getStoreAcademyStatus(userId: string, requestedStoreId?: string) {
+    const store = await this.getStoreByOwner(userId, requestedStoreId);
+    const storeId = store.id;
+    const companyId = store.companyId;
+
+    const [
+      exchangeRatesCount,
+      devaluationsCount,
+      shippingProvidersCount,
+      publishedItemsCount,
+      cashShiftsCount,
+      posSalesCount,
+      cashPurchasesCount,
+      dispatchedOrdersCount,
+      buylistCount,
+      couponsCount,
+      storeCreditsCount,
+      teamCount,
+      withdrawalsCount,
+    ] = await Promise.all([
+      this.prisma.storeGameExchangeRate.count({ where: { storeId } }),
+      this.prisma.storeConditionDevaluation.count({ where: { storeId } }),
+      this.prisma.shippingProvider.count({ where: { storeId, isActive: true } }),
+      this.prisma.inventoryItem.count({ where: { storeId, isPublished: true, stock: { gt: 0 } } }),
+      this.prisma.cashShift.count({ where: { storeId } }),
+      this.prisma.order.count({ where: { origin: 'POS_IN_STORE', vendorOrders: { some: { storeId } } } }),
+      this.prisma.cashPurchase.count({ where: { storeId } }),
+      this.prisma.vendorOrder.count({ where: { storeId, deliveryStatus: { in: ['SHIPPED', 'DELIVERED'] } } }),
+      this.prisma.buyListItem.count({ where: { storeId, isActive: true } }),
+      this.prisma.coupon.count({ where: { storeId } }),
+      this.prisma.storeCredit.count({ where: { storeId } }),
+      this.prisma.storeMember.count({ where: { storeId } }),
+      this.prisma.withdrawalRequest.count({ where: { storeId } }),
+    ]);
+
+    const manualMissions: string[] = (store as any).academyCompletedMissions || [];
+
+    const isCompanyBankComplete = Boolean(
+      store.company &&
+      store.company.rut &&
+      store.company.bankName &&
+      store.company.bankAccountNumber
+    );
+
+    const missions = [
+      // Nivel 1: Setup Esencial (100 XP)
+      {
+        id: 'M1_PROFILE',
+        level: 1,
+        xp: 100,
+        isAutoCheck: true,
+        completed: Boolean(store.logoUrl && store.address) || manualMissions.includes('M1_PROFILE'),
+      },
+      {
+        id: 'M2_GAMES',
+        level: 1,
+        xp: 100,
+        isAutoCheck: true,
+        completed: (store.supportedGames?.length ?? 0) >= 1 || manualMissions.includes('M2_GAMES'),
+      },
+      {
+        id: 'M3_RATES',
+        level: 1,
+        xp: 100,
+        isAutoCheck: true,
+        completed: (exchangeRatesCount >= 1 && devaluationsCount >= 1) || manualMissions.includes('M3_RATES'),
+      },
+      {
+        id: 'M4_SHIPPING',
+        level: 1,
+        xp: 100,
+        isAutoCheck: true,
+        completed: Boolean(store.originCommuneId && (store.pickupEnabled || shippingProvidersCount > 0)) || manualMissions.includes('M4_SHIPPING'),
+      },
+      {
+        id: 'M5_BANK',
+        level: 1,
+        xp: 100,
+        isAutoCheck: true,
+        completed: isCompanyBankComplete || manualMissions.includes('M5_BANK'),
+      },
+
+      // Nivel 2: Operación Diaria (150 XP)
+      {
+        id: 'M6_FIRST_SKU',
+        level: 2,
+        xp: 150,
+        isAutoCheck: true,
+        completed: publishedItemsCount >= 1 || manualMissions.includes('M6_FIRST_SKU'),
+      },
+      {
+        id: 'M7_PRICE_SYNC',
+        level: 2,
+        xp: 150,
+        isAutoCheck: false,
+        completed: manualMissions.includes('M7_PRICE_SYNC'),
+      },
+      {
+        id: 'M8_POS_SHIFT',
+        level: 2,
+        xp: 150,
+        isAutoCheck: true,
+        completed: cashShiftsCount >= 1 || manualMissions.includes('M8_POS_SHIFT'),
+      },
+      {
+        id: 'M9_POS_SALE',
+        level: 2,
+        xp: 150,
+        isAutoCheck: true,
+        completed: (posSalesCount + cashPurchasesCount) >= 1 || manualMissions.includes('M9_POS_SALE'),
+      },
+      {
+        id: 'M10_DISPATCH',
+        level: 2,
+        xp: 150,
+        isAutoCheck: true,
+        completed: dispatchedOrdersCount >= 1 || manualMissions.includes('M10_DISPATCH'),
+      },
+
+      // Nivel 3: Maestría & Escalado (200 XP)
+      {
+        id: 'M11_BUYLIST',
+        level: 3,
+        xp: 200,
+        isAutoCheck: true,
+        completed: buylistCount >= 1 || manualMissions.includes('M11_BUYLIST'),
+      },
+      {
+        id: 'M12_RADARS',
+        level: 3,
+        xp: 200,
+        isAutoCheck: false,
+        completed: manualMissions.includes('M12_RADARS'),
+      },
+      {
+        id: 'M13_COUPONS',
+        level: 3,
+        xp: 200,
+        isAutoCheck: true,
+        completed: (couponsCount + storeCreditsCount) >= 1 || manualMissions.includes('M13_COUPONS'),
+      },
+      {
+        id: 'M14_TEAM',
+        level: 3,
+        xp: 200,
+        isAutoCheck: true,
+        completed: teamCount >= 2 || manualMissions.includes('M14_TEAM'),
+      },
+      {
+        id: 'M15_FINANCE_F29',
+        level: 3,
+        xp: 200,
+        isAutoCheck: true,
+        completed: withdrawalsCount >= 1 || manualMissions.includes('M15_FINANCE_F29'),
+      },
+    ];
+
+    const completedMissions = missions.filter((m) => m.completed);
+    const completedCount = completedMissions.length;
+    const totalXP = completedMissions.reduce((acc, m) => acc + m.xp, 0);
+    const maxXP = 2250;
+    const progressPercentage = Math.round((completedCount / missions.length) * 100);
+
+    const isLevel1Complete = missions.filter((m) => m.level === 1).every((m) => m.completed);
+
+    const badges = [
+      {
+        id: 'badge_ready_to_sell',
+        unlocked: isLevel1Complete,
+      },
+      {
+        id: 'badge_catalog_architect',
+        unlocked: Boolean(missions.find((m) => m.id === 'M3_RATES')?.completed && missions.find((m) => m.id === 'M6_FIRST_SKU')?.completed),
+      },
+      {
+        id: 'badge_pos_commander',
+        unlocked: Boolean(missions.find((m) => m.id === 'M8_POS_SHIFT')?.completed && missions.find((m) => m.id === 'M9_POS_SALE')?.completed),
+      },
+      {
+        id: 'badge_shield_guardian',
+        unlocked: Boolean(missions.find((m) => m.id === 'M10_DISPATCH')?.completed),
+      },
+      {
+        id: 'badge_trade_hunter',
+        unlocked: Boolean(missions.find((m) => m.id === 'M11_BUYLIST')?.completed && missions.find((m) => m.id === 'M12_RADARS')?.completed),
+      },
+      {
+        id: 'badge_tax_master',
+        unlocked: Boolean(missions.find((m) => m.id === 'M5_BANK')?.completed && missions.find((m) => m.id === 'M15_FINANCE_F29')?.completed),
+      },
+    ];
+
+    let rank = 'RECRUIT';
+    if (totalXP >= 2000) {
+      rank = 'VAULT_MASTER';
+    } else if (totalXP >= 1250) {
+      rank = 'PRO';
+    } else if (totalXP >= 500) {
+      rank = 'VERIFIED';
+    }
+
+    return {
+      storeId,
+      totalXP,
+      maxXP,
+      progressPercentage,
+      rank,
+      completedCount,
+      totalMissions: missions.length,
+      missions,
+      badges,
+    };
+  }
+
+  async completeAcademyMission(userId: string, missionId: string, requestedStoreId?: string) {
+    const store = await this.getStoreByOwner(userId, requestedStoreId);
+    const currentCompleted: string[] = (store as any).academyCompletedMissions || [];
+
+    if (!currentCompleted.includes(missionId)) {
+      await this.prisma.store.update({
+        where: { id: store.id },
+        data: {
+          academyCompletedMissions: Array.from(new Set([...currentCompleted, missionId])),
+        },
+      });
+    }
+
+    return this.getStoreAcademyStatus(userId, requestedStoreId);
+  }
 }
