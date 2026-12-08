@@ -35,6 +35,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         url.includes('/users/me') ||
         url.includes('/payments/process') ||
         url.includes('/payments/init-transaction') ||
+        url.includes('/payments/mp/split-checkout') ||
+        url.includes('/payments/mp/checkout-session/') ||
+        url.includes('/payments/mp/verify-return') ||
+        url.includes('/payments/mp/cancel-pending/') ||
         url.includes('/payments/order/') ||
         url.includes('/my-account');
 

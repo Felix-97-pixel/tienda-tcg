@@ -8,25 +8,78 @@ export class ReservationCronService {
 
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Libera reservas de stock vencidas (15 minutos) de forma granular por VendorOrder (INV-5 & INV-6).
+   * Si en una orden multi-tienda una tienda fue pagada (PAID) y otra expiró (PENDING),
+   * solo cancela la sub-orden expirada y mantiene intacta la compra pagada (Order -> PARTIALLY_PAID).
+   */
   @Cron(CronExpression.EVERY_MINUTE)
   async releaseExpiredReservations() {
     const expired = await this.prisma.stockReservation.findMany({
-      where: { expiresAt: { lte: new Date() } }
+      where: { expiresAt: { lte: new Date() } },
     });
 
-    if (expired.length > 0) {
-      this.logger.log(`Liberando ${expired.length} reservas de stock vencidas.`);
+    if (expired.length === 0) return;
+
+    this.logger.log(`Liberando ${expired.length} reservas de stock vencidas.`);
+
+    await this.prisma.$transaction(async (tx) => {
+      const affectedVendorOrderIds = new Set<string>();
+      const affectedOrderIds = new Set<string>();
 
       for (const res of expired) {
-        await this.prisma.inventoryItem.update({
+        const inv = await tx.inventoryItem.findUnique({
           where: { id: res.inventoryItemId },
-          data: { reservedStock: { decrement: res.quantity } }
+          select: { reservedStock: true },
+        });
+        if (inv) {
+          await tx.inventoryItem.update({
+            where: { id: res.inventoryItemId },
+            data: { reservedStock: Math.max(0, inv.reservedStock - res.quantity) },
+          });
+        }
+        if (res.vendorOrderId) affectedVendorOrderIds.add(res.vendorOrderId);
+        affectedOrderIds.add(res.orderId);
+      }
+
+      await tx.stockReservation.deleteMany({
+        where: { id: { in: expired.map((r) => r.id) } },
+      });
+
+      if (affectedVendorOrderIds.size > 0) {
+        await tx.vendorOrder.updateMany({
+          where: {
+            id: { in: [...affectedVendorOrderIds] },
+            status: 'PENDING',
+          },
+          data: { status: 'CANCELLED' },
         });
       }
 
-      await this.prisma.stockReservation.deleteMany({
-        where: { id: { in: expired.map(r => r.id) } }
-      });
-    }
+      for (const orderId of affectedOrderIds) {
+        const vos = await tx.vendorOrder.findMany({
+          where: { orderId },
+          select: { status: true },
+        });
+        if (vos.length === 0) continue;
+
+        const allPaid = vos.every((v) => v.status === 'PAID');
+        const somePaid = vos.some((v) => v.status === 'PAID');
+        const allCancelled = vos.every((v) => v.status === 'CANCELLED');
+
+        const nextStatus = allPaid
+          ? 'PAID'
+          : somePaid
+          ? 'PARTIALLY_PAID'
+          : allCancelled
+          ? 'CANCELLED'
+          : 'PENDING';
+
+        await tx.order.update({
+          where: { id: orderId },
+          data: { status: nextStatus },
+        });
+      }
+    });
   }
 }

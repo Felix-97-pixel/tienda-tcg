@@ -170,17 +170,20 @@ model InventoryItem {
 }
 
 model StockReservation {
-  id              String   @id @default(uuid())
+  id              String       @id @default(uuid())
   inventoryItemId String
   orderId         String
+  vendorOrderId   String?
   quantity        Int
   expiresAt       DateTime
-  createdAt       DateTime @default(now())
+  createdAt       DateTime     @default(now())
 
   inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id])
   order         Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  vendorOrder   VendorOrder?  @relation(fields: [vendorOrderId], references: [id], onDelete: Cascade)
 
   @@index([expiresAt])
+  @@index([vendorOrderId])
 }
 
 model Finish {
@@ -509,7 +512,12 @@ model VendorOrder {
   sellerCommissionVat   Decimal            @default(0) @db.Decimal(10, 2)
   sellerCommissionGross Decimal            @default(0) @db.Decimal(10, 2)
   sellerNetPayout       Decimal            @default(0) @db.Decimal(10, 2)
-  settlementStatus      String             @default("HELD_ESCROW") // "HELD_ESCROW" | "AVAILABLE" | "LOCKED_IN_SETTLEMENT" | "SETTLED" | "REFUNDED" | "DISPUTED"
+  settlementStatus      String             @default("HELD_ESCROW") // "HELD_ESCROW" | "DIRECT_SPLIT" | "AVAILABLE" | "LOCKED_IN_SETTLEMENT" | "SETTLED" | "REFUNDED" | "DISPUTED"
+  mpPreferenceId        String?
+  mpPaymentId           String?            @unique
+  mpPaymentStatus       String?            // "approved" | "pending" | "rejected" | "in_process"
+  mpInitPoint           String?
+  paidAt                DateTime?
   buyerDteType          Int?               // 39 (Boleta Afecta), 41 (Boleta Exenta), 33 (Factura Afecta)
   buyerDteFolio         String?
   buyerDteUrl           String?
@@ -531,9 +539,11 @@ model VendorOrder {
   items                 OrderItem[]
   evidence              DispatchEvidence?
   transactions          WalletTransaction[]
+  reservations          StockReservation[]
 
   @@index([storeId, settlementStatus])
   @@index([withdrawalRequestId])
+  @@index([mpPreferenceId])
 }
 
 model DispatchEvidence {
@@ -633,6 +643,7 @@ enum StoreRole {
 
 enum OrderStatus {
   PENDING
+  PARTIALLY_PAID
   PAID
   FAILED
   CANCELLED

@@ -10,6 +10,7 @@ import { FileInput } from "@/components/ui/FileInput";
 import { Modal } from "@/components/ui/Modal";
 import { IconInfo, IconSliders, IconStore } from "@/components/ui/Icons";
 import { useActiveBranch } from "@/hooks/useActiveBranch";
+import { PLATFORM_SELLER_COMMISSION_PERCENT } from "@/utils/paymentFees";
 
 export interface BulkUploadModalProps {
   isOpen: boolean;
@@ -287,13 +288,13 @@ export default function BulkUploadModal({ isOpen, onClose, categories, onSuccess
                     <IconSliders className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-white uppercase tracking-wide">
-                      {t("transfer_commission_label")}
+                    <p className="text-xs font-bold text-[var(--tt-text-main)] uppercase tracking-wide">
+                      {t("transfer_commission_label", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}
                     </p>
-                    <p className="text-[11px] text-white/45 mt-1 leading-relaxed">
+                    <p className="text-[11px] text-[var(--tt-text-muted)] mt-1 leading-relaxed">
                       {storeAbsorbsCommission
-                        ? t("transfer_commission_active_hint")
-                        : t("transfer_commission_inactive_hint")}
+                        ? t("transfer_commission_active_hint", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })
+                        : t("transfer_commission_inactive_hint", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}
                     </p>
                   </div>
                 </div>

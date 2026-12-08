@@ -34,11 +34,11 @@ export class AccountingService {
       origin: 'ONLINE_MARKETPLACE',
     };
 
-    // Filtro por estado (por defecto órdenes pagadas)
+    // Filtro por estado (por defecto órdenes pagadas o parcialmente pagadas en Split Multi-Tienda)
     if (filter.status && filter.status !== 'ALL') {
       whereOrder.status = filter.status;
     } else if (!filter.status) {
-      whereOrder.status = 'PAID';
+      whereOrder.status = { in: ['PAID', 'PARTIALLY_PAID'] };
     }
 
     // Filtro por fecha
@@ -76,12 +76,24 @@ export class AccountingService {
         sellerCommissionVat: true,
         sellerCommissionGross: true,
         transbankFeeEstimate: true,
+        vendorOrders: {
+          where: { status: 'PAID' },
+          select: {
+            subtotal: true,
+            shippingCost: true,
+            settlementStatus: true,
+            sellerCommissionNet: true,
+            sellerCommissionVat: true,
+            sellerCommissionGross: true,
+            sellerNetPayout: true,
+          },
+        },
       },
     });
 
     const totalOrdersCount = allMatchingOrders.length;
 
-    // Acumuladores contables
+    // Acumuladores contables (considerando sub-órdenes efectivamente pagadas y separando DIRECT_SPLIT de ESCROW)
     const totalCollected = allMatchingOrders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
     const totalProductsGross = allMatchingOrders.reduce((sum, o) => sum + Number(o.productsTotal || 0), 0);
     const totalShippingGross = allMatchingOrders.reduce((sum, o) => sum + Number(o.shippingTotal || 0), 0);
@@ -91,11 +103,36 @@ export class AccountingService {
     const buyerFeeNet = allMatchingOrders.reduce((sum, o) => sum + Number(o.serviceFeeNet || 0), 0);
     const buyerFeeVat = allMatchingOrders.reduce((sum, o) => sum + Number(o.serviceFeeVat || 0), 0);
 
-    const sellerCommGross = allMatchingOrders.reduce((sum, o) => sum + Number((o as any).sellerCommissionGross || 0), 0);
-    const sellerCommNet = allMatchingOrders.reduce((sum, o) => sum + Number((o as any).sellerCommissionNet || 0), 0);
-    const sellerCommVat = allMatchingOrders.reduce((sum, o) => sum + Number((o as any).sellerCommissionVat || 0), 0);
+    let sellerCommGross = 0;
+    let sellerCommNet = 0;
+    let sellerCommVat = 0;
+    let thirdPartyFunds = 0;
 
-    const thirdPartyFunds = Math.max(0, totalProductsGross + totalShippingGross - sellerCommGross);
+    for (const o of allMatchingOrders) {
+      if (o.vendorOrders && o.vendorOrders.length > 0) {
+        for (const vo of o.vendorOrders) {
+          const voCommGross = Number(vo.sellerCommissionGross || 0);
+          sellerCommGross += voCommGross;
+          sellerCommNet += Number(vo.sellerCommissionNet || 0);
+          sellerCommVat += Number(vo.sellerCommissionVat || 0);
+
+          // INV-4: En DIRECT_SPLIT el dinero fue directo a la cuenta MP de la tienda (0 fondos de terceros en banco TapTrade)
+          if (vo.settlementStatus !== 'DIRECT_SPLIT') {
+            const voGross = Number(vo.subtotal || 0) + Number(vo.shippingCost || 0);
+            thirdPartyFunds += Math.max(0, voGross - voCommGross);
+          }
+        }
+      } else {
+        const commG = Number((o as any).sellerCommissionGross || 0);
+        sellerCommGross += commG;
+        sellerCommNet += Number((o as any).sellerCommissionNet || 0);
+        sellerCommVat += Number((o as any).sellerCommissionVat || 0);
+        thirdPartyFunds += Math.max(
+          0,
+          Number(o.productsTotal || 0) + Number(o.shippingTotal || 0) - commG,
+        );
+      }
+    }
 
     const platformServiceFeeGross = buyerFeeGross + sellerCommGross;
     const platformServiceFeeNet = buyerFeeNet + sellerCommNet;

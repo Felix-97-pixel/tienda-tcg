@@ -179,9 +179,11 @@ const Footer = () => {
 
           <div className="flex items-center gap-3">
             <span className="font-semibold text-[var(--tt-text-muted)]">{t("payment_methods")}</span>
+            {/* WEBPAY_DISABLED_MVP: Badge Webpay Plus comentado durante lanzamiento exclusivo Mercado Pago
             <span className="px-2 py-0.5 rounded bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] text-[10px] font-mono text-[var(--tt-text-main)] shadow-xs">
               Webpay Plus
             </span>
+            */}
             <span className="px-2 py-0.5 rounded bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] text-[10px] font-mono text-[var(--tt-text-main)] shadow-xs">
               Mercado Pago
             </span>

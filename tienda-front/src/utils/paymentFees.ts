@@ -15,9 +15,33 @@ import { roundToCLP } from './tcgPrices';
 export type PaymentGatewayType = 'MERCADOPAGO' | 'WEBPAY' | 'DEFAULT';
 
 export const VAT_RATE = 0.19;
-export const TAPTRADE_COMMISSION_NET = 0.03; // 3% neto
-export const TRANSBANK_CREDIT_RATE_NET = 0.0229; // 2.29% crédito peor caso
-export const MERCADOPAGO_RATE_NET = 0.0319; // 3.19% crédito/débito MP
+
+/**
+ * ÚNICA FUENTE DE VERDAD (Frontend) para la comisión neta de plataforma.
+ * Para cambiar la comisión globalmente en el frontend, modificar solo este valor
+ * (o configurar NEXT_PUBLIC_PLATFORM_COMMISSION_RATE en .env).
+ */
+export const PLATFORM_SELLER_COMMISSION_NET: number = (() => {
+  const raw = process.env.NEXT_PUBLIC_PLATFORM_COMMISSION_RATE;
+  if (raw !== undefined && raw !== '') {
+    const parsed = Number(raw);
+    if (!Number.isNaN(parsed) && parsed >= 0 && parsed < 1) {
+      return parsed;
+    }
+  }
+  return 0.10; // 10% neto + IVA (19%) = 11.9% bruto
+})();
+
+/** Porcentaje entero amigable para etiquetas UI (ej: 10 para 0.10). */
+export const PLATFORM_SELLER_COMMISSION_PERCENT: number = Math.round(
+  PLATFORM_SELLER_COMMISSION_NET * 100,
+);
+
+/** Alias de compatibilidad hacia la misma constante única. */
+export const TAPTRADE_COMMISSION_NET = PLATFORM_SELLER_COMMISSION_NET;
+
+export const TRANSBANK_CREDIT_RATE_NET = 0.0229; // 2.29% crédito peor caso (referencia)
+export const MERCADOPAGO_RATE_NET = 0.0319; // 3.19% + IVA crédito/débito Mercado Pago Chile
 
 export interface DetailedFeeBreakdown {
   /** Monto base imponible (subtotal productos + despachos consolidados) */
@@ -80,7 +104,7 @@ export const GATEWAY_CONFIGS: Record<PaymentGatewayType, { netRate: number; labe
  */
 export function calculateDetailedFees(
   baseAmount: number,
-  gateway: PaymentGatewayType = 'WEBPAY'
+  gateway: PaymentGatewayType = 'MERCADOPAGO'
 ): DetailedFeeBreakdown {
   if (!baseAmount || baseAmount <= 0) {
     return {
@@ -123,13 +147,13 @@ export function calculateDetailedFees(
  */
 export function calculatePaymentFee(
   baseAmount: number,
-  gateway: PaymentGatewayType = 'WEBPAY'
+  gateway: PaymentGatewayType = 'MERCADOPAGO'
 ): number {
   const detailed = calculateDetailedFees(baseAmount, gateway);
   return detailed.taptradeFeeGross + detailed.gatewayFee;
 }
 
-export function getGatewayConfig(gateway: PaymentGatewayType = 'WEBPAY'): GatewayFeeConfig {
+export function getGatewayConfig(gateway: PaymentGatewayType = 'MERCADOPAGO'): GatewayFeeConfig {
   const isMP = gateway === 'MERCADOPAGO';
   const netRate = isMP ? MERCADOPAGO_RATE_NET : TRANSBANK_CREDIT_RATE_NET;
   const grossRate = netRate * (1 + VAT_RATE);

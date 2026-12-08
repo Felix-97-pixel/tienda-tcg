@@ -1,17 +1,18 @@
-﻿import {
+import {
   BadRequestException,
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
   Query,
   Req,
-  Res,
   UseGuards,
 } from '@nestjs/common';
-import { Response, Request } from 'express';
+import { Request } from 'express';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { DispatchVendorOrderDto } from './dto/dispatch-vendor-order.dto';
@@ -20,6 +21,7 @@ import { OptionalJwtAuthGuard } from '../auth/optional-jwt.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '@prisma/client';
+import { MpWebhookService } from './services/mp-webhook.service';
 
 import { GetOrderStatusQuery } from './queries/impl/get-order-status.query';
 import { ListOrdersQuery } from './queries/impl/list-orders.query';
@@ -33,11 +35,12 @@ export class PaymentsController {
   constructor(
     private readonly commandBus: CommandBus,
     private readonly queryBus: QueryBus,
+    private readonly mpWebhookService: MpWebhookService,
   ) {}
 
   /**
    * PATCH /payments/vendor-orders/:id/dispatch
-   * Registra despacho e ingresa nÃºmero de seguimiento oficial, liberando fondos en custodia.
+   * Registra despacho e ingresa número de seguimiento oficial.
    */
   @Patch('vendor-orders/:id/dispatch')
   @UseGuards(JwtAuthGuard)
@@ -54,15 +57,100 @@ export class PaymentsController {
     );
   }
 
-
+  /**
+   * POST /payments/mp/split-checkout
+   * SPEC-001: Crea Orden Maestra + Reserva Atómica de Stock (15 min) + Preferencias Mercado Pago Split
+   * usando el access_token de cada tienda vendedora y `marketplace_fee` (constante única 10% + IVA) a TapTrade.
+   */
+  @Post('mp/split-checkout')
+  @UseGuards(OptionalJwtAuthGuard)
+  async createSplitCheckout(
+    @Body() dto: CreateOrderDto,
+    @Req() req: Request & { user?: { userId: string } },
+  ) {
+    const userId = req.user?.userId ?? null;
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+    const backendUrl = process.env.BACKEND_URL || 'http://localhost:3001/api/v1';
+    const { CreateSplitCheckoutCommand } = await import(
+      './commands/impl/create-split-checkout.command'
+    );
+    return this.commandBus.execute(
+      new CreateSplitCheckoutCommand(dto, userId, frontendUrl, backendUrl),
+    );
+  }
 
   /**
-   * POST /payments/process
-   * Procesa un pago con Mercado Pago (Custom Checkout)
+   * GET /payments/mp/checkout-session/:orderId
+   * Retorna el estado en vivo de una sesión de Split Checkout Multi-Tienda (timer 15m + links por tienda).
    */
+  @Get('mp/checkout-session/:orderId')
+  @UseGuards(OptionalJwtAuthGuard)
+  getSplitCheckoutSession(@Param('orderId') orderId: string) {
+    return this.mpWebhookService.getCheckoutSession(orderId);
+  }
+
+  /**
+   * POST /payments/mp/verify-return
+   * Verifica server-side un pago cuando el comprador retorna desde Mercado Pago Checkout Pro.
+   */
+  @Post('mp/verify-return')
+  @UseGuards(OptionalJwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async verifyMercadoPagoReturn(
+    @Body() body: { paymentId?: string; vendorOrderId?: string },
+  ) {
+    if (!body?.paymentId || !body?.vendorOrderId) {
+      throw new BadRequestException('paymentId y vendorOrderId son requeridos.');
+    }
+    return this.mpWebhookService.processPaymentNotification(
+      body.vendorOrderId,
+      String(body.paymentId),
+    );
+  }
+
+  /**
+   * POST /payments/mp/webhook
+   * Receptor oficial de Webhooks/IPN de Mercado Pago (idempotente y verificado server-side).
+   */
+  @Post('mp/webhook')
+  @HttpCode(HttpStatus.OK)
+  async handleMercadoPagoWebhook(
+    @Query('vendorOrderId') vendorOrderId: string | undefined,
+    @Query('data.id') queryDataId: string | undefined,
+    @Query('id') queryId: string | undefined,
+    @Query('topic') topic: string | undefined,
+    @Body() body: any,
+  ) {
+    const eventType = body?.type || topic;
+    const paymentId = body?.data?.id || queryDataId || queryId;
+
+    if (eventType && eventType !== 'payment') {
+      return { received: true, ignored: true };
+    }
+    if (!vendorOrderId || !paymentId) {
+      return { received: true, ignored: true };
+    }
+
+    return this.mpWebhookService.processPaymentNotification(
+      vendorOrderId,
+      String(paymentId),
+    );
+  }
+
+  /**
+   * POST /payments/mp/cancel-pending/:orderId
+   * Cancela sub-órdenes aún PENDING y libera su StockReservation al instante.
+   */
+  @Post('mp/cancel-pending/:orderId')
+  @UseGuards(OptionalJwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  cancelPendingSplitOrder(@Param('orderId') orderId: string) {
+    return this.mpWebhookService.cancelPendingVendorOrders(orderId);
+  }
+
   /**
    * POST /payments/create-preference
-   * Inicia una transacción de Checkout Pro con Mercado Pago (Redirección Externa)
+   * Inicia una transacción de Checkout Pro con Mercado Pago (legacy / redirección directa)
    */
   @Post('create-preference')
   @UseGuards(OptionalJwtAuthGuard)
@@ -97,10 +185,10 @@ export class PaymentsController {
     return this.commandBus.execute(new ProcessPaymentCommand(dto, userId));
   }
 
-  /**
-   * POST /payments/init-transaction
-   * Inicia una transacciÃ³n de pago con Webpay Plus (Transbank)
-   */
+  /* WEBPAY_DISABLED_MVP: Endpoints de Transbank Webpay Plus comentados temporalmente
+   * para lanzamiento exclusivo con Mercado Pago Split (0% fondos de terceros en cuenta TapTrade).
+   * Reactivar cuando se habilite Webpay Plus Mall en Fase 2.
+   *
   @Post('init-transaction')
   @UseGuards(OptionalJwtAuthGuard)
   async initTransaction(
@@ -118,14 +206,10 @@ export class PaymentsController {
     );
   }
 
-  /**
-   * POST /payments/commit-transaction
-   * Confirma la transacciÃ³n con Webpay Plus al retornar de Transbank
-   */
   @Post('commit-transaction')
   async commitTransaction(@Body() body: { token_ws: string }) {
     if (!body?.token_ws) {
-      throw new BadRequestException('token_ws es requerido para confirmar la transacciÃ³n');
+      throw new BadRequestException('token_ws es requerido para confirmar la transacción');
     }
     const { CommitTransactionCommand } = await import(
       './commands/impl/commit-transaction.command'
@@ -134,12 +218,11 @@ export class PaymentsController {
       new CommitTransactionCommand(body.token_ws),
     );
   }
-
-
+  */
 
   /**
    * GET /payments/order/:orderId
-   * Estado de una orden (para la pÃ¡gina de resultado)
+   * Estado de una orden (para la página de resultado)
    */
   @Get('order/:orderId')
   @UseGuards(OptionalJwtAuthGuard)
@@ -179,7 +262,6 @@ export class PaymentsController {
 
   /**
    * GET /payments/stats  (Admin)
-   * EstadÃ­sticas de ventas: revenue, top productos, Ã³rdenes recientes
    */
   @Get('stats')
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -190,7 +272,6 @@ export class PaymentsController {
 
   /**
    * GET /payments/stats/top-products (Admin)
-   * Productos mÃ¡s vendidos con filtros de fecha opcionales
    */
   @Get('stats/top-products')
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -200,12 +281,13 @@ export class PaymentsController {
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
   ) {
-    return this.queryBus.execute(new GetTopProductsQuery(startDate, endDate, req.user?.userId, req.user?.role));
+    return this.queryBus.execute(
+      new GetTopProductsQuery(startDate, endDate, req.user?.userId, req.user?.role),
+    );
   }
 
   /**
    * GET /payments/reports/advanced (Admin)
-   * EstadÃ­sticas avanzadas de ventas, inventario y catÃ¡logo
    */
   @Get('reports/advanced')
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -216,7 +298,6 @@ export class PaymentsController {
 
   /**
    * GET /payments/reports/export/:type (Admin)
-   * Exporta datos en crudo para CSV (inventory, deadstock, transactions)
    */
   @Get('reports/export/:type')
   @UseGuards(JwtAuthGuard, RolesGuard)

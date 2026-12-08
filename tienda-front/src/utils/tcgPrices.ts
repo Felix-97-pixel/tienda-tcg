@@ -7,6 +7,12 @@
  * - Landing featured cards
  */
 
+import {
+  PLATFORM_SELLER_COMMISSION_NET,
+  MERCADOPAGO_RATE_NET,
+  VAT_RATE,
+} from './paymentFees';
+
 export interface NormalizedVariantDetails {
   variant: any | null;
   finalPriceCLP: number;
@@ -56,23 +62,29 @@ export interface StorePricingBreakdown {
   pvp: number;
   netSale: number;
   vatSale: number;
+  commissionRateNet: number;
   commissionNet: number;
   commissionVat: number;
   commissionGross: number;
+  mpFeeEstimateGross: number;
+  storePayoutBeforeMp: number;
   storePayout: number;
 }
 
 /**
- * Calcula el desglose transparente de precios y comisiones para la tienda:
- * - Si storeAbsorbsCommission es true (Interruptor ACTIVADO): La tienda asume la comisión. El PVP se mantiene en el precio base redondeado (ej: 100 CLP) y se le descuenta el 3% + IVA en su liquidación ("réstame esos 3").
- * - Si storeAbsorbsCommission es false (Interruptor DESACTIVADO): El comprador asume la comisión. Se le suma el 3% al precio base y se redondea hacia arriba a la decena (ej: 100 -> 103 -> 110 CLP) para que la tienda reciba su base limpia ("súmale los 3").
- * - Retención de TapTrade: 3% neto + IVA (19%) sobre el PVP.
- * - Saldo líquido para la tienda (Payout): PVP - Comisión bruta TapTrade.
+ * Calcula el desglose transparente de precios, IVA y comisiones para la tienda (Mercado Pago Split):
+ * - Precio Final al Usuario (PVP): lo que paga exactamente el comprador (0% recargos sorpresa en checkout).
+ * - Si storeAbsorbsCommission es true: el PVP se mantiene en el precio base redondeado a la decena.
+ * - Si storeAbsorbsCommission es false: se traslada la comisión de plataforma al PVP redondeando hacia arriba.
+ * - Comisión TapTrade: leída desde PLATFORM_SELLER_COMMISSION_NET (constante única) + IVA 19% sobre base neta.
+ * - Tarifa Estimada Mercado Pago: ~3.19% + IVA sobre el bruto cobrado.
+ * - Saldo líquido estimado en cuenta MP de la tienda: PVP - Comisión TapTrade - Tarifa estimada MP.
  */
 export function calculateStorePricingBreakdown(
   rawPriceCLP: number,
   storeAbsorbsCommission: boolean = true,
-  commissionRate: number = 0.03
+  commissionRate: number = PLATFORM_SELLER_COMMISSION_NET,
+  mpNetRate: number = MERCADOPAGO_RATE_NET
 ): StorePricingBreakdown {
   const base = Math.max(0, Number(rawPriceCLP || 0));
   if (base === 0) {
@@ -81,39 +93,46 @@ export function calculateStorePricingBreakdown(
       pvp: 0,
       netSale: 0,
       vatSale: 0,
+      commissionRateNet: commissionRate,
       commissionNet: 0,
       commissionVat: 0,
       commissionGross: 0,
+      mpFeeEstimateGross: 0,
+      storePayoutBeforeMp: 0,
       storePayout: 0,
     };
   }
 
-  // Si la tienda asume la comisión: el PVP es el precio base redondeado a la decena ($100).
-  // Si la tienda NO asume la comisión: se traslada al comprador sumándole el 3% y redondeando hacia arriba ($100 -> $103 -> $110).
   const pvp = storeAbsorbsCommission
     ? roundToCLP(base)
     : roundUpToCLP(base * (1 + commissionRate));
 
-  // Venta e IVA del producto
-  const netSale = Math.round(pvp / 1.19);
+  // Venta neta e IVA Débito (19%) de la tienda
+  const netSale = Math.round(pvp / (1 + VAT_RATE));
   const vatSale = pvp - netSale;
 
-  // Comisión TapTrade (3% neto + 19% IVA)
-  const commissionNet = Math.round(pvp * commissionRate);
-  const commissionVat = Math.round(commissionNet * 0.19);
+  // Comisión TapTrade sobre base neta (alineado 1:1 con CheckoutPricingService) + IVA 19%
+  const commissionNet = Math.round(netSale * commissionRate);
+  const commissionVat = Math.round(commissionNet * VAT_RATE);
   const commissionGross = commissionNet + commissionVat;
 
-  // Abono neto a transferir a la tienda
-  const storePayout = Math.max(0, pvp - commissionGross);
+  // Tarifa estimada de procesamiento Mercado Pago Chile (~3.19% + IVA)
+  const mpFeeEstimateGross = Math.round(pvp * mpNetRate * (1 + VAT_RATE));
+
+  const storePayoutBeforeMp = Math.max(0, pvp - commissionGross);
+  const storePayout = Math.max(0, pvp - commissionGross - mpFeeEstimateGross);
 
   return {
     baseCLP: base,
     pvp,
     netSale,
     vatSale,
+    commissionRateNet: commissionRate,
     commissionNet,
     commissionVat,
     commissionGross,
+    mpFeeEstimateGross,
+    storePayoutBeforeMp,
     storePayout,
   };
 }

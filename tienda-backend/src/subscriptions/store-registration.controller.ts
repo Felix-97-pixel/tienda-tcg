@@ -1,6 +1,11 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, Res } from '@nestjs/common';
+import { Response } from 'express';
 import { StoreRegistrationService } from './store-registration.service';
-import { ConfirmRegistrationDto, InitStoreRegistrationDto } from './dto/store-registration.dto';
+import {
+  ConfirmRegistrationDto,
+  InitStoreRegistrationDto,
+  RegisterFreeStoreDto,
+} from './dto/store-registration.dto';
 import { UfService } from './uf.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -78,18 +83,41 @@ export class StoreRegistrationController {
   }
 
   /**
-   * Inicia el registro de una tienda y genera la orden de pago en Webpay.
+   * Registro gratuito de tienda ($0/mes + comisión por venta Mercado Pago Split).
+   * Establece la cookie HttpOnly admin_access_token para ingresar de inmediato al panel /admin.
    */
+  @Post('register-free')
+  async registerFree(
+    @Body() dto: RegisterFreeStoreDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.registrationService.registerFreeStore(dto);
+    const isProduction = process.env.NODE_ENV === 'production';
+
+    if (result.access_token) {
+      res.cookie('admin_access_token', result.access_token, {
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: isProduction ? 'none' : 'lax',
+        maxAge: 24 * 60 * 60 * 1000,
+        path: '/',
+      });
+    }
+
+    return result;
+  }
+
+  /* WEBPAY_DISABLED_MVP: Endpoints de suscripción mensual con Webpay Plus comentados
+   * durante el lanzamiento gratuito ($0/mes + comisión por venta Mercado Pago Split).
+   *
   @Post('init')
   async init(@Body() dto: InitStoreRegistrationDto) {
     return this.registrationService.initRegistration(dto);
   }
 
-  /**
-   * Confirma la orden de pago de Webpay y aprovisiona la cuenta de la tienda.
-   */
   @Post('confirm')
   async confirm(@Body() dto: ConfirmRegistrationDto) {
     return this.registrationService.confirmRegistration(dto.token_ws);
   }
+  */
 }

@@ -165,14 +165,15 @@ Ejemplar físico específico que una tienda pone a la venta en el marketplace co
 * **Relaciones:** `store`, `product`, `condition`, `language`, `finish`, `reservations`.
 
 ### `StockReservation`
-Reserva temporal de stock mientras el usuario está en la pasarela de pago (Transbank/Mercado Pago) para evitar sobreventas (Over-selling).
+Reserva temporal de stock mientras el usuario está en la pasarela de pago (Mercado Pago Split) para evitar sobreventas (Over-selling) y proteger las cartas durante 15 minutos.
 * `id` (`String`, UUID, PK)
 * `inventoryItemId` (`String`, FK -> `InventoryItem`)
 * `orderId` (`String`, FK -> `Order`)
+* `vendorOrderId` (`String?`, FK -> `VendorOrder`): Permite liberar o expirar reservas de forma granular por tienda en checkouts multi-tienda.
 * `quantity` (`Int`): Cantidad de copias reservadas.
-* `expiresAt` (`DateTime`): Momento en que expira la reserva si no se confirma el pago (ej: +15 minutos).
+* `expiresAt` (`DateTime`): Momento en que expira la reserva si no se confirma el pago (15 minutos).
 * `createdAt` (`DateTime`, default: `now()`).
-* **Relaciones:** `inventoryItem`, `order`.
+* **Relaciones:** `inventoryItem`, `order`, `vendorOrder`.
 
 ### `MarketPrice` / `MarketPriceHistory`
 Precios de referencia de mercado global (EE.UU. / APIs externas como TCGplayer y MTGJSON) y trazabilidad histórica de precios para cartas y acabados.
@@ -508,7 +509,7 @@ Carpeta digital de cartas para venta e intercambio de los jugadores (máx 50 car
 * `vatRateSnapshot` (`Decimal(5,4)`, default: 0.19): Tasa de IVA vigente al momento de la transacción.
 * `currencyCode` (`String?`, default: "CLP").
 * `exchangeRate` (`Decimal(10,2)?`).
-* `status` (`OrderStatus`, enum: `PENDING`, `PAID`, `FAILED`, `CANCELLED`, `REFUNDED`).
+* `status` (`OrderStatus`, enum: `PENDING`, `PARTIALLY_PAID`, `PAID`, `FAILED`, `CANCELLED`, `REFUNDED`).
 * `origin` (`OrderOrigin`, enum: `ONLINE_MARKETPLACE`, `POS_IN_STORE`, default: `ONLINE_MARKETPLACE`): Identifica el canal de venta.
 * `posPaymentMethod` (`PosPaymentMethod?`, enum: `CASH`, `CARD_POS`, `TRANSFER`, `STORE_CREDIT`, `MIXED`): Método de pago presencial para ventas en mostrador.
 * `posVoucherRef` (`String?`): Nº de autorización bancaria o número de voucher físico de la maquinita (Compraquí, Transbank, SumUp).
@@ -537,7 +538,12 @@ Carpeta digital de cartas para venta e intercambio de los jugadores (máx 50 car
 * `sellerCommissionVat` (`Decimal(10,2)`, default: 0): IVA débito sobre la comisión al vendedor.
 * `sellerCommissionGross` (`Decimal(10,2)`, default: 0): Comisión total con IVA retenida al vendedor.
 * `sellerNetPayout` (`Decimal(10,2)`, default: 0): Saldo líquido exacto a transferir a la tienda por esta sub-orden (`subtotal + shippingCost - sellerCommissionGross`).
-* `settlementStatus` (`String`, default: `"HELD_ESCROW"`): Estado financiero de liquidación de la sub-orden (`"HELD_ESCROW"` | `"AVAILABLE"` | `"LOCKED_IN_SETTLEMENT"` | `"SETTLED"` | `"REFUNDED"` | `"DISPUTED"`).
+* `settlementStatus` (`String`, default: `"HELD_ESCROW"`): Estado financiero de liquidación de la sub-orden (`"HELD_ESCROW"` | `"DIRECT_SPLIT"` | `"AVAILABLE"` | `"LOCKED_IN_SETTLEMENT"` | `"SETTLED"` | `"REFUNDED"` | `"DISPUTED"`). En ventas Mercado Pago Marketplace Split se registra como `"DIRECT_SPLIT"` (el dinero va directo a la tienda y solo `marketplace_fee` va a TapTrade).
+* `mpPreferenceId` (`String?`): ID de preferencia Checkout Pro generada con el token OAuth de la tienda.
+* `mpPaymentId` (`String?`, Unique): ID oficial del pago aprobado en Mercado Pago (garantía de idempotencia en Webhook).
+* `mpPaymentStatus` (`String?`): Último estado reportado por Mercado Pago (`"approved"`, `"pending"`, `"rejected"`, `"in_process"`).
+* `mpInitPoint` (`String?`): URL oficial de pago Mercado Pago Checkout Pro para la sub-orden.
+* `paidAt` (`DateTime?`): Fecha y hora exacta de confirmación del pago.
 * `buyerDteType` (`Int?`): Código SII del DTE emitido por la tienda al comprador final (`39` Boleta Afecta, `41` Boleta Exenta, `33` Factura Electrónica).
 * `buyerDteFolio` (`String?`) / `buyerDteUrl` (`String?`): Folio y enlace al DTE emitido por la tienda al comprador.
 * `withdrawalRequestId` (`String?`, FK -> `WithdrawalRequest`): Lote de liquidación formal en el que fue incluida esta sub-orden.

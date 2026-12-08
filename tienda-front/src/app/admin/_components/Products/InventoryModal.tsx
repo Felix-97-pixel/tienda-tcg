@@ -14,6 +14,7 @@ import { Product } from "@/types/product";
 import { useActiveBranch } from "@/hooks/useActiveBranch";
 import { IconStore, IconCheck, IconTrash, IconAlertTriangle, IconInfo, IconChevronUp, IconChevronDown, IconSliders } from "@/components/ui/Icons";
 import { calculateStorePricingBreakdown, calculateVatBreakdownCLP, resolveGameExchangeRate } from "@/utils/tcgPrices";
+import { PLATFORM_SELLER_COMMISSION_NET, PLATFORM_SELLER_COMMISSION_PERCENT } from "@/utils/paymentFees";
 
 export interface InventoryModalProps {
   isOpen: boolean;
@@ -110,9 +111,13 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
     return val.toLocaleString("es-CL", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   };
 
-  // Desglose de PVP, IVA, Comisión TapTrade (3% + IVA) y Saldo Líquido Tienda con redondeo a la decena
+  // Desglose transparente de PVP Final al Usuario, IVA 19%, Comisión TapTrade, Tarifa Est. MP y Líquido Real en cuenta MP
   const rawBaseCLP = (newVariation.price || 0) * exchangeRate;
-  const storePricing = calculateStorePricingBreakdown(rawBaseCLP, storeAbsorbsCommission, 0.03);
+  const storePricing = calculateStorePricingBreakdown(
+    rawBaseCLP,
+    storeAbsorbsCommission,
+    PLATFORM_SELLER_COMMISSION_NET
+  );
 
   useEffect(() => {
     if (newVariation.conditionId && newVariation.languageId && product?.items) {
@@ -191,9 +196,9 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
     }
 
     try {
-      // Si la tienda NO asume la comisión (!storeAbsorbsCommission), se traslada al comprador sumando el 3% al precio base guardado
+      // Si la tienda NO asume la comisión (!storeAbsorbsCommission), se traslada al comprador sumando el % de la constante única
       const finalSavedPrice = !storeAbsorbsCommission && newVariation.price > 0 
-        ? Number((newVariation.price * 1.03).toFixed(2)) 
+        ? Number((newVariation.price * (1 + PLATFORM_SELLER_COMMISSION_NET)).toFixed(2)) 
         : newVariation.price;
 
       const res = await adminFetch(`/products/${product!.id}/inventory`, {
@@ -383,26 +388,28 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
                 </div>
               </div>
 
-              {/* Interruptor de Traslado de Comisión TapTrade (+3%) */}
-              <div className="flex items-center justify-between p-3.5 rounded-xl bg-white/[0.03] border border-white/10 mb-4">
+              {/* Interruptor de Traslado de Comisión TapTrade (constante única) */}
+              <div className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-medium)] mb-4">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-lg bg-red/10 border border-red/20 flex items-center justify-center text-red shrink-0">
                     <IconSliders className="w-4 h-4" />
                   </div>
                   <div>
-                    <span className="text-xs font-bold text-white block">
-                      {t("transfer_commission_label")}
+                    <span className="text-xs font-bold text-[var(--tt-text-main)] block">
+                      {t("transfer_commission_label", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}
                     </span>
-                    <span className="text-[11px] text-gray-400 block">
+                    <span className="text-[11px] text-[var(--tt-text-muted)] block">
                       {storeAbsorbsCommission
-                        ? t("transfer_commission_active_hint")
-                        : t("transfer_commission_inactive_hint")}
+                        ? t("transfer_commission_active_hint", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })
+                        : t("transfer_commission_inactive_hint", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}
                     </span>
                   </div>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
-                  <span className={`text-xs font-mono font-bold ${storeAbsorbsCommission ? "text-emerald-400" : "text-amber-400"}`}>
-                    {storeAbsorbsCommission ? t("transfer_commission_store") : t("transfer_commission_buyer")}
+                  <span className={`text-xs font-mono font-bold ${storeAbsorbsCommission ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}`}>
+                    {storeAbsorbsCommission
+                      ? t("transfer_commission_store")
+                      : t("transfer_commission_buyer", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}
                   </span>
                   <Switch
                     checked={storeAbsorbsCommission}
@@ -411,33 +418,42 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
                 </div>
               </div>
 
-              {/* Tarjetas Desglose Tributario y Comisiones */}
-              <div className="bg-[#1a1d24] rounded-xl p-4 border border-emerald-500/20 flex flex-col md:flex-row items-center justify-between gap-4">
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full md:w-auto text-sm">
+              {/* Tarjetas Desglose Tributario, Comisión TapTrade y Tarifa Est. Mercado Pago */}
+              <div className="bg-[var(--tt-bg-surface)] rounded-xl p-4 border border-emerald-500/30 flex flex-col xl:flex-row items-center justify-between gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 w-full text-sm">
                   <div>
-                    <span className="block text-emerald-400 text-xs mb-1 font-bold">{t("final_store_price")}</span>
-                    <span className="text-emerald-400 font-bold text-lg">
+                    <span className="block text-emerald-600 dark:text-emerald-400 text-xs mb-1 font-bold">{t("final_store_price")}</span>
+                    <span className="text-emerald-600 dark:text-emerald-400 font-bold text-lg font-mono">
                       ${formatPriceVal(storePricing.pvp)}
                     </span>
-                    <span className="block text-[10px] text-emerald-400/80 font-medium">{t("public_pvp_vat")}</span>
+                    <span className="block text-[10px] text-[var(--tt-text-muted)] font-medium">{t("public_pvp_vat")}</span>
                   </div>
                   <div>
-                    <span className="block text-amber-400 text-xs mb-1 font-bold">{t("vat_19_label")}</span>
-                    <span className="text-amber-400 font-bold text-lg">+${formatPriceVal(storePricing.vatSale)}</span>
-                    <span className="block text-[10px] text-gray-400 font-medium">{t("fiscal_debit_f29")}</span>
+                    <span className="block text-amber-600 dark:text-amber-400 text-xs mb-1 font-bold">{t("vat_19_label")}</span>
+                    <span className="text-amber-600 dark:text-amber-400 font-bold text-lg font-mono">+${formatPriceVal(storePricing.vatSale)}</span>
+                    <span className="block text-[10px] text-[var(--tt-text-muted)] font-medium">{t("fiscal_debit_f29")}</span>
                   </div>
                   <div>
-                    <span className="block text-red-400 text-xs mb-1 font-bold">{t("taptrade_fee_short")}</span>
-                    <span className="text-red-400 font-bold text-lg">-${formatPriceVal(storePricing.commissionGross)}</span>
-                    <span className="block text-[10px] text-gray-400 font-medium">{t("service_invoice_hint")}</span>
+                    <span className="block text-rose-600 dark:text-rose-400 text-xs mb-1 font-bold">
+                      {t("taptrade_fee_short", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}
+                    </span>
+                    <span className="text-rose-600 dark:text-rose-400 font-bold text-lg font-mono">-${formatPriceVal(storePricing.commissionGross)}</span>
+                    <span className="block text-[10px] text-[var(--tt-text-muted)] font-medium">{t("service_invoice_hint")}</span>
                   </div>
                   <div>
-                    <span className="block text-white text-xs mb-1 font-bold">{t("store_net_payout")}</span>
-                    <span className="text-white font-bold text-lg">${formatPriceVal(storePricing.storePayout)}</span>
-                    <span className="block text-[10px] text-gray-400 font-medium">{t("store_net_payout_hint")}</span>
+                    <span className="block text-sky-600 dark:text-sky-400 text-xs mb-1 font-bold">
+                      {t("mp_fee_estimate_label")}
+                    </span>
+                    <span className="text-sky-600 dark:text-sky-400 font-bold text-lg font-mono">-${formatPriceVal(storePricing.mpFeeEstimateGross)}</span>
+                    <span className="block text-[10px] text-[var(--tt-text-muted)] font-medium">{t("mp_fee_estimate_hint")}</span>
+                  </div>
+                  <div>
+                    <span className="block text-[var(--tt-text-main)] text-xs mb-1 font-bold">{t("store_net_payout")}</span>
+                    <span className="text-[var(--tt-text-main)] font-bold text-lg font-mono">${formatPriceVal(storePricing.storePayout)}</span>
+                    <span className="block text-[10px] text-[var(--tt-text-muted)] font-medium">{t("store_net_mp_hint")}</span>
                   </div>
                 </div>
-                <div className="w-full md:w-auto min-w-[120px] shrink-0">
+                <div className="w-full xl:w-auto min-w-[120px] shrink-0">
                   <Button variant="success" onClick={handleAddVariation} fullWidth>
                     {t("inventory.add")}
                   </Button>
@@ -448,35 +464,40 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
             </div>
 
             {/* Tabla de Variaciones Actuales con Desglose Transparente */}
-            <div className="overflow-x-auto rounded-xl border border-stroke">
+            <div className="overflow-x-auto rounded-xl border border-[var(--tt-border-medium)]">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="bg-[#111318] border-b border-stroke">
-                    <th className="p-3 font-bold text-gray-4">{t("inventory.language")}</th>
-                    <th className="p-3 font-bold text-gray-4">{t("inventory.condition")}</th>
-                    <th className="p-3 font-bold text-gray-4">{t("finish_label")}</th>
-                    <th className="p-3 font-bold text-gray-4">{t("col_price_currency", { currency: baseCurrency })}</th>
-                    <th className="p-3 font-bold text-emerald-400">{t("final_store_price")}</th>
-                    <th className="p-3 font-bold text-amber-400">{t("vat_19_label")}</th>
-                    <th className="p-3 font-bold text-red-400">{t("taptrade_fee_short")}</th>
-                    <th className="p-3 font-bold text-white">{t("store_net_payout")}</th>
-                    <th className="p-3 font-bold text-gray-4">{t("inventory.stock")}</th>
-                    <th className="p-3 font-bold text-gray-4 text-center">{t("col_status")}</th>
-                    <th className="p-3 font-bold text-gray-4 text-center">{tc("actions")}</th>
+                  <tr className="bg-[var(--tt-bg-subtle)] border-b border-[var(--tt-border-medium)]">
+                    <th className="p-3 font-bold text-[var(--tt-text-muted)]">{t("inventory.language")}</th>
+                    <th className="p-3 font-bold text-[var(--tt-text-muted)]">{t("inventory.condition")}</th>
+                    <th className="p-3 font-bold text-[var(--tt-text-muted)]">{t("finish_label")}</th>
+                    <th className="p-3 font-bold text-[var(--tt-text-muted)]">{t("col_price_currency", { currency: baseCurrency })}</th>
+                    <th className="p-3 font-bold text-emerald-600 dark:text-emerald-400">{t("final_store_price")}</th>
+                    <th className="p-3 font-bold text-amber-600 dark:text-amber-400">{t("vat_19_label")}</th>
+                    <th className="p-3 font-bold text-rose-600 dark:text-rose-400">{t("taptrade_fee_short", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}</th>
+                    <th className="p-3 font-bold text-sky-600 dark:text-sky-400">{t("mp_fee_short")}</th>
+                    <th className="p-3 font-bold text-[var(--tt-text-main)]">{t("store_net_payout")}</th>
+                    <th className="p-3 font-bold text-[var(--tt-text-muted)]">{t("inventory.stock")}</th>
+                    <th className="p-3 font-bold text-[var(--tt-text-muted)] text-center">{t("col_status")}</th>
+                    <th className="p-3 font-bold text-[var(--tt-text-muted)] text-center">{tc("actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {product.items?.map((item: InventoryItem) => {
                     const rawFinal = Number(item.price) * exchangeRate;
-                    const itemPricing = calculateStorePricingBreakdown(rawFinal, true, 0.03);
+                    const itemPricing = calculateStorePricingBreakdown(
+                      rawFinal,
+                      true,
+                      PLATFORM_SELLER_COMMISSION_NET
+                    );
                     return (
-                      <tr key={item.id} className="border-b border-stroke hover:bg-white/[0.02] transition-colors">
-                        <td className="p-3 font-medium text-white">{item.language?.name || "N/A"}</td>
-                        <td className="p-3 text-white">
+                      <tr key={item.id} className="border-b border-[var(--tt-border-subtle)] hover:bg-[var(--tt-bg-subtle)]/50 transition-colors">
+                        <td className="p-3 font-medium text-[var(--tt-text-main)]">{item.language?.name || "N/A"}</td>
+                        <td className="p-3 text-[var(--tt-text-main)]">
                           {item.condition_rel?.displayName || item.condition_rel?.name || (typeof item.condition === 'object' ? (item.condition as any).displayName || (item.condition as any).name : item.condition) || "N/A"}
                         </td>
                         <td className="p-3">
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${item.finish?.name && item.finish.name !== 'Normal' ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30' : 'bg-[#111318] text-gray-4 border border-stroke'}`}>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${item.finish?.name && item.finish.name !== 'Normal' ? 'bg-purple-500/20 text-purple-600 dark:text-purple-400 border border-purple-500/30' : 'bg-[var(--tt-bg-subtle)] text-[var(--tt-text-muted)] border border-[var(--tt-border-medium)]'}`}>
                             {item.finish?.name || "Normal"}
                           </span>
                         </td>
@@ -485,31 +506,35 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
                             type="number"
                             step="0.01"
                             min="0.01"
-                            className="w-20 rounded border border-stroke p-1.5 text-xs font-bold text-white bg-[#1a1d24] focus:border-blue outline-none"
+                            className="w-20 rounded border border-[var(--tt-border-medium)] p-1.5 text-xs font-bold text-[var(--tt-text-main)] bg-[var(--tt-bg-surface)] focus:border-blue outline-none"
                             defaultValue={item.price}
                             onBlur={(e) => handleUpdateItem(item.id, Number(e.target.value), item.stock, item.isPublished)}
                           />
                         </td>
-                        <td className="p-3 text-emerald-400 font-bold font-mono">
+                        <td className="p-3 text-emerald-600 dark:text-emerald-400 font-bold font-mono">
                           ${formatPriceVal(itemPricing.pvp)}
-                          <span className="block text-[10px] text-emerald-400/80 font-normal">{t("pvp_with_vat_short")}</span>
+                          <span className="block text-[10px] text-[var(--tt-text-muted)] font-normal">{t("pvp_with_vat_short")}</span>
                         </td>
-                        <td className="p-3 text-amber-400 text-xs font-semibold font-mono">
+                        <td className="p-3 text-amber-600 dark:text-amber-400 text-xs font-semibold font-mono">
                           +${formatPriceVal(itemPricing.vatSale)}
-                          <span className="block text-[10px] text-amber-400/70 font-normal">{t("debit_f29_short")}</span>
+                          <span className="block text-[10px] text-[var(--tt-text-muted)] font-normal">{t("debit_f29_short")}</span>
                         </td>
-                        <td className="p-3 text-red-400 text-xs font-semibold font-mono">
+                        <td className="p-3 text-rose-600 dark:text-rose-400 text-xs font-semibold font-mono">
                           -${formatPriceVal(itemPricing.commissionGross)}
-                          <span className="block text-[10px] text-red-400/70 font-normal">3% + IVA</span>
+                          <span className="block text-[10px] text-[var(--tt-text-muted)] font-normal">{PLATFORM_SELLER_COMMISSION_PERCENT}% + IVA</span>
                         </td>
-                        <td className="p-3 text-white font-bold font-mono">
+                        <td className="p-3 text-sky-600 dark:text-sky-400 text-xs font-semibold font-mono">
+                          -${formatPriceVal(itemPricing.mpFeeEstimateGross)}
+                          <span className="block text-[10px] text-[var(--tt-text-muted)] font-normal">~3.19% + IVA</span>
+                        </td>
+                        <td className="p-3 text-[var(--tt-text-main)] font-bold font-mono">
                           ${formatPriceVal(itemPricing.storePayout)}
-                          <span className="block text-[10px] text-gray-400 font-normal">{t("to_transfer_short")}</span>
+                          <span className="block text-[10px] text-[var(--tt-text-muted)] font-normal">{t("to_mp_account_short")}</span>
                         </td>
                         <td className="p-3">
                           <input
                             type="number"
-                            className="w-16 rounded-lg border border-white/10 p-1.5 text-xs text-white bg-[#080B12] focus:border-red focus:outline-none"
+                            className="w-16 rounded-lg border border-[var(--tt-border-medium)] p-1.5 text-xs text-[var(--tt-text-main)] bg-[var(--tt-bg-surface)] focus:border-red focus:outline-none"
                             defaultValue={item.stock}
                             onBlur={(e) => handleUpdateItem(item.id, item.price, Number(e.target.value), item.isPublished)}
                           />

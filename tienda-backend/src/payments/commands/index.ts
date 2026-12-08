@@ -3,6 +3,7 @@ import { DispatchVendorOrderHandler } from './handlers/dispatch-vendor-order.han
 import { CommitTransactionHandler } from './handlers/commit-transaction.handler';
 import { InitTransactionHandler } from './handlers/init-transaction.handler';
 import { CreateMpPreferenceHandler } from './handlers/create-mp-preference.handler';
+import { CreateSplitCheckoutHandler } from './handlers/create-split-checkout.handler';
 
 export const CommandHandlers = [
   ProcessPaymentHandler,
@@ -10,4 +11,5 @@ export const CommandHandlers = [
   CommitTransactionHandler,
   InitTransactionHandler,
   CreateMpPreferenceHandler,
+  CreateSplitCheckoutHandler,
 ];

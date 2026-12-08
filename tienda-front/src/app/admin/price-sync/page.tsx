@@ -9,6 +9,7 @@ import SearchableSelect from "@/components/ui/SearchableSelect";
 import MultiSearchableSelect from "@/components/ui/MultiSearchableSelect";
 import { Switch } from "@/components/ui/Switch";
 import { Button } from "@/components/ui/Button";
+import { PLATFORM_SELLER_COMMISSION_NET, PLATFORM_SELLER_COMMISSION_PERCENT } from "@/utils/paymentFees";
 import {
   IconRefresh,
   IconGamepad,
@@ -233,7 +234,7 @@ export default function AdminPriceSyncPage() {
       const condMult = applyDevaluations ? sample.conditionMultiplier : 1.0;
       const langMult = applyDevaluations ? sample.languageMultiplier : 1.0;
       const vatMult = sourcePriceBasis === "NET" ? 1.19 : 1.0;
-      const commMult = !storeAbsorbsCommission ? 1.03 : 1.0;
+      const commMult = !storeAbsorbsCommission ? 1 + PLATFORM_SELLER_COMMISSION_NET : 1.0;
       const raw = base * condMult * langMult * vatMult * commMult;
       return Number(Math.max(0.01, raw).toFixed(2));
     },
@@ -259,7 +260,7 @@ export default function AdminPriceSyncPage() {
           expansions: selectedExpansions,
           targetScope,
           applyDevaluations,
-          marginPercent: !storeAbsorbsCommission ? 3 : 0,
+          marginPercent: !storeAbsorbsCommission ? PLATFORM_SELLER_COMMISSION_PERCENT : 0,
           sourcePriceBasis,
           priceBenchmarkSource,
           priceDate: priceDateMode === "CUSTOM" && customPriceDate ? customPriceDate : "LATEST",
@@ -787,15 +788,15 @@ export default function AdminPriceSyncPage() {
                 </div>
                 <div>
                   <span className="text-[10px] font-black uppercase tracking-widest text-red-400 block">
-                    {t("step4_badge")}
+                    {t("step4_badge", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}
                   </span>
-                  <h2 className="text-base font-bold text-white mt-0.5">
-                    {t("step4_title")}
+                  <h2 className="text-base font-bold text-[var(--tt-text-main)] mt-0.5">
+                    {t("step4_title", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}
                   </h2>
-                  <p className="text-xs text-white/50 mt-1 leading-relaxed max-w-xl">
+                  <p className="text-xs text-[var(--tt-text-muted)] mt-1 leading-relaxed max-w-xl">
                     {storeAbsorbsCommission
-                      ? t("step4_desc_active")
-                      : t("step4_desc_inactive")}
+                      ? t("step4_desc_active", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })
+                      : t("step4_desc_inactive", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}
                   </p>
                 </div>
               </div>

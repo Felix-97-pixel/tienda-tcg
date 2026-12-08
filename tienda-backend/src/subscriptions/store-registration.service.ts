@@ -13,9 +13,10 @@ import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
 import { WebpayProvider } from '../payments/providers/webpay.provider';
 import { UfService } from './uf.service';
-import { InitStoreRegistrationDto } from './dto/store-registration.dto';
+import { InitStoreRegistrationDto, RegisterFreeStoreDto } from './dto/store-registration.dto';
 import { Role } from '@prisma/client';
 import { ROLE_PERMISSIONS } from '../auth/constants/permissions.enum';
+import { formatChileanRut } from '../tax/seller-tax-profile.service';
 
 @Injectable()
 export class StoreRegistrationService {
@@ -68,6 +69,122 @@ export class StoreRegistrationService {
     });
 
     return !existingPending;
+  }
+
+  /**
+   * Registro gratuito de tienda ($0/mes, modelo comisión por venta vía Mercado Pago Split).
+   * Crea inmediatamente la cuenta de administrador, empresa (PENDING_VERIFICATION para revisión SII)
+   * y sucursal casa matriz para que el dueño pueda entrar a /admin y vincular su Mercado Pago.
+   */
+  async registerFreeStore(dto: RegisterFreeStoreDto) {
+    const cleanSubdomain = this.sanitizeSubdomain(dto.subdomain);
+    if (!cleanSubdomain || cleanSubdomain.length < 3) {
+      throw new BadRequestException('El subdominio debe contener al menos 3 caracteres alfanuméricos.');
+    }
+
+    const available = await this.isSubdomainAvailable(cleanSubdomain);
+    if (!available) {
+      throw new ConflictException(`El subdominio '${cleanSubdomain}' ya está en uso o reservado.`);
+    }
+
+    const cleanEmail = dto.ownerEmail.toLowerCase().trim();
+    const existingUser = await this.prisma.user.findUnique({
+      where: { email: cleanEmail },
+    });
+    if (existingUser) {
+      throw new ConflictException('Ya existe una cuenta registrada con este correo electrónico.');
+    }
+
+    const passwordHash = await bcrypt.hash(dto.password, 10);
+    const formattedRut = formatChileanRut(dto.rut) || dto.rut.trim();
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
+        data: {
+          email: cleanEmail,
+          password: passwordHash,
+          name: dto.ownerName.trim(),
+          role: Role.ADMIN,
+          isVerified: true,
+        },
+      });
+
+      const company = await tx.company.create({
+        data: {
+          name: dto.companyName.trim(),
+          legalName: dto.companyName.trim(),
+          rut: formattedRut,
+          ownerId: user.id,
+          verificationStatus: 'PENDING_VERIFICATION',
+        },
+      });
+
+      const store = await tx.store.create({
+        data: {
+          name: dto.companyName.trim(),
+          subdomain: cleanSubdomain,
+          companyId: company.id,
+          ownerId: user.id,
+          isMainBranch: true,
+          address: dto.address?.trim() || null,
+          originCommuneId: dto.communeId || null,
+          originRegionId: dto.regionId || null,
+        },
+      });
+
+      await tx.companyMember.create({
+        data: {
+          companyId: company.id,
+          userId: user.id,
+          role: 'OWNER',
+        },
+      });
+
+      await tx.storeMember.create({
+        data: {
+          storeId: store.id,
+          userId: user.id,
+          role: 'BRANCH_MANAGER',
+        },
+      });
+
+      return { user, company, store };
+    });
+
+    const sessionType = 'COMPANY_OWNER';
+    const permissions = ROLE_PERMISSIONS[sessionType] || [];
+    const jwtPayload = {
+      sub: result.user.id,
+      email: result.user.email,
+      role: result.user.role,
+      sessionType,
+      activeStoreId: result.store.id,
+      companyId: result.company.id,
+      permissions,
+    };
+
+    const accessToken = await this.jwtService.signAsync(jwtPayload);
+
+    this.logger.log(
+      `Solicitud gratuita de tienda creada: company=${result.company.name}, subdomain=${result.store.subdomain}, status=PENDING_VERIFICATION`,
+    );
+
+    return {
+      success: true,
+      access_token: accessToken,
+      verificationStatus: result.company.verificationStatus,
+      user: {
+        id: result.user.id,
+        email: result.user.email,
+        name: result.user.name,
+        role: result.user.role,
+        sessionType,
+        company: result.company,
+        activeStore: result.store,
+        permissions,
+      },
+      store: result.store,
+    };
   }
 
   /**

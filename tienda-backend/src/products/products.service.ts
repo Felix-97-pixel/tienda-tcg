@@ -1,5 +1,6 @@
 import { Injectable, BadRequestException, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { DEFAULT_SELLER_COMMISSION_RATE } from '../tax/platform-fees.constants';
 import { UploadService } from '../upload/upload.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
@@ -393,9 +394,9 @@ export class ProductsService {
               finalPrice = Number(basePrice.toFixed(2));
             }
 
-            // Aplicar factor de traslado de comisión TapTrade (+3%) si la tienda activó el interruptor
+            // Aplicar factor de traslado de comisión TapTrade desde la constante única si la tienda activó el interruptor
             if (transferCommission && finalPrice > 0) {
-              finalPrice = Number((finalPrice * 1.03).toFixed(2));
+              finalPrice = Number((finalPrice * (1 + DEFAULT_SELLER_COMMISSION_RATE)).toFixed(2));
             }
 
             if (existingItem) {

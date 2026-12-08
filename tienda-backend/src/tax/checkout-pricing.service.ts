@@ -8,6 +8,12 @@ import {
   breakdownFromNet,
   exemptBreakdown,
 } from './tax-calculator';
+import {
+  DEFAULT_BUYER_SERVICE_FEE_RATE,
+  DEFAULT_MERCADOPAGO_NET_RATE,
+  DEFAULT_SELLER_COMMISSION_RATE,
+  DEFAULT_TRANSBANK_CREDIT_NET_RATE,
+} from './platform-fees.constants';
 
 export interface VendorGroupInput {
   storeId: string;
@@ -50,10 +56,10 @@ export interface CheckoutQuote {
 
 @Injectable()
 export class CheckoutPricingService {
-  // Constantes de tasas oficiales configurables (Versión 3.0: 0% al comprador, 3% a la tienda)
-  private readonly DEFAULT_TAPTRADE_BUYER_FEE_RATE = 0; // 0% al comprador (solo paga Productos + Despacho)
-  private readonly DEFAULT_SELLER_COMMISSION_RATE = 0.03; // 3% neto a la tienda (deducido de liquidación)
-  private readonly DEFAULT_TRANSBANK_CREDIT_RATE = 0.0229; // 2.29% neto crédito (peor caso)
+  // Constantes importadas desde la Única Fuente de Verdad (platform-fees.constants.ts)
+  private readonly DEFAULT_TAPTRADE_BUYER_FEE_RATE = DEFAULT_BUYER_SERVICE_FEE_RATE;
+  private readonly DEFAULT_SELLER_COMMISSION_RATE = DEFAULT_SELLER_COMMISSION_RATE;
+  private readonly DEFAULT_TRANSBANK_CREDIT_RATE = DEFAULT_TRANSBANK_CREDIT_NET_RATE;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -89,7 +95,7 @@ export class CheckoutPricingService {
     );
     const mercadopagoRate = await this.getGlobalNumberSetting(
       'platform.mercadopagoRate',
-      0.0319,
+      DEFAULT_MERCADOPAGO_NET_RATE,
     );
 
     const storeIds = groups.map((g) => g.storeId);

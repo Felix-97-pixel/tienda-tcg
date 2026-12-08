@@ -48,7 +48,8 @@ const CheckoutWebpay = () => {
   const dispatch = useDispatch();
   const router = useRouter();
 
-  const [selectedGateway, setSelectedGateway] = useState<PaymentGatewayType>("WEBPAY");
+  // Lanzamiento exclusivo con Mercado Pago Split (Webpay Plus comentado temporalmente)
+  const [selectedGateway, setSelectedGateway] = useState<PaymentGatewayType>("MERCADOPAGO");
   const [billing, setBilling] = useState<BillingData>({
     name: "",
     email: "",
@@ -406,7 +407,7 @@ const CheckoutWebpay = () => {
         })),
       };
 
-      const res = await fetch(`${API_URL}/payments/create-preference`, {
+      const res = await fetch(`${API_URL}/payments/mp/split-checkout`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -419,13 +420,21 @@ const CheckoutWebpay = () => {
       }
 
       const data = await res.json();
-      const redirectUrl = data.init_point || data.sandbox_init_point;
+
+      // Carrito Multi-Tienda: abrir Hub con reserva atómica de 15 minutos y botones por tienda
+      if (data.isMultiStore && data.orderId) {
+        router.push(`/checkout/session/${data.orderId}`);
+        return;
+      }
+
+      // Carrito de 1 sola tienda: redirección directa al Mercado Pago Split de esa tienda
+      const redirectUrl =
+        data.vendorPayments?.[0]?.initPoint || data.init_point || data.sandbox_init_point;
 
       if (!redirectUrl) {
         throw new Error("No se recibió la URL de redirección de Mercado Pago");
       }
 
-      // Redirigir de inmediato al portal cifrado oficial de Mercado Pago Checkout Pro
       window.location.href = redirectUrl;
     } catch (err: any) {
       setError(err.message ?? "Error al conectar con Mercado Pago");
@@ -433,6 +442,7 @@ const CheckoutWebpay = () => {
     }
   };
 
+  /* WEBPAY_DISABLED_MVP: Transbank Webpay Plus comentado temporalmente para lanzamiento solo con Mercado Pago Split.
   const handleWebpaySubmit = async () => {
     setError(null);
 
@@ -509,6 +519,7 @@ const CheckoutWebpay = () => {
       setLoading(false);
     }
   };
+  */
 
   // El Brick se destruye y se vuelve a crear cada vez que cambia la identidad de
   // initialization/customization/callbacks. Solo debe re-montarse si cambia el monto;
@@ -613,9 +624,8 @@ const CheckoutWebpay = () => {
             <div className="space-y-1">
               <h4 className="text-lg font-black text-[var(--tt-text-main)] tracking-tight">{t("processing_payment_title")}</h4>
               <p className="text-xs text-[var(--tt-text-muted)]">
-                {selectedGateway === "WEBPAY"
-                  ? t("connecting_transbank")
-                  : t("authorizing_mercado_pago")}
+                {/* WEBPAY_DISABLED_MVP: selectedGateway === "WEBPAY" ? t("connecting_transbank") : */}
+                {t("authorizing_mercado_pago")}
               </p>
             </div>
 
@@ -874,9 +884,9 @@ const CheckoutWebpay = () => {
                 </div>
               </div>
 
-              {/* Selector de Pasarelas: Webpay Plus vs Mercado Pago */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-                {/* Opción 1: Transbank Webpay Plus */}
+              {/* Pasarela Activa MVP: Mercado Pago Split (Webpay Plus comentado hasta Fase 2) */}
+              <div className="grid grid-cols-1 gap-4 mb-6">
+                {/* WEBPAY_DISABLED_MVP: Opción 1 - Transbank Webpay Plus comentada para lanzamiento exclusivo Mercado Pago
                 <div
                   onClick={() => setSelectedGateway("WEBPAY")}
                   className={`p-4 rounded-xl border cursor-pointer transition-all flex flex-col justify-between select-none shadow-sm ${selectedGateway === "WEBPAY"
@@ -923,14 +933,12 @@ const CheckoutWebpay = () => {
                     </span>
                   </div>
                 </div>
+                */}
 
-                {/* Opción 2: Mercado Pago */}
+                {/* Mercado Pago (Única Pasarela Activa) */}
                 <div
                   onClick={() => setSelectedGateway("MERCADOPAGO")}
-                  className={`p-4 rounded-xl border cursor-pointer transition-all flex flex-col justify-between select-none shadow-sm ${selectedGateway === "MERCADOPAGO"
-                    ? "bg-gradient-to-b from-[#009EE3]/15 to-transparent border-[#009EE3]/80 shadow-md ring-1 ring-[#009EE3]/30"
-                    : "bg-[var(--tt-bg-subtle)] border-[var(--tt-border-medium)] hover:border-[#009EE3]/40 opacity-80 hover:opacity-100"
-                    }`}
+                  className="p-4 rounded-xl border cursor-pointer transition-all flex flex-col justify-between select-none shadow-md bg-gradient-to-b from-[#009EE3]/15 to-transparent border-[#009EE3]/80 ring-1 ring-[#009EE3]/30"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-3 mb-2.5">
@@ -947,15 +955,8 @@ const CheckoutWebpay = () => {
                           </span>
                         </div>
                       </div>
-                      <div
-                        className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${selectedGateway === "MERCADOPAGO"
-                          ? "border-[#009EE3] bg-[#009EE3]"
-                          : "border-[var(--tt-border-medium)]"
-                          }`}
-                      >
-                        {selectedGateway === "MERCADOPAGO" && (
-                          <div className="w-2 h-2 rounded-full bg-white" />
-                        )}
+                      <div className="w-5 h-5 rounded-full border-2 border-[#009EE3] bg-[#009EE3] flex items-center justify-center">
+                        <div className="w-2 h-2 rounded-full bg-white" />
                       </div>
                     </div>
                     <p className="text-xs text-[var(--tt-text-muted)] mb-3">
@@ -973,55 +974,13 @@ const CheckoutWebpay = () => {
                 </div>
               </div>
 
-              {/* Formulario Dinámico Desplegable según Opción Seleccionada */}
+              {/* WEBPAY_DISABLED_MVP: Bloque de pago Transbank Webpay Plus comentado
               {selectedGateway === "WEBPAY" && (
                 <div className="p-6 rounded-2xl bg-[var(--tt-bg-subtle)] border border-red-500/30 space-y-5 animate-in fade-in duration-300">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 flex items-center justify-center shrink-0"><IconCreditCard className="w-5 h-5" /></div>
-                    <div>
-                      <h4 className="text-sm font-bold text-[var(--tt-text-main)]">
-                        {t("webpay_btn")}
-                      </h4>
-                      <p className="text-xs text-[var(--tt-text-muted)] mt-0.5">
-                        {t("webpay_redirect_notice")}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="p-4 rounded-xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-subtle)] text-xs text-[var(--tt-text-muted)] flex items-center justify-between shadow-sm">
-                    <div>
-                      <span className="text-[var(--tt-text-muted)] block">{t("total_to_authorize_tbk")}</span>
-                      <span className="text-[10px] text-emerald-500 dark:text-emerald-400 font-medium">
-                        {t("store_surcharge_zero")}
-                      </span>
-                    </div>
-                    <span className="font-mono font-black text-[var(--tt-text-main)] text-base">
-                      ${Math.round(finalAmount).toLocaleString("es-CL")} CLP
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleWebpaySubmit}
-                    disabled={loading || total <= 0}
-                    className="w-full py-4 px-6 rounded-xl font-black text-sm tracking-wide uppercase transition-all duration-300 flex items-center justify-center gap-2 shadow-lg bg-gradient-to-r from-[#E10E0E] to-[#FF4B4B] hover:from-[#c20c0c] hover:to-[#e10e0e] text-white shadow-red-900/30 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                  >
-                    {loading ? (
-                      <>
-                        <div className="w-5 h-5 rounded-full border-2 border-white/30 border-t-white animate-spin" />
-                        <span>{t("connecting_transbank_short")}</span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="flex items-center gap-1.5"><IconLock className="w-4 h-4" /> {t("webpay_btn")}</span>
-                        <span className="font-mono font-bold ml-1">
-                          (${Math.round(finalAmount).toLocaleString("es-CL")} CLP)
-                        </span>
-                      </>
-                    )}
-                  </button>
+                  ...
                 </div>
               )}
+              */}
 
               {selectedGateway === "MERCADOPAGO" && (
                 <div className="p-6 rounded-2xl bg-[var(--tt-bg-subtle)] border border-[#009EE3]/30 space-y-5 animate-in fade-in duration-300">
@@ -1078,9 +1037,8 @@ const CheckoutWebpay = () => {
               <div className="flex items-center justify-center gap-2 mt-5 text-xs text-[var(--tt-text-muted)]">
                 <IconShieldCheck className="w-4 h-4 text-emerald-500 dark:text-emerald-400 shrink-0" />
                 <span>
-                  {selectedGateway === "WEBPAY"
-                    ? t("webpay_official_encrypted")
-                    : t("mercadopago_official_encrypted")}
+                  {/* WEBPAY_DISABLED_MVP: selectedGateway === "WEBPAY" ? t("webpay_official_encrypted") : */}
+                  {t("mercadopago_official_encrypted")}
                 </span>
               </div>
             </div>

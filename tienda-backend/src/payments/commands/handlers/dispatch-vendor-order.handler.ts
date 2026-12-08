@@ -157,19 +157,27 @@ export class DispatchVendorOrderHandler
         },
       });
 
-      // B. Liberar fondos desde Custodia (ESCROW) a Disponible (AVAILABLE) en el Ledger inmutable (sin mutar el asiento SALE original)
-      const releaseResult = await this.financialLedger.releaseVendorOrderFromEscrow(
-        {
-          storeId: vendorOrder.storeId,
-          orderId: vendorOrder.orderId,
-          vendorOrderId,
-          releaseReference: dispatchRef,
-          createdByUserId: userId,
-          fallbackAmount: totalAbono,
-          paymentMethod: 'WEBPAY',
-        },
-        tx,
-      );
+      // B. Solo liberar fondos desde Custodia (ESCROW) si no es una venta Mercado Pago DIRECT_SPLIT
+      // En ventas DIRECT_SPLIT el dinero fue depositado directamente a la cuenta Mercado Pago de la tienda (INV-4).
+      let releasedAmount = 0;
+      let newAvailableBalance: number | null = null;
+
+      if (vendorOrder.settlementStatus !== 'DIRECT_SPLIT') {
+        const releaseResult = await this.financialLedger.releaseVendorOrderFromEscrow(
+          {
+            storeId: vendorOrder.storeId,
+            orderId: vendorOrder.orderId,
+            vendorOrderId,
+            releaseReference: dispatchRef,
+            createdByUserId: userId,
+            fallbackAmount: totalAbono,
+            paymentMethod: 'WEBPAY',
+          },
+          tx,
+        );
+        releasedAmount = releaseResult.releasedAmount;
+        newAvailableBalance = releaseResult.newAvailableBalance;
+      }
 
       // C. Guardar evidencia fotográfica (TapTrade Shield)
       if (dto.contentPhotoUrl && dto.packagingPhotoUrl && dto.packagePhotoUrl) {
@@ -194,10 +202,13 @@ export class DispatchVendorOrderHandler
 
       return {
         success: true,
-        message: 'Pedido despachado y fondos liberados exitosamente a la billetera',
+        message:
+          vendorOrder.settlementStatus === 'DIRECT_SPLIT'
+            ? 'Pedido despachado exitosamente (pago directo vía Mercado Pago Split)'
+            : 'Pedido despachado y fondos liberados exitosamente a la billetera',
         vendorOrder: updatedVendorOrder,
-        releasedAmount: releaseResult.releasedAmount,
-        newBalance: releaseResult.newAvailableBalance,
+        releasedAmount,
+        newBalance: newAvailableBalance,
       };
     });
   }

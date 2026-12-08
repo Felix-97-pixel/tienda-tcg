@@ -310,17 +310,17 @@ export default function StoreProfileForm({ storeId }: StoreProfileFormProps) {
                   </div>
                 </div>
 
-                <div className="bg-[#080B12] border border-white/10 p-6 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-4">
+                <div className="bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] p-6 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-4">
                   <div>
-                    <h4 className="text-white font-bold mb-1">{t("mp_account_title")}</h4>
+                    <h4 className="text-[var(--tt-text-main)] font-bold mb-1">{t("mp_account_title")}</h4>
                     {mpStatus?.linked ? (
-                      <p className="text-sm text-emerald-400 font-medium flex items-center gap-2">
-                        <IconCheck className="w-4 h-4 text-emerald-400" />
+                      <p className="text-sm text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-2">
+                        <IconCheck className="w-4 h-4 text-emerald-500" />
                         {t("mp_linked_active")}
                       </p>
                     ) : (
-                      <p className="text-sm text-gray-400 font-medium flex items-center gap-2">
-                        <IconAlertTriangle className="w-4 h-4 text-amber-400" />
+                      <p className="text-sm text-[var(--tt-text-muted)] font-medium flex items-center gap-2">
+                        <IconAlertTriangle className="w-4 h-4 text-amber-500" />
                         {t("mp_not_linked_desc")}
                       </p>
                     )}

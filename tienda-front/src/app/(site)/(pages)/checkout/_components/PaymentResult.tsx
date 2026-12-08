@@ -70,116 +70,116 @@ const PaymentResultPage = () => {
   const [fetchError, setFetchError] = useState(false);
   const committedRef = React.useRef(false);
 
+  const vendorOrderIdParam = searchParams.get("vendorOrderId");
+
   useEffect(() => {
-    // Caso de Borde 1: Error en formulario de pago Webpay o reintento tras pestaña cerrada/recuperada
-    // Transbank envía simultáneamente token_ws y TBK_TOKEN (la transacción no debe commitearse pues fue abortada)
+    /* WEBPAY_DISABLED_MVP: Retorno de Transbank Webpay Plus comentado temporalmente
+     * (lanzamiento exclusivo con Mercado Pago Split). Reactivar en Fase 2 Webpay Mall.
+     *
     if (tokenWs && tbkToken) {
-      console.warn("[Webpay] Error en formulario de pago detectado (token_ws + TBK_TOKEN).");
       setStatus("failed");
       return;
     }
-
-    // Caso de Borde 2: Timeout en Webpay Plus (usuario superó 5 minutos de inactividad)
-    // Transbank devuelve solo TBK_ORDEN_COMPRA y TBK_ID_SESION (sin token_ws ni TBK_TOKEN)
     if (!tokenWs && !tbkToken && (tbkOrdenCompra || tbkIdSesion)) {
-      console.warn("[Webpay] Timeout de sesión detectado en Webpay (5 minutos).");
       setStatus("timeout");
       return;
     }
-
-    // Caso 3: Anulación voluntaria por usuario en Webpay Plus (clic en 'Anular compra')
     if (tbkToken && !tokenWs) {
       setStatus("cancelled");
       return;
     }
-
-    // Caso 4: Retorno estándar de Webpay Plus con token_ws para confirmar (commit)
     if (tokenWs) {
       if (committedRef.current) return;
       committedRef.current = true;
       setStatus("loading");
-
       fetch(`${API_URL}/payments/commit-transaction`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({ token_ws: tokenWs }),
-      })
-        .then(async (res) => {
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({}));
-            throw new Error(err.message || "Error al confirmar transacción con Webpay");
-          }
-          return res.json();
-        })
-        .then((data) => {
-          if (data.approved) {
-            setStatus("success");
-            dispatch(removeAllItemsFromCart());
-          } else {
-            setStatus("failed");
-          }
-          if (data.orderId) {
-            fetch(`${API_URL}/payments/order/${data.orderId}`, { credentials: "include" })
-              .then((r) => (r.ok ? r.json() : Promise.reject()))
-              .then(setOrder)
-              .catch(() => setFetchError(true));
-          }
-        })
-        .catch((err) => {
-          console.error("Error confirmando con Webpay:", err);
-          setStatus("failed");
-          setFetchError(true);
-        });
+      }) ...
       return;
     }
+    */
 
-    // 3. Caso Mercado Pago (Checkout Pro o status directo)
-    const effectiveStatus = (statusParam || (mpStatus === "approved" ? "success" : mpStatus === "rejected" ? "failed" : mpStatus === "pending" ? "failed" : null)) as Status | null;
+    // Caso Mercado Pago Split (Verificación server-side obligatoria contra API MP — INV-3)
+    const effectiveStatus = (
+      statusParam ||
+      (mpStatus === "approved"
+        ? "success"
+        : mpStatus === "rejected"
+        ? "failed"
+        : mpStatus === "pending"
+        ? "failed"
+        : null)
+    ) as Status | null;
     const effectiveOrderId = orderId || mpExternalReference;
+    const targetVendorOrderId = vendorOrderIdParam || mpExternalReference;
 
-    // Log completo para auditoría y depuración en consola
-    if (mpPaymentId || statusParam || mpStatus) {
-      console.log("[Mercado Pago Checkout Result]", {
-        statusParam,
-        mpStatus,
-        mpCollectionStatus,
-        mpPaymentId,
-        effectiveStatus,
-        effectiveOrderId,
-        mpExternalReference,
-        mpMerchantOrderId,
-        mpPaymentType,
-        fullQuery: Object.fromEntries(searchParams.entries()),
-      });
-    }
-
-    if (effectiveStatus) {
-      setStatus(effectiveStatus);
-
-      if (effectiveStatus === "success") {
+    const finalizeAndFetchOrder = (resolvedStatus: Status) => {
+      setStatus(resolvedStatus);
+      if (resolvedStatus === "success") {
         dispatch(removeAllItemsFromCart());
       }
-
       if (effectiveOrderId) {
         fetch(`${API_URL}/payments/order/${effectiveOrderId}`, { credentials: "include" })
           .then((r) => (r.ok ? r.json() : Promise.reject()))
           .then(setOrder)
           .catch(() => setFetchError(true));
       }
+    };
+
+    if (mpPaymentId && targetVendorOrderId && !committedRef.current) {
+      committedRef.current = true;
+      setStatus("loading");
+      fetch(`${API_URL}/payments/mp/verify-return`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          paymentId: mpPaymentId,
+          vendorOrderId: targetVendorOrderId,
+        }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((verifyData) => {
+          const verifiedPaid = verifyData?.status === "PAID";
+          finalizeAndFetchOrder(verifiedPaid ? "success" : effectiveStatus || "failed");
+        })
+        .catch(() => {
+          finalizeAndFetchOrder(effectiveStatus || "failed");
+        });
       return;
     }
 
-    // Si no hay parámetros válidos, redirigir
+    if (effectiveStatus) {
+      finalizeAndFetchOrder(effectiveStatus);
+      return;
+    }
+
     router.replace("/");
-  }, [tokenWs, tbkToken, tbkOrdenCompra, tbkIdSesion, statusParam, orderId, mpStatus, mpPaymentId, mpExternalReference, dispatch, router, searchParams]);
+  }, [
+    tokenWs,
+    tbkToken,
+    tbkOrdenCompra,
+    tbkIdSesion,
+    statusParam,
+    orderId,
+    vendorOrderIdParam,
+    mpStatus,
+    mpPaymentId,
+    mpExternalReference,
+    dispatch,
+    router,
+    searchParams,
+  ]);
 
   if (status === "loading") {
     return (
-      <div className="bg-[#07090E] min-h-screen text-white flex items-center justify-center pt-28">
+      <div className="bg-[var(--tt-bg-canvas)] min-h-screen text-[var(--tt-text-main)] flex items-center justify-center pt-28">
         <div className="flex flex-col items-center gap-4 text-center">
           <div className="w-12 h-12 rounded-full border-2 border-red-500/20 border-t-red-500 animate-spin"></div>
-          <p className="text-gray-400 text-sm">{t("verifying_payment")}</p>
+          <p className="text-[var(--tt-text-muted)] text-sm">{t("verifying_payment")}</p>
         </div>
       </div>
     );
