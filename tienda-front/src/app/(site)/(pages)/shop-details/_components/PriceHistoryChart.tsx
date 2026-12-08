@@ -191,7 +191,70 @@ export default function PriceHistoryChart({ productId }: PriceHistoryChartProps)
       map.set(dStr, existing);
     }
 
-    return Array.from(map.values()).sort((a, b) => a.rawDate.localeCompare(b.rawDate));
+    let sorted = Array.from(map.values()).sort((a, b) => a.rawDate.localeCompare(b.rawDate));
+
+    // Si solo hay un único punto en el historial (ej: carta promo con 1 cotización inicial),
+    // extendemos hasta la fecha actual para que Recharts pueda trazar la línea horizontal de referencia
+    if (sorted.length === 1) {
+      const single = sorted[0];
+      const todayStr = new Date().toISOString().split("T")[0];
+      if (single.rawDate < todayStr) {
+        const d = new Date();
+        const formattedToday = d.toLocaleDateString(undefined, {
+          month: "short",
+          day: "numeric",
+        });
+        sorted.push({
+          date: formattedToday,
+          rawDate: todayStr,
+          usaPrice: single.usaPrice,
+          localPrice: single.localPrice,
+          localAvgPrice: single.localAvgPrice,
+          lastSoldPrice: single.lastSoldPrice,
+          activeListings: single.activeListings,
+        });
+      } else {
+        const past = new Date();
+        past.setDate(past.getDate() - 7);
+        const pastStr = past.toISOString().split("T")[0];
+        const formattedPast = past.toLocaleDateString(undefined, {
+          month: "short",
+          day: "numeric",
+        });
+        sorted.unshift({
+          date: formattedPast,
+          rawDate: pastStr,
+          usaPrice: single.usaPrice,
+          localPrice: single.localPrice,
+          localAvgPrice: single.localAvgPrice,
+          lastSoldPrice: single.lastSoldPrice,
+          activeListings: single.activeListings,
+        });
+      }
+    }
+
+    // Propagar hacia adelante (forward-fill) y hacia atrás la cotización oficial internacional (usaPrice)
+    // para que la cotización oficial permanezca activa en todas las fechas registradas
+    let lastKnownUsaPrice: number | null = null;
+    for (const item of sorted) {
+      if (item.usaPrice != null) {
+        lastKnownUsaPrice = item.usaPrice;
+      } else if (lastKnownUsaPrice != null) {
+        item.usaPrice = lastKnownUsaPrice;
+      }
+    }
+
+    if (lastKnownUsaPrice != null) {
+      for (const item of sorted) {
+        if (item.usaPrice == null) {
+          item.usaPrice = lastKnownUsaPrice;
+        } else {
+          break;
+        }
+      }
+    }
+
+    return sorted;
   }, [activeFinish, activeLocalFinish]);
 
   // Variación porcentual en el período
@@ -199,13 +262,26 @@ export default function PriceHistoryChart({ productId }: PriceHistoryChartProps)
     if (!chartData || chartData.length < 2) {
       return { percentChange: 0, isPositive: true };
     }
-    const extractVal = (pt: any) =>
-      priceSource === "LOCAL"
-        ? (pt.localPrice ?? pt.localAvgPrice ?? 0)
-        : (pt.usaPrice ?? pt.localPrice ?? 0);
 
-    const first = extractVal(chartData[0]);
-    const last = extractVal(chartData[chartData.length - 1]);
+    // Filtrar puntos válidos según la fuente activa para no mezclar CLP con USD
+    const validPoints = chartData.filter((pt) => {
+      if (priceSource === "LOCAL") return pt.localPrice != null || pt.localAvgPrice != null;
+      if (priceSource === "USA") return pt.usaPrice != null;
+      return pt.usaPrice != null || pt.localPrice != null;
+    });
+
+    if (validPoints.length < 2) {
+      return { percentChange: 0, isPositive: true };
+    }
+
+    const extractVal = (pt: MergedChartPoint) => {
+      if (priceSource === "LOCAL") return pt.localPrice ?? pt.localAvgPrice ?? 0;
+      if (priceSource === "USA") return pt.usaPrice ?? 0;
+      return pt.usaPrice ?? pt.localPrice ?? 0;
+    };
+
+    const first = extractVal(validPoints[0]);
+    const last = extractVal(validPoints[validPoints.length - 1]);
     const diff = last - first;
     const pct = first > 0 ? (diff / first) * 100 : 0;
     return {
@@ -458,7 +534,8 @@ export default function PriceHistoryChart({ productId }: PriceHistoryChartProps)
                       strokeWidth={2.5}
                       fillOpacity={1}
                       fill="url(#colorPriceUsa)"
-                      dot={false}
+                      connectNulls={true}
+                      dot={{ r: 3, stroke: "#3b82f6", strokeWidth: 1.5, fill: "var(--tt-bg-surface)" }}
                       activeDot={{ r: 5, stroke: "#3b82f6", strokeWidth: 2, fill: "var(--tt-bg-surface)" }}
                     />
                   )}
@@ -470,7 +547,8 @@ export default function PriceHistoryChart({ productId }: PriceHistoryChartProps)
                       strokeWidth={2.5}
                       fillOpacity={1}
                       fill="url(#colorPriceLocal)"
-                      dot={false}
+                      connectNulls={true}
+                      dot={{ r: 3, stroke: "#10b981", strokeWidth: 1.5, fill: "var(--tt-bg-surface)" }}
                       activeDot={{ r: 5, stroke: "#10b981", strokeWidth: 2, fill: "var(--tt-bg-surface)" }}
                     />
                   )}
