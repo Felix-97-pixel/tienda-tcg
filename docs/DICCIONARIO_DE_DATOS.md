@@ -157,12 +157,26 @@ Ejemplar físico específico que una tienda pone a la venta en el marketplace co
 * `conditionId` (`String`, FK -> `Condition`): Estado de conservación (NM, LP, etc.).
 * `languageId` (`String`, FK -> `Language`): Idioma de la carta.
 * `finishId` (`String?`, FK -> `Finish`): Acabado (Normal, Foil, etc.).
+* `storageLocationId` (`String?`, FK -> `StorageLocation`, `onDelete: SetNull`): Ubicación física opcional (carpeta, caja o vitrina) en la sucursal. Regla de orden: 1 variante = a lo sumo 1 ubicación física (`null` = `"Sin asignar"`).
 * `price` (`Decimal(10,2)`): Precio de venta unitario en moneda local de la tienda (CLP).
 * `stock` (`Int`, default: 0): Unidades disponibles para la venta.
 * `reservedStock` (`Int`, default: 0): Unidades temporalmente bloqueadas durante un checkout en proceso.
 * `isPublished` (`Boolean`, default: `true`): Visibilidad en catálogo público.
 * `createdAt` / `updatedAt` (`DateTime`).
-* **Relaciones:** `store`, `product`, `condition`, `language`, `finish`, `reservations`.
+* **Relaciones:** `store`, `product`, `condition`, `language`, `finish`, `storageLocation`, `reservations`.
+
+### `StorageLocation`
+Ubicación física dentro de una sucursal (Carpeta, Caja Bulk, Vitrina u Otro) para organizar cartas y acelerar el Picking de pedidos.
+* `id` (`String`, UUID, PK)
+* `storeId` (`String`, FK -> `Store`, `onDelete: Cascade`): Sucursal propietaria de la ubicación.
+* `name` (`String`): Nombre legible (ej: `"Carpeta Roja #1"`, `"Caja Bulk Azul A3"`). Único por sucursal (`@@unique([storeId, name])`).
+* `code` (`String?`): Código corto opcional para etiquetas y picking (ej: `"CARP-01"`).
+* `type` (`StorageLocationType`, enum: `BINDER`, `BOX`, `DISPLAY`, `OTHER`, default: `BINDER`).
+* `color` (`String?`): Color identificador visual en badges (`"red"`, `"blue"`, `"emerald"`, `"amber"`, `"purple"`, `"slate"`).
+* `description` (`String?`): Notas operativas opcionales (ej: `"Estante superior tras mostrador"`).
+* `sortOrder` (`Int`, default: 0): Orden de recorrido físico para picking.
+* `createdAt` / `updatedAt` (`DateTime`).
+* **Relaciones:** `store`, `items`.
 
 ### `StockReservation`
 Reserva temporal de stock mientras el usuario está en la pasarela de pago (Mercado Pago Split) para evitar sobreventas (Over-selling) y proteger las cartas durante 15 minutos.
@@ -565,6 +579,8 @@ Líneas de ítems individuales pertenecientes a una Sub-Orden de tienda (`Vendor
 * `productName` (`String`): Nombre histórico al momento de la compra.
 * `quantity` (`Int`): Cantidad comprada.
 * `unitPrice` (`Decimal(10,2)`): Precio unitario en CLP al momento de la compra.
+* `storageLocationName` (`String?`): Snapshot del nombre de la carpeta/caja física donde residía la carta al comprarse (trazabilidad de picking).
+* `storageLocationCode` (`String?`): Snapshot del código corto de la ubicación física (ej: `"CARP-01"`).
 * **Relaciones:** `vendorOrder`.
 
 ### `Payment`

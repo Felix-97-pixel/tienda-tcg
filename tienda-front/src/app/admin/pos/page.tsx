@@ -694,6 +694,7 @@ export default function AdminPosPage() {
     customerEmail?: string;
     customerRut?: string;
     notes?: string;
+    storageLocationId?: string | null;
   }) => {
     setIsProcessing(true);
 
@@ -722,6 +723,7 @@ export default function AdminPosPage() {
           customerRut: payload.customerRut,
           cashierName: currentShift?.cashierName || 'Cajero',
           notes: payload.notes,
+          storageLocationId: payload.storageLocationId || null,
         }) });
 
       if (!res.ok) {

@@ -1,6 +1,9 @@
 import { Injectable, BadRequestException, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { DEFAULT_SELLER_COMMISSION_RATE } from '../tax/platform-fees.constants';
+import {
+  DEFAULT_SELLER_COMMISSION_RATE,
+  getCommissionTransferMultiplier,
+} from '../tax/platform-fees.constants';
 import { UploadService } from '../upload/upload.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
@@ -112,6 +115,7 @@ export class ProductsService {
     applyDevaluations: boolean = true,
     targetStoreId?: string,
     transferCommission: boolean = false,
+    defaultStorageLocationId?: string,
   ) {
     let whereCondition: any = {
       OR: [
@@ -394,9 +398,40 @@ export class ProductsService {
               finalPrice = Number(basePrice.toFixed(2));
             }
 
-            // Aplicar factor de traslado de comisión TapTrade desde la constante única si la tienda activó el interruptor
+            // Aplicar factor Gross-Up exacto (TapTrade + Mercado Pago) si la tienda decide trasladar comisiones al comprador
             if (transferCommission && finalPrice > 0) {
-              finalPrice = Number((finalPrice * (1 + DEFAULT_SELLER_COMMISSION_RATE)).toFixed(2));
+              const grossUpMult = getCommissionTransferMultiplier(DEFAULT_SELLER_COMMISSION_RATE);
+              finalPrice = Number((finalPrice * grossUpMult).toFixed(2));
+            }
+
+            // Resolver ubicación física (prioridad: columna del CSV por fila -> ubicación por defecto del lote)
+            let resolvedLocationId: string | null = null;
+            const rowLocName = typeof item.storageLocationName === 'string' ? item.storageLocationName.trim() : '';
+            if (rowLocName) {
+              const existingLoc = await this.prisma.storageLocation.findFirst({
+                where: {
+                  storeId,
+                  name: { equals: rowLocName, mode: 'insensitive' },
+                },
+                select: { id: true },
+              });
+              if (existingLoc) {
+                resolvedLocationId = existingLoc.id;
+              } else {
+                const isBox = /caja|box|bulk/i.test(rowLocName);
+                const isDisplay = /vitrina|display|exhibidor/i.test(rowLocName);
+                const createdLoc = await this.prisma.storageLocation.create({
+                  data: {
+                    storeId,
+                    name: rowLocName.slice(0, 80),
+                    type: isBox ? 'BOX' : isDisplay ? 'DISPLAY' : 'BINDER',
+                  },
+                  select: { id: true },
+                });
+                resolvedLocationId = createdLoc.id;
+              }
+            } else if (defaultStorageLocationId) {
+              resolvedLocationId = defaultStorageLocationId;
             }
 
             if (existingItem) {
@@ -405,6 +440,7 @@ export class ProductsService {
                 data: {
                   stock: existingItem.stock + item.quantity,
                   price: finalPrice > 0 ? finalPrice : existingItem.price,
+                  ...(resolvedLocationId ? { storageLocationId: resolvedLocationId } : {}),
                 }
               });
               results.updated++;
@@ -425,6 +461,7 @@ export class ProductsService {
                   conditionId: conditionId,
                   languageId: languageId,
                   finishId: finishId || undefined,
+                  storageLocationId: resolvedLocationId || undefined,
                   isPublished: false // Las cargas masivas entran pausadas por defecto
                 }
               });
@@ -803,7 +840,7 @@ export class ProductsService {
     return Array.from(counts.entries()).map(([name, products]) => ({ name, products }));
   }
 
-  async findAll(page: number = 1, limit: number = 50, categoryName?: string, expansionName?: string, attributeValue?: string, searchName?: string, storeId?: string, publicOnly: boolean = false, publishState: string = 'all', isTcg?: boolean, buylistStoreId?: string, buylistState: string = 'all', adminCatalogStoreId?: string, inStockOnly: boolean = false, gameNameOrId?: string) {
+  async findAll(page: number = 1, limit: number = 50, categoryName?: string, expansionName?: string, attributeValue?: string, searchName?: string, storeId?: string, publicOnly: boolean = false, publishState: string = 'all', isTcg?: boolean, buylistStoreId?: string, buylistState: string = 'all', adminCatalogStoreId?: string, inStockOnly: boolean = false, gameNameOrId?: string, storageLocationId?: string) {
     const skip = (page - 1) * limit;
 
     const whereClause: any = { isDeleted: false };
@@ -891,6 +928,24 @@ export class ProductsService {
       }
     }
 
+    const storageLocWhere =
+      storageLocationId === 'UNASSIGNED'
+        ? { storageLocationId: null }
+        : storageLocationId && storageLocationId !== 'ALL'
+        ? { storageLocationId }
+        : undefined;
+
+    if (storageLocWhere && (storeId || adminCatalogStoreId)) {
+      const targetStore = storeId || adminCatalogStoreId;
+      whereClause.items = {
+        some: {
+          ...(whereClause.items?.some || {}),
+          storeId: targetStore,
+          ...storageLocWhere,
+        },
+      };
+    }
+
     const includeConfig = {
       category: true,
       brand: true,
@@ -903,12 +958,16 @@ export class ProductsService {
       items: {
         where: {
           ...((storeId || adminCatalogStoreId) ? { storeId: storeId || adminCatalogStoreId } : {}),
-          ...(isPublishedFilter !== undefined ? { isPublished: isPublishedFilter } : {})
+          ...(isPublishedFilter !== undefined ? { isPublished: isPublishedFilter } : {}),
+          ...(storageLocWhere || {}),
         },
         include: {
           language: true,
           condition: true,
           finish: true,
+          storageLocation: {
+            select: { id: true, name: true, code: true, type: true, color: true }
+          },
           store: {
             include: {
               gameExchangeRates: true,
@@ -1063,6 +1122,9 @@ export class ProductsService {
             condition: true,
             language: true,
             finish: true,
+            storageLocation: {
+              select: { id: true, name: true, code: true, type: true, color: true }
+            },
             store: {
               include: {
                 subscriptionPlans: true,
@@ -1096,6 +1158,9 @@ export class ProductsService {
             condition: true,
             language: true,
             finish: true,
+            storageLocation: {
+              select: { id: true, name: true, code: true, type: true, color: true }
+            },
             store: {
               include: {
                 subscriptionPlans: true,
@@ -1164,26 +1229,59 @@ export class ProductsService {
 
   async updateInventoryItem(
     itemId: string,
-    data: { price?: number; stock?: number; isPublished?: boolean },
+    data: { price?: number; stock?: number; isPublished?: boolean; storageLocationId?: string | null },
     userId?: string,
     userRole?: string,
   ) {
     const item = await this.prisma.inventoryItem.findUnique({
       where: { id: itemId },
-      include: { store: true },
+      include: {
+        store: {
+          include: {
+            members: { select: { userId: true } },
+            company: { select: { ownerId: true, members: { select: { userId: true } } } },
+          },
+        },
+      },
     });
 
     if (!item) {
       throw new NotFoundException('Ítem de inventario no encontrado');
     }
 
-    if (userRole !== 'SUPERADMIN' && userId && item.store?.ownerId !== userId) {
+    const isAuthorized =
+      userRole === 'SUPERADMIN' ||
+      !userId ||
+      item.store?.ownerId === userId ||
+      item.store?.company?.ownerId === userId ||
+      item.store?.members?.some((m) => m.userId === userId) ||
+      item.store?.company?.members?.some((m) => m.userId === userId);
+
+    if (!isAuthorized) {
       throw new ForbiddenException('No tienes permiso para modificar el inventario de otra tienda');
+    }
+
+    const updatePayload: any = { ...data };
+    if (data.storageLocationId !== undefined) {
+      const cleanLocId = data.storageLocationId?.trim() || null;
+      if (cleanLocId && item.storeId) {
+        const validLoc = await this.prisma.storageLocation.findFirst({
+          where: { id: cleanLocId, storeId: item.storeId },
+          select: { id: true },
+        });
+        if (!validLoc) {
+          throw new BadRequestException('La carpeta o caja seleccionada no pertenece a esta sucursal.');
+        }
+      }
+      updatePayload.storageLocationId = cleanLocId;
     }
 
     return this.prisma.inventoryItem.update({
       where: { id: itemId },
-      data,
+      data: updatePayload,
+      include: {
+        storageLocation: { select: { id: true, name: true, code: true, type: true, color: true } },
+      },
     });
   }
 
@@ -1330,6 +1428,21 @@ export class ProductsService {
       }
     }
 
+    let validStorageLocationId: string | undefined;
+    if (data.storageLocationId) {
+      const cleanLocId = String(data.storageLocationId).trim();
+      if (cleanLocId) {
+        const loc = await this.prisma.storageLocation.findFirst({
+          where: { id: cleanLocId, storeId },
+          select: { id: true },
+        });
+        if (!loc) {
+          throw new BadRequestException('La carpeta o caja seleccionada no pertenece a esta sucursal.');
+        }
+        validStorageLocationId = loc.id;
+      }
+    }
+
     return this.prisma.inventoryItem.create({
       data: {
         storeId,
@@ -1339,7 +1452,11 @@ export class ProductsService {
         price: finalPrice,
         stock: Number(stock) || 0,
         finishId: finishId || undefined,
+        storageLocationId: validStorageLocationId,
         isPublished: data.isPublished !== undefined ? data.isPublished : true
+      },
+      include: {
+        storageLocation: { select: { id: true, name: true, code: true, type: true, color: true } },
       }
     });
   }

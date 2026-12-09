@@ -83,7 +83,12 @@ export class PosService {
           cardDetail: true,
           items: {
             where: { storeId },
-            include: { condition: true, language: true, finish: true },
+            include: {
+              condition: true,
+              language: true,
+              finish: true,
+              storageLocation: { select: { id: true, name: true, code: true, type: true, color: true } },
+            },
             orderBy: [{ stock: 'desc' }, { price: 'asc' }],
           },
         },
@@ -130,7 +135,12 @@ export class PosService {
         cardDetail: true,
         items: {
           where: { storeId },
-          include: { condition: true, language: true, finish: true },
+          include: {
+            condition: true,
+            language: true,
+            finish: true,
+            storageLocation: { select: { id: true, name: true, code: true, type: true, color: true } },
+          },
           orderBy: [{ stock: 'desc' }, { price: 'asc' }],
         },
       },
@@ -975,6 +985,18 @@ export class PosService {
         }
 
         if (targetConditionId && targetLanguageId) {
+          let validBuyStorageLocId: string | null = null;
+          if (dto.storageLocationId) {
+            const cleanLocId = dto.storageLocationId.trim();
+            if (cleanLocId) {
+              const foundLoc = await tx.storageLocation.findFirst({
+                where: { id: cleanLocId, storeId },
+                select: { id: true },
+              });
+              if (foundLoc) validBuyStorageLocId = foundLoc.id;
+            }
+          }
+
           const existingInv = await tx.inventoryItem.findFirst({
             where: {
               storeId,
@@ -987,19 +1009,21 @@ export class PosService {
 
           if (existingInv) {
             // Ya existe un ítem configurado para la MISMA carta, MISMA condición y MISMO idioma.
-            // Si el precio configurado es > 0, pasa directamente a publicado (isPublished: true).
-            // Si el precio configurado es 0, queda pausado (isPublished: false) hasta que le asignen precio.
+            // Si no tenía carpeta previa y el cajero eligió una, se asigna sin sobreescribir ubicaciones previas (INV-6).
             const hasConfiguredPrice = Number(existingInv.price) > 0;
             await tx.inventoryItem.update({
               where: { id: existingInv.id },
               data: {
                 stock: { increment: item.quantity },
                 isPublished: hasConfiguredPrice,
+                ...(!existingInv.storageLocationId && validBuyStorageLocId
+                  ? { storageLocationId: validBuyStorageLocId }
+                  : {}),
               },
             });
           } else {
             // No existe para esta combinación exacta de (carta + condición + idioma):
-            // Se ingresa con precio 0 y en estado PAUSADO (isPublished: false).
+            // Se ingresa con precio 0, PAUSADO y en la carpeta opcional elegida (o null = "Asignar después").
             await tx.inventoryItem.create({
               data: {
                 storeId,
@@ -1007,6 +1031,7 @@ export class PosService {
                 conditionId: targetConditionId,
                 languageId: targetLanguageId,
                 finishId: item.finishId || null,
+                storageLocationId: validBuyStorageLocId,
                 price: 0,
                 stock: item.quantity,
                 isPublished: false,

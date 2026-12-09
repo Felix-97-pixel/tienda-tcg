@@ -1306,6 +1306,9 @@ export class StoresService {
       taxCommune?: string;
       taxRegion?: string;
       dteEmail?: string;
+      taxEmail?: string;
+      taxClassification?: string;
+      siiActivityStarted?: boolean;
       bankName?: string;
       bankAccountType?: string;
       bankAccountNumber?: string;
@@ -1326,6 +1329,16 @@ export class StoresService {
       data.bankHolderName !== undefined ||
       data.bankEmail !== undefined;
 
+    const resolvedDteEmail = data.dteEmail !== undefined ? data.dteEmail : data.taxEmail;
+    const normalizedTaxClassification =
+      data.taxClassification === 'VAT_EXEMPT' ||
+      data.taxClassification === 'PRIMERA_CATEGORIA_EXENTO' ||
+      data.taxClassification === 'EXENTO_IVA'
+        ? 'PRIMERA_CATEGORIA_EXENTO'
+        : data.taxClassification !== undefined
+          ? 'PRIMERA_CATEGORIA_AFECTO'
+          : undefined;
+
     const updated = await this.prisma.company.update({
       where: { id: company.id },
       data: {
@@ -1336,7 +1349,13 @@ export class StoresService {
         ...(data.taxAddress !== undefined ? { taxAddress: data.taxAddress.trim() || null } : {}),
         ...(data.taxCommune !== undefined ? { taxCommune: data.taxCommune.trim() || null } : {}),
         ...(data.taxRegion !== undefined ? { taxRegion: data.taxRegion.trim() || null } : {}),
-        ...(data.dteEmail !== undefined ? { dteEmail: data.dteEmail.trim() || null } : {}),
+        ...(resolvedDteEmail !== undefined ? { dteEmail: resolvedDteEmail.trim() || null } : {}),
+        ...(normalizedTaxClassification !== undefined
+          ? { taxClassification: normalizedTaxClassification }
+          : {}),
+        ...(data.siiActivityStarted !== undefined
+          ? { siiActivityStarted: Boolean(data.siiActivityStarted) }
+          : {}),
         ...(data.bankName !== undefined ? { bankName: data.bankName.trim() || null } : {}),
         ...(data.bankAccountType !== undefined ? { bankAccountType: data.bankAccountType.trim() || null } : {}),
         ...(data.bankAccountNumber !== undefined ? { bankAccountNumber: data.bankAccountNumber.trim() || null } : {}),

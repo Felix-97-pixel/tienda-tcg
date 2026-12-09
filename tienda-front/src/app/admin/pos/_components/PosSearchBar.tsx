@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import { LocalProduct } from '../_lib/posDb';
-import { IconSearch, IconGlobe, IconRepeat, IconX } from '@/components/ui/Icons';
+import { IconSearch, IconGlobe, IconRepeat, IconX, IconFolder } from '@/components/ui/Icons';
 import SearchableSelect from '@/components/ui/SearchableSelect';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { resolveTradeInValuation } from '@/utils/tradeInPricing';
@@ -373,6 +373,17 @@ export default function PosSearchBar({
                                     {finishLabel && (
                                       <span className="text-[10px] text-purple-400 font-medium">
                                         {finishLabel}
+                                      </span>
+                                    )}
+                                    {item.storageLocation && (
+                                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300">
+                                        <IconFolder className="w-2.5 h-2.5 shrink-0" />
+                                        <span className="truncate max-w-[110px]">
+                                          {item.storageLocation.code
+                                            ? `[${item.storageLocation.code}] `
+                                            : ''}
+                                          {item.storageLocation.name}
+                                        </span>
                                       </span>
                                     )}
                                   </div>

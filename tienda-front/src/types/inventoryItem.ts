@@ -1,3 +1,11 @@
+export interface StorageLocationSummary {
+  id: string | null;
+  name: string;
+  code?: string | null;
+  type?: 'BINDER' | 'BOX' | 'DISPLAY' | 'OTHER' | string;
+  color?: string | null;
+}
+
 export interface InventoryItem {
   id: string;
   price: number;
@@ -6,6 +14,8 @@ export interface InventoryItem {
   finishId?: string;
   languageId?: string;
   conditionId?: string;
+  storageLocationId?: string | null;
+  storageLocation?: StorageLocationSummary | null;
   language?: { name: string };
   condition_rel?: { name: string; displayName?: string | null };
   finish?: { name: string };

@@ -40,6 +40,13 @@ export interface LocalProduct {
     condition?: { id: string; name: string; displayName?: string | null } | null;
     language?: { id: string; name: string; code: string } | null;
     finish?: { id: string; name: string } | null;
+    storageLocation?: {
+      id: string;
+      name: string;
+      code?: string | null;
+      type?: string;
+      color?: string | null;
+    } | null;
   }>;
 }
 

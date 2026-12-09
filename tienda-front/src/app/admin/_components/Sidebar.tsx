@@ -30,6 +30,7 @@ import {
   IconLogout,
   IconBookOpen,
   IconGraduationCap,
+  IconFolder,
 } from "@/components/ui/Icons";
 
 interface NavItem {
@@ -86,6 +87,7 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
           title: ta("sections.cashier_catalog"),
           items: [
             { href: "/admin/products", label: ta("items.singles_inquiry"), icon: <IconCard className="w-4 h-4" /> },
+            { href: "/admin/storage", label: ta("items.storage_locations"), icon: <IconFolder className="w-4 h-4" /> },
             { href: "/admin/sealed", label: ta("items.sealed_inquiry"), icon: <IconBox className="w-4 h-4" /> },
             { href: "/admin/buylist", label: ta("items.buylist_reception"), icon: <IconRepeat className="w-4 h-4" /> },
           ],
@@ -109,6 +111,7 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
           title: ta("sections.branch_inventory"),
           items: [
             { href: "/admin/products", label: ta("items.singles"), icon: <IconCard className="w-4 h-4" /> },
+            { href: "/admin/storage", label: ta("items.storage_locations"), icon: <IconFolder className="w-4 h-4" /> },
             { href: "/admin/sealed", label: ta("items.sealed"), icon: <IconBox className="w-4 h-4" /> },
             { href: "/admin/buylist", label: ta("items.buylist_branch"), icon: <IconRepeat className="w-4 h-4" /> },
             { href: "/admin/price-sync", label: ta("items.price_sync"), icon: <IconRefresh className="w-4 h-4" /> },
@@ -152,6 +155,7 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
           title: ta("sections.company_catalog"),
           items: [
             { href: "/admin/products", label: ta("items.singles"), icon: <IconCard className="w-4 h-4" /> },
+            { href: "/admin/storage", label: ta("items.storage_locations"), icon: <IconFolder className="w-4 h-4" /> },
             { href: "/admin/sealed", label: ta("items.sealed"), icon: <IconBox className="w-4 h-4" /> },
             { href: "/admin/buylist", label: ta("items.buylist_branch"), icon: <IconRepeat className="w-4 h-4" /> },
             { href: "/admin/wishlist", label: ta("items.wishlist"), icon: <IconHeart className="w-4 h-4" /> },
@@ -191,6 +195,7 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
         title: ta("sections.company_catalog"),
         items: [
           { href: "/admin/products", label: ta("items.singles"), icon: <IconCard className="w-4 h-4" /> },
+          { href: "/admin/storage", label: ta("items.storage_locations"), icon: <IconFolder className="w-4 h-4" /> },
           { href: "/admin/sealed", label: ta("items.sealed"), icon: <IconBox className="w-4 h-4" /> },
           { href: "/admin/buylist", label: ta("items.buylist_branch"), icon: <IconRepeat className="w-4 h-4" /> },
           { href: "/admin/price-sync", label: ta("items.price_sync"), icon: <IconRefresh className="w-4 h-4" /> },

@@ -143,30 +143,60 @@ model Expansion {
 
 model InventoryItem {
   id            String             @id @default(uuid())
-  storeId       String?
-  productId     String
-  conditionId   String
-  languageId    String
-  finishId      String?
-  price         Decimal            @db.Decimal(10, 2)
-  stock         Int                @default(0)
-  reservedStock Int                @default(0)
-  isPublished   Boolean            @default(true)
-  createdAt     DateTime           @default(now())
-  updatedAt     DateTime           @default(now()) @updatedAt
-  store         Store?             @relation(fields: [storeId], references: [id])
-  product       Product            @relation(fields: [productId], references: [id])
-  condition     Condition          @relation(fields: [conditionId], references: [id])
-  language      Language           @relation(fields: [languageId], references: [id])
-  finish        Finish?            @relation(fields: [finishId], references: [id])
-  reservations  StockReservation[]
+  storeId           String?
+  productId         String
+  conditionId       String
+  languageId        String
+  finishId          String?
+  storageLocationId String?
+  price             Decimal            @db.Decimal(10, 2)
+  stock             Int                @default(0)
+  reservedStock     Int                @default(0)
+  isPublished       Boolean            @default(true)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @default(now()) @updatedAt
+  store             Store?             @relation(fields: [storeId], references: [id])
+  product           Product            @relation(fields: [productId], references: [id])
+  condition         Condition          @relation(fields: [conditionId], references: [id])
+  language          Language           @relation(fields: [languageId], references: [id])
+  finish            Finish?            @relation(fields: [finishId], references: [id])
+  storageLocation   StorageLocation?   @relation(fields: [storageLocationId], references: [id], onDelete: SetNull)
+  reservations      StockReservation[]
 
   @@index([storeId])
   @@index([productId])
   @@index([storeId, productId])
+  @@index([storeId, storageLocationId])
   @@index([isPublished, stock])
   @@index([storeId, isPublished, stock])
   @@index([productId, isPublished, stock])
+}
+
+enum StorageLocationType {
+  BINDER
+  BOX
+  DISPLAY
+  OTHER
+}
+
+model StorageLocation {
+  id          String              @id @default(uuid())
+  storeId     String
+  name        String
+  code        String?
+  type        StorageLocationType @default(BINDER)
+  color       String?
+  description String?
+  sortOrder   Int                 @default(0)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  store Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  items InventoryItem[]
+
+  @@unique([storeId, name])
+  @@index([storeId])
+  @@index([storeId, type])
 }
 
 model StockReservation {
@@ -364,6 +394,7 @@ model Store {
   cashShifts         CashShift[]
   cashPurchases      CashPurchase[]
   members            StoreMember[]
+  storageLocations   StorageLocation[]
 }
 
 model StoreMember {
@@ -563,14 +594,16 @@ model DispatchEvidence {
 }
 
 model OrderItem {
-  id              String      @id @default(uuid())
-  vendorOrderId   String
-  productId       String
-  inventoryItemId String?
-  productName     String
-  quantity        Int
-  unitPrice       Decimal     @db.Decimal(10, 2)
-  vendorOrder     VendorOrder @relation(fields: [vendorOrderId], references: [id], onDelete: Cascade)
+  id                  String      @id @default(uuid())
+  vendorOrderId       String
+  productId           String
+  inventoryItemId     String?
+  productName         String
+  quantity            Int
+  unitPrice           Decimal     @db.Decimal(10, 2)
+  storageLocationName String?
+  storageLocationCode String?
+  vendorOrder         VendorOrder @relation(fields: [vendorOrderId], references: [id], onDelete: Cascade)
 }
 
 model Payment {

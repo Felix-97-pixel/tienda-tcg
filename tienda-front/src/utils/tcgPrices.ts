@@ -72,10 +72,33 @@ export interface StorePricingBreakdown {
 }
 
 /**
+ * Calcula el factor multiplicador exacto de Gross-Up cuando la tienda decide trasladar
+ * las comisiones de TapTrade (constante única + IVA) y Mercado Pago (~3.19% + IVA) al
+ * precio final del comprador, de modo que la tienda reciba el 100% íntegro de su precio base.
+ *
+ * Fórmula: PVP = Base / (1 - tasaTapTrade - tasaMP * (1 + IVA))
+ */
+export function getCommissionTransferMultiplier(
+  commissionRate: number = PLATFORM_SELLER_COMMISSION_NET,
+  mpNetRate: number = MERCADOPAGO_RATE_NET,
+  vatRate: number = VAT_RATE
+): number {
+  const effectiveDeductionRate = commissionRate + mpNetRate * (1 + vatRate);
+  const denominator = Math.max(0.05, 1 - effectiveDeductionRate);
+  return 1 / denominator;
+}
+
+/** Porcentaje de recargo efectivo equivalente al Gross-Up (ej: ~16.0 para 10% + 3.19% MP + IVA). */
+export const COMMISSION_TRANSFER_MARKUP_PERCENT: number = Number(
+  ((getCommissionTransferMultiplier() - 1) * 100).toFixed(1)
+);
+
+/**
  * Calcula el desglose transparente de precios, IVA y comisiones para la tienda (Mercado Pago Split):
  * - Precio Final al Usuario (PVP): lo que paga exactamente el comprador (0% recargos sorpresa en checkout).
  * - Si storeAbsorbsCommission es true: el PVP se mantiene en el precio base redondeado a la decena.
- * - Si storeAbsorbsCommission es false: se traslada la comisión de plataforma al PVP redondeando hacia arriba.
+ * - Si storeAbsorbsCommission es false: aplica Gross-Up exacto (TapTrade + MP) redondeando hacia arriba
+ *   para que la tienda reciba el 100% íntegro de su precio base en su cuenta de Mercado Pago.
  * - Comisión TapTrade: leída desde PLATFORM_SELLER_COMMISSION_NET (constante única) + IVA 19% sobre base neta.
  * - Tarifa Estimada Mercado Pago: ~3.19% + IVA sobre el bruto cobrado.
  * - Saldo líquido estimado en cuenta MP de la tienda: PVP - Comisión TapTrade - Tarifa estimada MP.
@@ -105,7 +128,7 @@ export function calculateStorePricingBreakdown(
 
   const pvp = storeAbsorbsCommission
     ? roundToCLP(base)
-    : roundUpToCLP(base * (1 + commissionRate));
+    : roundUpToCLP(base * getCommissionTransferMultiplier(commissionRate, mpNetRate, VAT_RATE));
 
   // Venta neta e IVA Débito (19%) de la tienda
   const netSale = Math.round(pvp / (1 + VAT_RATE));

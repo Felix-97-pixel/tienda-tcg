@@ -25,6 +25,9 @@ export class ListOrdersHandler implements IQueryHandler<ListOrdersQuery> {
     if (storeId) {
       voSomeCondition.storeId = storeId;
     }
+    if (!status || status === 'PAID') {
+      voSomeCondition.status = 'PAID';
+    }
     if (deliveryStatus === 'PENDING_DISPATCH') {
       voSomeCondition.deliveryStatus = { not: 'DISPATCHED' };
     } else if (deliveryStatus === 'DISPATCHED') {
@@ -32,7 +35,7 @@ export class ListOrdersHandler implements IQueryHandler<ListOrdersQuery> {
     }
 
     const where: any = {
-      status: targetStatus,
+      status: !status || status === 'PAID' ? { in: ['PAID', 'PARTIALLY_PAID'] } : targetStatus,
       ...(Object.keys(voSomeCondition).length > 0
         ? {
             vendorOrders: {
@@ -111,6 +114,9 @@ export class ListOrdersHandler implements IQueryHandler<ListOrdersQuery> {
               condition: true,
               language: true,
               finish: true,
+              storageLocation: {
+                select: { id: true, name: true, code: true, type: true, color: true },
+              },
             },
           })
         : [],
@@ -150,6 +156,23 @@ export class ListOrdersHandler implements IQueryHandler<ListOrdersQuery> {
             condition: inv?.condition?.displayName || inv?.condition?.name || null,
             language: inv?.language?.name || null,
             finish: inv?.finish?.name || null,
+            storageLocation: inv?.storageLocation
+              ? {
+                  id: inv.storageLocation.id,
+                  name: inv.storageLocation.name,
+                  code: inv.storageLocation.code,
+                  type: inv.storageLocation.type,
+                  color: inv.storageLocation.color,
+                }
+              : (item as any).storageLocationName
+              ? {
+                  id: null,
+                  name: (item as any).storageLocationName,
+                  code: (item as any).storageLocationCode || null,
+                  type: 'BINDER',
+                  color: null,
+                }
+              : null,
           };
         }),
       })),

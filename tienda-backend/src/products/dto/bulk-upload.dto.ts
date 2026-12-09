@@ -42,6 +42,10 @@ export class BulkUploadItemDto {
   language?: string;
 
   @IsOptional()
+  @IsString()
+  storageLocationName?: string;
+
+  @IsOptional()
   @IsNumber()
   originalIndex?: number;
 }
@@ -57,6 +61,10 @@ export class BulkUploadDto {
   @IsOptional()
   @IsBoolean()
   transferCommission?: boolean;
+
+  @IsOptional()
+  @IsString()
+  defaultStorageLocationId?: string;
 
   @IsArray()
   @ValidateNested({ each: true })

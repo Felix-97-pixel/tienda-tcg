@@ -24,6 +24,7 @@ import {
   IconChevronUp,
   IconTruck,
   IconShieldCheck,
+  IconFolder,
 } from "@/components/ui/Icons";
 
 export interface OrderDetailsModalProps {
@@ -44,8 +45,16 @@ export default function OrderDetailsModal({
   onRefresh,
 }: OrderDetailsModalProps) {
   const t = useTranslations("orders");
+  const ts = useTranslations("storage_page");
   const tc = useTranslations("common");
   const [selectedVoForDispatch, setSelectedVoForDispatch] = useState<VendorOrderData | null>(null);
+  const [groupByFolder, setGroupByFolder] = useState<boolean>(true);
+  const [pickedItemIds, setPickedItemIds] = useState<Record<string, boolean>>({});
+
+  const togglePickedItem = (itemId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setPickedItemIds((prev) => ({ ...prev, [itemId]: !prev[itemId] }));
+  };
   
   // Estado de carta activa para visualización: por hover o por click/pin
   const [hoveredCard, setHoveredCard] = useState<OrderItem | null>(null);
@@ -219,14 +228,28 @@ export default function OrderDetailsModal({
 
           {/* Products List by Vendor */}
           <div>
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <h3 className="font-bold text-white text-sm uppercase tracking-widest">
                 {t("detail.products")}
               </h3>
-              <span className="text-[11px] text-gray-400 font-normal flex items-center gap-1.5">
-                <IconInfo className="w-3.5 h-3.5 text-blue shrink-0" />
-                <span>{t("hover_click_visual_guide")}</span>
-              </span>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setGroupByFolder((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                    groupByFolder
+                      ? "bg-amber-500/15 border-amber-500/40 text-amber-300"
+                      : "bg-white/5 border-white/10 text-gray-300 hover:border-white/25"
+                  }`}
+                >
+                  <IconFolder className="w-3.5 h-3.5 shrink-0" />
+                  <span>{ts("picking_group_toggle")}</span>
+                </button>
+                <span className="text-[11px] text-gray-400 font-normal flex items-center gap-1.5">
+                  <IconInfo className="w-3.5 h-3.5 text-blue shrink-0" />
+                  <span>{t("hover_click_visual_guide")}</span>
+                </span>
+              </div>
             </div>
 
             <div className="space-y-4">
@@ -241,7 +264,7 @@ export default function OrderDetailsModal({
                         <IconCheckCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                         <span>{t("status_dispatched")}</span>
                       </span>
-                    ) : order.status === "PAID" ? (
+                    ) : order.status === "PAID" || vo.status === "PAID" ? (
                       <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center gap-1.5">
                         <IconClock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                         <span>{t("status_to_dispatch_custody")}</span>
@@ -250,7 +273,7 @@ export default function OrderDetailsModal({
                   </div>
 
                   {/* Estado de Despacho & Botón */}
-                  {order.status === "PAID" && (() => {
+                  {(order.status === "PAID" || vo.status === "PAID") && (() => {
                     const carrierRaw = (
                       vo.shippingProvider?.name ||
                       vo.shippingCourier ||
@@ -459,76 +482,183 @@ export default function OrderDetailsModal({
                     );
                   })()}
 
-                  {/* Cartas con Hover Preview & Click Toggle */}
-                  <div className="space-y-2">
-                    {vo.items.map((item) => (
-                      <div
-                        key={item.id}
-                        onMouseEnter={() => setHoveredCard(item)}
-                        onMouseLeave={() => setHoveredCard(null)}
-                        onClick={() => setPinnedCard(pinnedCard?.id === item.id ? null : item)}
-                        className={`flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group ${
-                          activeCard?.id === item.id
-                            ? "border-blue bg-[#1f2430] ring-1 ring-blue/50"
-                            : "border-white/5 bg-[#1a1d24] hover:border-blue/40 hover:bg-[#1f232c]"
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          {/* Mini Thumbnail */}
-                          <div className="w-10 h-14 rounded-lg bg-black/40 border border-white/10 overflow-hidden shrink-0 flex items-center justify-center group-hover:border-blue/50 transition-colors shadow-sm">
-                            {item.imageUrl ? (
-                              <img
-                                src={item.imageUrl}
-                                alt={item.productName}
-                                className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                              />
-                            ) : (
-                              <IconCard className="w-5 h-5 text-gray-500" />
-                            )}
-                          </div>
+                  {/* Picking List agrupado por Carpeta/Caja o listado estándar con ubicación física */}
+                  {(() => {
+                    const totalItemsCount = vo.items.length;
+                    const pickedCount = vo.items.filter((i) => pickedItemIds[i.id]).length;
 
-                          {/* Info */}
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                              <p className="font-bold text-white text-sm group-hover:text-blue-light transition-colors">
-                                {item.productName}
-                              </p>
-                              <span className="text-[10px] text-gray-400 border border-white/10 rounded px-1.5 py-0.5 group-hover:border-blue/40 group-hover:text-blue-300 transition-colors inline-flex items-center gap-1">
-                                <IconEye className="w-3 h-3 text-blue shrink-0" />
-                                <span>{t("guide_badge")}</span>
-                              </span>
+                    const renderCardRow = (item: OrderItem) => {
+                      const isPicked = Boolean(pickedItemIds[item.id]);
+                      return (
+                        <div
+                          key={item.id}
+                          onMouseEnter={() => setHoveredCard(item)}
+                          onMouseLeave={() => setHoveredCard(null)}
+                          onClick={() => setPinnedCard(pinnedCard?.id === item.id ? null : item)}
+                          className={`flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group ${
+                            isPicked
+                              ? "border-emerald-500/40 bg-emerald-500/5 opacity-75"
+                              : activeCard?.id === item.id
+                              ? "border-blue bg-[#1f2430] ring-1 ring-blue/50"
+                              : "border-white/5 bg-[#1a1d24] hover:border-blue/40 hover:bg-[#1f232c]"
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            {/* Casilla Picking interactiva */}
+                            <button
+                              type="button"
+                              onClick={(e) => togglePickedItem(item.id, e)}
+                              aria-label="Marcar carta recolectada"
+                              className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                                isPicked
+                                  ? "bg-emerald-500 border-emerald-500 text-white"
+                                  : "border-white/25 bg-black/30 hover:border-emerald-400"
+                              }`}
+                            >
+                              {isPicked && <IconCheckCircle className="w-3.5 h-3.5" />}
+                            </button>
+
+                            {/* Mini Thumbnail */}
+                            <div className="w-10 h-14 rounded-lg bg-black/40 border border-white/10 overflow-hidden shrink-0 flex items-center justify-center group-hover:border-blue/50 transition-colors shadow-sm">
+                              {item.imageUrl ? (
+                                <img
+                                  src={item.imageUrl}
+                                  alt={item.productName}
+                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                                />
+                              ) : (
+                                <IconCard className="w-5 h-5 text-gray-500" />
+                              )}
                             </div>
 
-                            <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
-                              <span className="text-blue font-black bg-blue/10 px-2 py-0.5 rounded-md border border-blue/20">
-                                {t("detail.quantityCount", { count: item.quantity })}
-                              </span>
-                              {item.expansion && (
-                                <span className="text-gray-300 font-medium">
-                                  {item.expansion} {item.collectorNum ? `#${item.collectorNum}` : ""}
+                            {/* Info */}
+                            <div className="space-y-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <p
+                                  className={`font-bold text-sm transition-colors ${
+                                    isPicked
+                                      ? "line-through text-emerald-300"
+                                      : "text-white group-hover:text-blue-light"
+                                  }`}
+                                >
+                                  {item.productName}
+                                </p>
+                                <span className="text-[10px] text-gray-400 border border-white/10 rounded px-1.5 py-0.5 group-hover:border-blue/40 group-hover:text-blue-300 transition-colors inline-flex items-center gap-1">
+                                  <IconEye className="w-3 h-3 text-blue shrink-0" />
+                                  <span>{t("guide_badge")}</span>
                                 </span>
-                              )}
-                              {item.condition && (
-                                <span className="text-emerald-400 font-bold bg-emerald-500/10 px-1.5 py-0.5 rounded">
-                                  {item.condition}
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                                <span className="text-blue font-black bg-blue/10 px-2 py-0.5 rounded-md border border-blue/20">
+                                  {t("detail.quantityCount", { count: item.quantity })}
                                 </span>
-                              )}
-                              {item.finish && (
-                                <span className="text-cyan-300 font-bold bg-cyan-500/10 px-1.5 py-0.5 rounded flex items-center gap-1">
-                                  <IconSparkles className="w-2.5 h-2.5 text-cyan-400 shrink-0" />
-                                  <span>{item.finish}</span>
+                                {/* Badge destacado de Ubicación Física (Carpeta / Caja) */}
+                                <span
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold border ${
+                                    item.storageLocation
+                                      ? "bg-amber-500/15 border-amber-500/40 text-amber-300"
+                                      : "bg-white/5 border-white/10 text-gray-400"
+                                  }`}
+                                >
+                                  <IconFolder className="w-3 h-3 shrink-0" />
+                                  <span>
+                                    {item.storageLocation
+                                      ? `${item.storageLocation.code ? `[${item.storageLocation.code}] ` : ""}${item.storageLocation.name}`
+                                      : ts("picking_unassigned")}
+                                  </span>
                                 </span>
-                              )}
+                                {item.expansion && (
+                                  <span className="text-gray-300 font-medium">
+                                    {item.expansion} {item.collectorNum ? `#${item.collectorNum}` : ""}
+                                  </span>
+                                )}
+                                {item.condition && (
+                                  <span className="text-emerald-400 font-bold bg-emerald-500/10 px-1.5 py-0.5 rounded">
+                                    {item.condition}
+                                  </span>
+                                )}
+                                {item.finish && (
+                                  <span className="text-cyan-300 font-bold bg-cyan-500/10 px-1.5 py-0.5 rounded flex items-center gap-1">
+                                    <IconSparkles className="w-2.5 h-2.5 text-cyan-400 shrink-0" />
+                                    <span>{item.finish}</span>
+                                  </span>
+                                )}
+                              </div>
                             </div>
                           </div>
+
+                          <p className="font-black text-white text-base shrink-0 ml-4">
+                            ${(parseFloat(item.unitPrice) * item.quantity).toLocaleString("es-CL")}
+                          </p>
                         </div>
+                      );
+                    };
 
-                        <p className="font-black text-white text-base shrink-0 ml-4">
-                          ${(parseFloat(item.unitPrice) * item.quantity).toLocaleString("es-CL")}
-                        </p>
+                    if (!groupByFolder) {
+                      return (
+                        <div className="space-y-2">
+                          <div className="text-[11px] font-mono text-emerald-400/90 flex justify-end">
+                            {ts("picking_progress", { picked: pickedCount, total: totalItemsCount })}
+                          </div>
+                          {vo.items.map(renderCardRow)}
+                        </div>
+                      );
+                    }
+
+                    const groupMap = new Map<
+                      string,
+                      { label: string; code: string | null; isAssigned: boolean; items: OrderItem[] }
+                    >();
+                    for (const item of vo.items) {
+                      const key = item.storageLocation?.name || "__UNASSIGNED__";
+                      if (!groupMap.has(key)) {
+                        groupMap.set(key, {
+                          label: item.storageLocation?.name || ts("picking_unassigned"),
+                          code: item.storageLocation?.code || null,
+                          isAssigned: Boolean(item.storageLocation),
+                          items: [],
+                        });
+                      }
+                      groupMap.get(key)!.items.push(item);
+                    }
+                    const groups = Array.from(groupMap.values()).sort((a, b) => {
+                      if (a.isAssigned !== b.isAssigned) return a.isAssigned ? -1 : 1;
+                      return a.label.localeCompare(b.label);
+                    });
+
+                    return (
+                      <div className="space-y-3">
+                        <div className="text-[11px] font-mono text-emerald-400/90 flex justify-end">
+                          {ts("picking_progress", { picked: pickedCount, total: totalItemsCount })}
+                        </div>
+                        {groups.map((grp) => (
+                          <div
+                            key={grp.label}
+                            className="space-y-2 p-2.5 rounded-xl bg-black/20 border border-white/5"
+                          >
+                            <div className="flex items-center justify-between px-1">
+                              <span
+                                className={`inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wide ${
+                                  grp.isAssigned ? "text-amber-300" : "text-gray-400"
+                                }`}
+                              >
+                                <IconFolder className="w-3.5 h-3.5 shrink-0" />
+                                <span>
+                                  {grp.code ? `[${grp.code}] ` : ""}
+                                  {grp.label}
+                                </span>
+                              </span>
+                              <span className="text-[10px] font-mono text-gray-400">
+                                {grp.items.reduce((s, i) => s + i.quantity, 0)}x
+                              </span>
+                            </div>
+                            <div className="space-y-2">{grp.items.map(renderCardRow)}</div>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
+                    );
+                  })()}
                 </div>
               ))}
             </div>

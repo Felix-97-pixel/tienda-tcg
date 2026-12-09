@@ -10,6 +10,7 @@ import MultiSearchableSelect from "@/components/ui/MultiSearchableSelect";
 import { Switch } from "@/components/ui/Switch";
 import { Button } from "@/components/ui/Button";
 import { PLATFORM_SELLER_COMMISSION_NET, PLATFORM_SELLER_COMMISSION_PERCENT } from "@/utils/paymentFees";
+import { getCommissionTransferMultiplier } from "@/utils/tcgPrices";
 import {
   IconRefresh,
   IconGamepad,
@@ -234,7 +235,9 @@ export default function AdminPriceSyncPage() {
       const condMult = applyDevaluations ? sample.conditionMultiplier : 1.0;
       const langMult = applyDevaluations ? sample.languageMultiplier : 1.0;
       const vatMult = sourcePriceBasis === "NET" ? 1.19 : 1.0;
-      const commMult = !storeAbsorbsCommission ? 1 + PLATFORM_SELLER_COMMISSION_NET : 1.0;
+      const commMult = !storeAbsorbsCommission
+        ? getCommissionTransferMultiplier(PLATFORM_SELLER_COMMISSION_NET)
+        : 1.0;
       const raw = base * condMult * langMult * vatMult * commMult;
       return Number(Math.max(0.01, raw).toFixed(2));
     },
@@ -260,7 +263,9 @@ export default function AdminPriceSyncPage() {
           expansions: selectedExpansions,
           targetScope,
           applyDevaluations,
-          marginPercent: !storeAbsorbsCommission ? PLATFORM_SELLER_COMMISSION_PERCENT : 0,
+          marginPercent: !storeAbsorbsCommission
+            ? Number(((getCommissionTransferMultiplier(PLATFORM_SELLER_COMMISSION_NET) - 1) * 100).toFixed(2))
+            : 0,
           sourcePriceBasis,
           priceBenchmarkSource,
           priceDate: priceDateMode === "CUSTOM" && customPriceDate ? customPriceDate : "LATEST",

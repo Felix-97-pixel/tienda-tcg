@@ -12,8 +12,13 @@ import { Input } from "@/components/ui/Input";
 import { Switch } from "@/components/ui/Switch";
 import { Product } from "@/types/product";
 import { useActiveBranch } from "@/hooks/useActiveBranch";
-import { IconStore, IconCheck, IconTrash, IconAlertTriangle, IconInfo, IconChevronUp, IconChevronDown, IconSliders } from "@/components/ui/Icons";
-import { calculateStorePricingBreakdown, calculateVatBreakdownCLP, resolveGameExchangeRate } from "@/utils/tcgPrices";
+import { IconStore, IconCheck, IconTrash, IconAlertTriangle, IconInfo, IconChevronUp, IconChevronDown, IconSliders, IconFolder, IconPlus } from "@/components/ui/Icons";
+import {
+  calculateStorePricingBreakdown,
+  calculateVatBreakdownCLP,
+  getCommissionTransferMultiplier,
+  resolveGameExchangeRate,
+} from "@/utils/tcgPrices";
 import { PLATFORM_SELLER_COMMISSION_NET, PLATFORM_SELLER_COMMISSION_PERCENT } from "@/utils/paymentFees";
 
 export interface InventoryModalProps {
@@ -25,6 +30,7 @@ export interface InventoryModalProps {
 
 export default function InventoryModal({ isOpen, onClose, product: initialProduct, onSuccess }: InventoryModalProps) {
   const t = useTranslations("products");
+  const ts = useTranslations("storage_page");
   const tc = useTranslations("common");
   const { showToast } = useToast();
   const { activeBranch, activeBranchId } = useActiveBranch();
@@ -95,10 +101,14 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
   const [languages, setLanguages] = useState<{ id: string, name: string }[]>([]);
   const [conditions, setConditions] = useState<{ id: string, name: string, displayName?: string | null }[]>([]);
   const [finishes, setFinishes] = useState<{ id: string, name: string }[]>([]);
+  const [storageLocations, setStorageLocations] = useState<{ id: string; name: string; code?: string | null; type?: string }[]>([]);
+  const [quickFolderName, setQuickFolderName] = useState("");
+  const [showQuickFolder, setShowQuickFolder] = useState(false);
   const [newVariation, setNewVariation] = useState({
     languageId: "",
     conditionId: "",
     finishId: "",
+    storageLocationId: "",
     price: 0,
     stock: 0
   });
@@ -161,6 +171,12 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
     if (isOpen && product) {
       adminFetch("/products/meta/languages", {}, activeBranchId).then(r => r.json()).then(setLanguages);
       adminFetch("/products/meta/conditions", {}, activeBranchId).then(r => r.json()).then(setConditions);
+      adminFetch("/storage-locations", {}, activeBranchId)
+        .then(r => (r.ok ? r.json() : null))
+        .then(data => {
+          if (data?.locations) setStorageLocations(data.locations);
+        })
+        .catch(() => {});
 
       let foundGlobalFinishes = false;
       if (product.marketPrices && product.marketPrices.length > 0) {
@@ -196,19 +212,25 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
     }
 
     try {
-      // Si la tienda NO asume la comisión (!storeAbsorbsCommission), se traslada al comprador sumando el % de la constante única
-      const finalSavedPrice = !storeAbsorbsCommission && newVariation.price > 0 
-        ? Number((newVariation.price * (1 + PLATFORM_SELLER_COMMISSION_NET)).toFixed(2)) 
+      // Si la tienda NO asume la comisión (!storeAbsorbsCommission), aplica Gross-Up exacto (TapTrade + MP) para recibir 100% íntegro su precio base
+      const finalSavedPrice = !storeAbsorbsCommission && newVariation.price > 0
+        ? Number((newVariation.price * getCommissionTransferMultiplier(PLATFORM_SELLER_COMMISSION_NET)).toFixed(2))
         : newVariation.price;
 
       const res = await adminFetch(`/products/${product!.id}/inventory`, {
         method: "POST",
-        body: JSON.stringify({ ...newVariation, price: finalSavedPrice, productId: product!.id, isPublished: false }),
+        body: JSON.stringify({
+          ...newVariation,
+          storageLocationId: newVariation.storageLocationId || null,
+          price: finalSavedPrice,
+          productId: product!.id,
+          isPublished: false,
+        }),
       }, activeBranchId);
 
       if (res.ok) {
         showToast(t("inventory.successAdd"), "success");
-        setNewVariation({ languageId: "", conditionId: "", finishId: "", price: 0, stock: 0 });
+        setNewVariation({ languageId: "", conditionId: "", finishId: "", storageLocationId: "", price: 0, stock: 0 });
         await refreshProduct();
         onSuccess();
       } else {
@@ -224,11 +246,44 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
     }
   };
 
-  const handleUpdateItem = async (itemId: string, price: number, stock: number, isPublished?: boolean) => {
+  const handleCreateQuickFolder = async () => {
+    const clean = quickFolderName.trim();
+    if (!clean) return;
+    try {
+      const res = await adminFetch("/storage-locations", {
+        method: "POST",
+        body: JSON.stringify({ name: clean, type: /caja|box|bulk/i.test(clean) ? "BOX" : "BINDER" }),
+      }, activeBranchId);
+      if (res.ok) {
+        const created = await res.json();
+        setStorageLocations((prev) => [...prev, created]);
+        setNewVariation((prev) => ({ ...prev, storageLocationId: created.id }));
+        setQuickFolderName("");
+        setShowQuickFolder(false);
+        showToast(ts("toast_created"), "success");
+      } else {
+        const err = await res.json().catch(() => ({}));
+        showToast(err.message || ts("toast_error"), "error");
+      }
+    } catch {
+      showToast(ts("toast_error"), "error");
+    }
+  };
+
+  const handleUpdateItem = async (
+    itemId: string,
+    price: number,
+    stock: number,
+    isPublished?: boolean,
+    storageLocationId?: string | null
+  ) => {
     try {
       const payload: any = { price, stock };
       if (isPublished !== undefined) {
         payload.isPublished = isPublished;
+      }
+      if (storageLocationId !== undefined) {
+        payload.storageLocationId = storageLocationId;
       }
       const res = await adminFetch(`/products/inventory/${itemId}`, {
         method: "PATCH",
@@ -378,6 +433,55 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
                 </div>
               </div>
 
+              {/* Ubicación Física (Carpeta / Caja) opcional + Creación Rápida Inline */}
+              <div className="mb-4 p-3 rounded-xl bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-medium)] flex flex-col sm:flex-row sm:items-end gap-3">
+                <div className="flex-1">
+                  <label className="flex items-center gap-1.5 text-xs font-bold text-[var(--tt-text-muted)] uppercase tracking-wider mb-1.5">
+                    <IconFolder className="w-3.5 h-3.5 text-red-500" />
+                    <span>{ts("col_folder")}</span>
+                  </label>
+                  <select
+                    value={newVariation.storageLocationId}
+                    onChange={(e) => setNewVariation({ ...newVariation, storageLocationId: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] text-xs text-[var(--tt-text-main)] outline-none focus:border-red-500"
+                  >
+                    <option value="">{ts("unassigned_title")}</option>
+                    {storageLocations.map((loc) => (
+                      <option key={loc.id} value={loc.id}>
+                        {loc.code ? `[${loc.code}] ` : ""}{loc.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {showQuickFolder ? (
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={quickFolderName}
+                      onChange={(e) => setQuickFolderName(e.target.value)}
+                      placeholder={ts("field_name")}
+                      className="px-3 py-2 rounded-lg bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] text-xs text-[var(--tt-text-main)] outline-none focus:border-red-500 w-48"
+                    />
+                    <Button size="sm" variant="primary" type="button" onClick={handleCreateQuickFolder}>
+                      {tc("save")}
+                    </Button>
+                    <Button size="sm" variant="secondary" type="button" onClick={() => setShowQuickFolder(false)}>
+                      {tc("cancel")}
+                    </Button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowQuickFolder(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] text-xs font-bold text-[var(--tt-text-main)] hover:border-red-500/50 transition-colors cursor-pointer shrink-0"
+                  >
+                    <IconPlus className="w-3.5 h-3.5 text-red-500" />
+                    <span>{ts("quick_create_folder")}</span>
+                  </button>
+                )}
+              </div>
+
               {/* Tasa de cambio y Ley del Redondeo */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs mb-3 px-2 gap-2">
                 <div className="text-blue-400 font-bold">
@@ -471,6 +575,7 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
                     <th className="p-3 font-bold text-[var(--tt-text-muted)]">{t("inventory.language")}</th>
                     <th className="p-3 font-bold text-[var(--tt-text-muted)]">{t("inventory.condition")}</th>
                     <th className="p-3 font-bold text-[var(--tt-text-muted)]">{t("finish_label")}</th>
+                    <th className="p-3 font-bold text-[var(--tt-text-muted)]">{ts("col_folder")}</th>
                     <th className="p-3 font-bold text-[var(--tt-text-muted)]">{t("col_price_currency", { currency: baseCurrency })}</th>
                     <th className="p-3 font-bold text-emerald-600 dark:text-emerald-400">{t("final_store_price")}</th>
                     <th className="p-3 font-bold text-amber-600 dark:text-amber-400">{t("vat_19_label")}</th>
@@ -500,6 +605,28 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${item.finish?.name && item.finish.name !== 'Normal' ? 'bg-purple-500/20 text-purple-600 dark:text-purple-400 border border-purple-500/30' : 'bg-[var(--tt-bg-subtle)] text-[var(--tt-text-muted)] border border-[var(--tt-border-medium)]'}`}>
                             {item.finish?.name || "Normal"}
                           </span>
+                        </td>
+                        <td className="p-3">
+                          <select
+                            value={item.storageLocationId || item.storageLocation?.id || ""}
+                            onChange={(e) =>
+                              handleUpdateItem(
+                                item.id,
+                                item.price,
+                                item.stock,
+                                item.isPublished,
+                                e.target.value || null
+                              )
+                            }
+                            className="px-2 py-1 rounded-lg bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] text-xs text-[var(--tt-text-main)] outline-none max-w-[150px]"
+                          >
+                            <option value="">{ts("unassigned_title")}</option>
+                            {storageLocations.map((loc) => (
+                              <option key={loc.id} value={loc.id}>
+                                {loc.code ? `[${loc.code}] ` : ""}{loc.name}
+                              </option>
+                            ))}
+                          </select>
                         </td>
                         <td className="p-3">
                           <input

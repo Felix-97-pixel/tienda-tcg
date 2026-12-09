@@ -49,6 +49,8 @@ export class CreateSplitCheckoutHandler implements ICommandHandler<CreateSplitCh
         let realUnitPrice = 0;
         let productName = item.productName;
         let categoryCommissionRate: number | null = null;
+        let storageLocationName: string | null = null;
+        let storageLocationCode: string | null = null;
 
         if (item.inventoryItemId) {
           const inv = await this.prisma.inventoryItem.findUnique({
@@ -58,6 +60,9 @@ export class CreateSplitCheckoutHandler implements ICommandHandler<CreateSplitCh
               stock: true,
               reservedStock: true,
               price: true,
+              storageLocation: {
+                select: { name: true, code: true },
+              },
               product: {
                 select: {
                   name: true,
@@ -73,6 +78,8 @@ export class CreateSplitCheckoutHandler implements ICommandHandler<CreateSplitCh
           }
           if (inv.storeId) storeId = inv.storeId;
           productName = inv.product.name;
+          storageLocationName = inv.storageLocation?.name ?? null;
+          storageLocationCode = inv.storageLocation?.code ?? null;
           if (inv.product.category?.commissionRate !== null && inv.product.category?.commissionRate !== undefined) {
             categoryCommissionRate = Number(inv.product.category.commissionRate);
           }
@@ -92,6 +99,8 @@ export class CreateSplitCheckoutHandler implements ICommandHandler<CreateSplitCh
           realUnitPrice,
           productName,
           categoryCommissionRate,
+          storageLocationName,
+          storageLocationCode,
         };
       }),
     );
@@ -225,6 +234,8 @@ export class CreateSplitCheckoutHandler implements ICommandHandler<CreateSplitCh
             productName: item.productName,
             quantity: item.quantity,
             unitPrice: item.realUnitPrice,
+            storageLocationName: item.storageLocationName ?? null,
+            storageLocationCode: item.storageLocationCode ?? null,
           })),
         },
       });

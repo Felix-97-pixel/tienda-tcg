@@ -13,6 +13,13 @@ export interface OrderItem {
   condition?: string | null;
   language?: string | null;
   finish?: string | null;
+  storageLocation?: {
+    id: string | null;
+    name: string;
+    code?: string | null;
+    type?: string;
+    color?: string | null;
+  } | null;
 }
 
 export interface DispatchEvidenceData {

@@ -8,6 +8,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { TransactionType } from '@prisma/client';
 import { FinancialLedgerService } from '../tax/financial-ledger.service';
 import { validateChileanRut } from '../tax/seller-tax-profile.service';
+import {
+  DEFAULT_MERCADOPAGO_NET_RATE,
+  DEFAULT_PPM_PROPYME_RATE,
+  DEFAULT_SELLER_COMMISSION_RATE,
+} from '../tax/platform-fees.constants';
 
 export interface RequestSettlementPayload {
   amount?: number;
@@ -424,47 +429,71 @@ export class WithdrawalsService {
     const planRate =
       company?.plan?.commissionRate !== undefined && company?.plan?.commissionRate !== null
         ? Number(company.plan.commissionRate)
-        : store.subscriptionPlans?.[0]?.commissionRate !== undefined
+        : store.subscriptionPlans?.[0]?.commissionRate !== undefined &&
+            store.subscriptionPlans?.[0]?.commissionRate !== null
           ? Number(store.subscriptionPlans[0].commissionRate)
-          : 0;
+          : DEFAULT_SELLER_COMMISSION_RATE;
 
-    const effectiveCommissionRate =
+    const rawEffectiveRate =
       company?.customCommissionRate !== undefined && company?.customCommissionRate !== null
         ? Number(company.customCommissionRate)
         : planRate;
+
+    // Normalizar a porcentaje legible (ej: 0.10 -> 10)
+    const effectiveCommissionRate =
+      rawEffectiveRate > 1
+        ? Number(rawEffectiveRate.toFixed(2))
+        : Number((rawEffectiveRate * 100).toFixed(2));
+
+    const mpSettings = await this.prisma.storeSetting.findMany({
+      where: {
+        storeId: store.id,
+        key: { in: ['MP_ACCESS_TOKEN', 'MP_USER_ID'] },
+      },
+      select: { key: true, value: true },
+    });
+    const mpConnected =
+      mpSettings.some((s) => s.key === 'MP_ACCESS_TOKEN' && Boolean(s.value)) &&
+      mpSettings.some((s) => s.key === 'MP_USER_ID' && Boolean(s.value));
+
+    const companyProfile = company
+      ? {
+          id: company.id,
+          name: company.name,
+          rut: company.rut,
+          rutValid: validateChileanRut(company.rut),
+          legalName: company.legalName,
+          fantasyName: company.fantasyName,
+          taxActivity: company.taxActivity,
+          taxAddress: company.taxAddress,
+          taxCommune: company.taxCommune,
+          taxRegion: company.taxRegion,
+          dteEmail: company.dteEmail,
+          taxEmail: company.dteEmail,
+          taxClassification: company.taxClassification,
+          siiActivityStarted: company.siiActivityStarted,
+          verificationStatus: company.verificationStatus,
+          effectiveCommissionRate,
+          commissionCalcBase: company.commissionCalcBase || 'NET',
+          bankName: company.bankName,
+          bankAccountType: company.bankAccountType,
+          bankAccountNumber: company.bankAccountNumber,
+          bankHolderRut: company.bankHolderRut,
+          bankHolderName: company.bankHolderName,
+          bankEmail: company.bankEmail,
+          bankUpdatedAt: company.bankUpdatedAt,
+          mandateAcceptedAt: company.mandateAcceptedAt,
+        }
+      : null;
 
     return {
       balance: balances.availableBalance,
       heldBalance: balances.escrowBalance,
       settledBalance: balances.settledBalance,
       totalCommissionRetained: balances.totalCommissionRetained,
-      companyProfile: company
-        ? {
-            id: company.id,
-            name: company.name,
-            rut: company.rut,
-            rutValid: validateChileanRut(company.rut),
-            legalName: company.legalName,
-            fantasyName: company.fantasyName,
-            taxActivity: company.taxActivity,
-            taxAddress: company.taxAddress,
-            taxCommune: company.taxCommune,
-            taxRegion: company.taxRegion,
-            dteEmail: company.dteEmail,
-            taxClassification: company.taxClassification,
-            siiActivityStarted: company.siiActivityStarted,
-            verificationStatus: company.verificationStatus,
-            effectiveCommissionRate,
-            commissionCalcBase: company.commissionCalcBase || 'NET',
-            bankName: company.bankName,
-            bankAccountType: company.bankAccountType,
-            bankAccountNumber: company.bankAccountNumber,
-            bankHolderRut: company.bankHolderRut,
-            bankHolderName: company.bankHolderName,
-            bankEmail: company.bankEmail,
-            mandateAcceptedAt: company.mandateAcceptedAt,
-          }
-        : null,
+      mpConnected,
+      company: companyProfile,
+      companyProfile,
       availableOrdersForSettlement: availableVendorOrders
         .filter((vo) => vo.order?.origin !== 'POS_IN_STORE')
         .map((vo) => {
@@ -888,8 +917,35 @@ export class WithdrawalsService {
       orderBy: { createdAt: 'desc' },
     });
 
-    // Incluir tanto ventas Online Marketplace como ventas POS Mostrador en el Libro de Ventas F29 de la tienda,
-    // diferenciando su canal (POS tiene 0% comisión por transacción y cobro físico directo en local).
+    // Verificar si la tienda principal / seleccionada tiene Mercado Pago vinculado para Pago Directo Split
+    const mpSettings = await this.prisma.storeSetting.findMany({
+      where: {
+        storeId: { in: targetStoreIds },
+        key: { in: ['MP_ACCESS_TOKEN', 'MP_USER_ID'] },
+      },
+      select: { storeId: true, key: true, value: true },
+    });
+    const mpConnected = targetStoreIds.some(
+      (sid) =>
+        mpSettings.some((s) => s.storeId === sid && s.key === 'MP_ACCESS_TOKEN' && Boolean(s.value)) &&
+        mpSettings.some((s) => s.storeId === sid && s.key === 'MP_USER_ID' && Boolean(s.value)),
+    );
+
+    const rawCompanyRate =
+      userStore.company?.customCommissionRate !== undefined &&
+      userStore.company?.customCommissionRate !== null
+        ? Number(userStore.company.customCommissionRate)
+        : userStore.company?.plan?.commissionRate !== undefined &&
+            userStore.company?.plan?.commissionRate !== null
+          ? Number(userStore.company.plan.commissionRate)
+          : DEFAULT_SELLER_COMMISSION_RATE;
+    const effectiveCommissionPercent =
+      rawCompanyRate > 1
+        ? Number(rawCompanyRate.toFixed(2))
+        : Number((rawCompanyRate * 100).toFixed(2));
+
+    // Incluir tanto ventas Online Marketplace (DIRECT_SPLIT y legacy) como ventas POS Mostrador en el Libro de Ventas F29.
+    // VendorOrder.status === 'PAID' captura automáticamente tanto órdenes PAID como órdenes multitienda PARTIALLY_PAID.
     let totalProductsGross = 0;
     let totalShippingGross = 0;
     let totalGross = 0;
@@ -902,15 +958,21 @@ export class WithdrawalsService {
     let totalPlatformFeeNet = 0;
     let totalPlatformFeeVat = 0;
     let totalPlatformFeeGross = 0;
+    let totalMpFeeNet = 0;
+    let totalMpFeeVat = 0;
+    let totalMpFeeGross = 0;
     let totalNetPayoutToStore = 0;
+    let estimatedNetReceivedInMp = 0;
 
     const isCompanyVatExempt =
       userStore.company?.taxClassification === 'VAT_EXEMPT' ||
+      userStore.company?.taxClassification === 'PRIMERA_CATEGORIA_EXENTO' ||
       userStore.company?.taxClassification === 'EXENTO_IVA' ||
       userStore.company?.taxClassification === 'NON_TAXABLE';
 
     const detailedOrders = vendorOrders.map((vo) => {
       const isPos = vo.order?.origin === 'POS_IN_STORE';
+      const isDirectSplit = !isPos && (vo.settlementStatus === 'DIRECT_SPLIT' || Boolean(vo.mpPaymentId));
       const productsGross = Math.round(Number(vo.subtotal || 0));
       const shippingGross = isPos ? 0 : Math.round(Number(vo.shippingCost || 0));
       const orderGross = productsGross + shippingGross;
@@ -928,15 +990,25 @@ export class WithdrawalsService {
           ? 0
           : orderGross - net;
 
-      // En POS la comisión por transacción de TapTrade es $0 (monetizado vía plan SaaS UF)
+      // En POS la comisión por transacción de TapTrade y MP es $0
       const sellerFeeNet = isPos ? 0 : Math.round(Number(vo.sellerCommissionNet || 0));
       const sellerFeeVat = isPos ? 0 : Math.round(Number(vo.sellerCommissionVat || 0));
       const sellerFeeGross = isPos ? 0 : Math.round(Number(vo.sellerCommissionGross || 0));
+
+      // Comisión estimada de procesamiento Mercado Pago (~3.19% + IVA 19%) sobre el total cobrado online
+      const mpFeeNet = isPos ? 0 : Math.round(orderGross * DEFAULT_MERCADOPAGO_NET_RATE);
+      const mpFeeVat = isPos ? 0 : Math.round(mpFeeNet * 0.19);
+      const mpFeeGross = mpFeeNet + mpFeeVat;
+
       const sellerNetPayout = isPos
         ? orderGross
         : Number(vo.sellerNetPayout) > 0
         ? Math.round(Number(vo.sellerNetPayout))
         : Math.max(0, orderGross - sellerFeeGross);
+
+      const estimatedNetReceived = isPos
+        ? orderGross
+        : Math.max(0, orderGross - sellerFeeGross - mpFeeGross);
 
       totalProductsGross += productsGross;
       totalShippingGross += shippingGross;
@@ -947,26 +1019,32 @@ export class WithdrawalsService {
       } else {
         onlineGross += orderGross;
         onlineOrderCount += 1;
+        estimatedNetReceivedInMp += estimatedNetReceived;
       }
       totalTaxableNet += net;
       totalVatDebit += vat;
       totalPlatformFeeNet += sellerFeeNet;
       totalPlatformFeeVat += sellerFeeVat;
       totalPlatformFeeGross += sellerFeeGross;
+      totalMpFeeNet += mpFeeNet;
+      totalMpFeeVat += mpFeeVat;
+      totalMpFeeGross += mpFeeGross;
       totalNetPayoutToStore += sellerNetPayout;
 
       const resolvedPaymentMethod = isPos
         ? `POS_${vo.order?.posPaymentMethod || 'CASH'}`
-        : vo.order?.payment?.paymentType || 'WEBPAY';
+        : isDirectSplit
+        ? 'MERCADOPAGO_SPLIT'
+        : vo.order?.payment?.paymentType || 'MERCADOPAGO';
       const resolvedAuthCode = isPos
         ? vo.order?.posVoucherRef || 'MOSTRADOR'
-        : vo.order?.payment?.authCode || '';
+        : vo.mpPaymentId || vo.order?.payment?.authCode || '';
 
       return {
         vendorOrderId: vo.id,
         buyOrder: vo.order?.buyOrder || 'N/A',
         channel: isPos ? 'POS_MOSTRADOR' : 'ONLINE_MARKETPLACE',
-        date: vo.createdAt,
+        date: vo.paidAt || vo.createdAt,
         storeName: vo.store?.name || userStore.name,
         sellerRut: vo.sellerRut || vo.store?.company?.rut || userStore.company?.rut || 'Sin RUT',
         sellerLegalName:
@@ -979,8 +1057,9 @@ export class WithdrawalsService {
         buyerEmail: vo.order?.email || '',
         paymentMethod: resolvedPaymentMethod,
         authCode: resolvedAuthCode,
+        mpPaymentId: vo.mpPaymentId || null,
         deliveryStatus: vo.deliveryStatus || (isPos ? 'DELIVERED' : 'PENDING_DISPATCH'),
-        settlementStatus: isPos ? 'COBRADO_EN_LOCAL' : vo.settlementStatus || 'HELD_ESCROW',
+        settlementStatus: isPos ? 'COBRADO_EN_LOCAL' : isDirectSplit ? 'DIRECT_SPLIT' : vo.settlementStatus || 'DIRECT_SPLIT',
         buyerDteType: vo.buyerDteType,
         buyerDteFolio: vo.buyerDteFolio,
         productsGross,
@@ -991,24 +1070,41 @@ export class WithdrawalsService {
         platformFeeNet: sellerFeeNet,
         platformFeeVat: sellerFeeVat,
         platformFeeGross: sellerFeeGross,
+        mpFeeNet,
+        mpFeeVat,
+        mpFeeGross,
         sellerNetPayout,
+        estimatedNetReceived,
         itemCount: vo.items.reduce((acc, item) => acc + item.quantity, 0),
       };
     });
 
-    const netVatPayableEstimate = Math.max(0, totalVatDebit - totalPlatformFeeVat);
+    const totalVatCreditEstimate = totalPlatformFeeVat + totalMpFeeVat;
+    const netVatPayableEstimate = Math.max(0, totalVatDebit - totalVatCreditEstimate);
+    const vatCreditRemainderEstimate = Math.max(0, totalVatCreditEstimate - totalVatDebit);
+    const ppmEstimate = Math.round(totalTaxableNet * DEFAULT_PPM_PROPYME_RATE);
+    const totalLiquidRevenue = estimatedNetReceivedInMp + posGross;
 
     return {
       periodLabel,
       startDate: start.toISOString().split('T')[0],
       endDate: end.toISOString().split('T')[0],
+      mpConnected,
+      mpRateNetPercent: Number((DEFAULT_MERCADOPAGO_NET_RATE * 100).toFixed(2)),
+      ppmRatePercent: Number((DEFAULT_PPM_PROPYME_RATE * 100).toFixed(2)),
       company: {
+        id: userStore.company?.id || null,
         name: userStore.company?.name || userStore.name,
         rut: userStore.company?.rut || null,
         legalName: userStore.company?.legalName || userStore.name,
+        fantasyName: userStore.company?.fantasyName || userStore.name,
         taxActivity: userStore.company?.taxActivity || null,
+        taxAddress: userStore.company?.taxAddress || null,
+        dteEmail: userStore.company?.dteEmail || null,
         taxClassification: userStore.company?.taxClassification || 'PRIMERA_CATEGORIA_AFECTO',
-        verificationStatus: userStore.company?.verificationStatus || 'ENABLED',
+        siiActivityStarted: Boolean(userStore.company?.siiActivityStarted),
+        verificationStatus: userStore.company?.verificationStatus || 'PENDING_VERIFICATION',
+        effectiveCommissionPercent,
       },
       availableStores: companyStores,
       selectedStoreId: query.storeId || 'ALL',
@@ -1025,8 +1121,16 @@ export class WithdrawalsService {
       platformFeeNet: totalPlatformFeeNet,
       platformFeeVat: totalPlatformFeeVat,
       platformFeeGross: totalPlatformFeeGross,
-      totalNetPayoutToStore,
+      mpFeeNet: totalMpFeeNet,
+      mpFeeVat: totalMpFeeVat,
+      mpFeeGross: totalMpFeeGross,
+      totalVatCreditEstimate,
       netVatPayableEstimate,
+      vatCreditRemainderEstimate,
+      ppmEstimate,
+      totalNetPayoutToStore,
+      estimatedNetReceivedInMp,
+      totalLiquidRevenue,
       orders: detailedOrders,
     };
   }
@@ -1056,9 +1160,9 @@ export class WithdrawalsService {
       'Cliente Comprador',
       'Email Cliente',
       'Medio de Pago',
-      'Cod. Autorizacion / Voucher',
+      'ID Pago MP / Voucher',
       'Estado Despacho',
-      'Estado Liquidacion',
+      'Modalidad Pago',
       'Folio DTE Comprador',
       'Cant. Items',
       'Subtotal Productos Bruto (CLP)',
@@ -1067,8 +1171,10 @@ export class WithdrawalsService {
       'Base Imponible Neta Tienda (CLP)',
       'IVA Debito Fiscal 19% F29 Cod.538 (CLP)',
       'Comision Neta TapTrade (CLP)',
-      'IVA Credito Comision TapTrade F29 Cod.520 (CLP)',
-      'Saldo Liquido Tienda (CLP)',
+      'IVA Credito Factura TapTrade F29 Cod.520 (CLP)',
+      'Comision Est. Mercado Pago Neta (CLP)',
+      'IVA Credito Est. Mercado Pago F29 Cod.520 (CLP)',
+      'Liquido Estimado Recibido Tienda / MP (CLP)',
     ];
 
     const escapeCsv = (val: any): string => {
@@ -1105,7 +1211,9 @@ export class WithdrawalsService {
         o.vatDebit,
         o.platformFeeNet,
         o.platformFeeVat,
-        o.sellerNetPayout,
+        o.mpFeeNet,
+        o.mpFeeVat,
+        o.estimatedNetReceived,
       ].join(';');
     });
 
@@ -1132,7 +1240,9 @@ export class WithdrawalsService {
       summary.vatDebit,
       summary.platformFeeNet,
       summary.platformFeeVat,
-      summary.totalNetPayoutToStore,
+      summary.mpFeeNet,
+      summary.mpFeeVat,
+      summary.totalLiquidRevenue,
     ].join(';');
 
     const BOM = '\uFEFF';

@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { adminFetch } from "@/utils/api";
 import { useTranslations } from "next-intl";
 import { useToast } from "@/hooks/useToast";
@@ -8,7 +8,7 @@ import Papa from "papaparse";
 import { Button } from "@/components/ui/Button";
 import { FileInput } from "@/components/ui/FileInput";
 import { Modal } from "@/components/ui/Modal";
-import { IconInfo, IconSliders, IconStore } from "@/components/ui/Icons";
+import { IconInfo, IconSliders, IconStore, IconFolder } from "@/components/ui/Icons";
 import { useActiveBranch } from "@/hooks/useActiveBranch";
 import { PLATFORM_SELLER_COMMISSION_PERCENT } from "@/utils/paymentFees";
 
@@ -22,16 +22,29 @@ export interface BulkUploadModalProps {
 
 export default function BulkUploadModal({ isOpen, onClose, categories, onSuccess, isGlobal = false }: BulkUploadModalProps) {
   const t = useTranslations("products");
+  const ts = useTranslations("storage_page");
   const tc = useTranslations("common");
   const { showToast } = useToast();
-  const { activeBranch } = useActiveBranch();
+  const { activeBranch, activeBranchId } = useActiveBranch();
 
   const [bulkCategory, setBulkCategory] = useState("");
   const [bulkFile, setBulkFile] = useState<File | null>(null);
   const [applyDevaluations, setApplyDevaluations] = useState(true);
   const [storeAbsorbsCommission, setStoreAbsorbsCommission] = useState(true);
   const [csvPriceBasis, setCsvPriceBasis] = useState<"GROSS" | "NET">("GROSS");
+  const [storageLocations, setStorageLocations] = useState<{ id: string; name: string; code?: string | null }[]>([]);
+  const [defaultStorageLocationId, setDefaultStorageLocationId] = useState<string>("");
   const [isUploading, setIsUploading] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen || isGlobal) return;
+    adminFetch("/storage-locations", {}, activeBranchId)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.locations) setStorageLocations(data.locations);
+      })
+      .catch(() => {});
+  }, [isOpen, isGlobal, activeBranchId]);
 
   const handleUpload = async () => {
     if (!bulkFile || (!isGlobal && !bulkCategory)) {
@@ -115,6 +128,16 @@ export default function BulkUploadModal({ isOpen, onClose, categories, onSuccess
               condition: row["Condition"] || row["State"] || "near_mint",
               language: row["Language"] || row["Lang"] || "en",
               finish: finishStr,
+              storageLocationName: (
+                row["Carpeta"] ||
+                row["Caja"] ||
+                row["Ubicacion"] ||
+                row["Ubicación"] ||
+                row["Location"] ||
+                row["Binder"] ||
+                row["Folder"] ||
+                ""
+              ).toString().trim() || undefined,
               originalIndex: index
             };
           });
@@ -128,6 +151,7 @@ export default function BulkUploadModal({ isOpen, onClose, categories, onSuccess
               categoryId: bulkCategory,
               applyDevaluations,
               transferCommission: !storeAbsorbsCommission,
+              defaultStorageLocationId: defaultStorageLocationId || undefined,
               items: parsedItems
             }),
           });
@@ -308,6 +332,31 @@ export default function BulkUploadModal({ isOpen, onClose, categories, onSuccess
                   <div className="w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
                 </div>
               </label>
+
+              {/* Carpeta / Caja destino del lote (Opcional) */}
+              <div className="p-4 rounded-xl bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-medium)] mt-3 space-y-2">
+                <div className="flex items-center gap-2">
+                  <IconFolder className="w-4 h-4 text-red-500 shrink-0" />
+                  <label className="text-xs font-bold text-[var(--tt-text-main)] uppercase tracking-wide">
+                    {ts("bulk_folder_label")}
+                  </label>
+                </div>
+                <select
+                  value={defaultStorageLocationId}
+                  onChange={(e) => setDefaultStorageLocationId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] text-xs text-[var(--tt-text-main)] outline-none focus:border-red-500"
+                >
+                  <option value="">{ts("unassigned_title")}</option>
+                  {storageLocations.map((loc) => (
+                    <option key={loc.id} value={loc.id}>
+                      {loc.code ? `[${loc.code}] ` : ""}{loc.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-[var(--tt-text-muted)] leading-relaxed">
+                  {ts("bulk_folder_hint")}
+                </p>
+              </div>
             </div>
           )}
         </div>

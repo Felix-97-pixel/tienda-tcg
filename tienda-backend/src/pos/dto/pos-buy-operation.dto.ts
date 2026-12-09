@@ -98,5 +98,10 @@ export class PosBuyOperationDto {
   @IsOptional()
   @IsString()
   notes?: string;
+
+  /** Ubicación física opcional (Carpeta/Caja) donde ingresarán las cartas compradas. Null/undefined = "Asignar después". */
+  @IsOptional()
+  @IsString()
+  storageLocationId?: string | null;
 }
 

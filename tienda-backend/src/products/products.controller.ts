@@ -70,6 +70,7 @@ export class ProductsController {
       bulkUploadDto.applyDevaluations !== undefined ? bulkUploadDto.applyDevaluations : true,
       targetStoreId,
       bulkUploadDto.transferCommission !== undefined ? bulkUploadDto.transferCommission : false,
+      bulkUploadDto.defaultStorageLocationId || undefined,
     );
   }
 
@@ -196,7 +197,8 @@ export class ProductsController {
     @Query('buylistState') buylistState?: string,
     @Query('adminCatalog') adminCatalog?: string,
     @Query('inStockOnly') inStockOnly?: string,
-    @Query('game') game?: string
+    @Query('game') game?: string,
+    @Query('storageLocationId') storageLocationId?: string
   ) {
     // El storeId restringe los resultados al inventario de la tienda cuando aplica.
     let resolvedStoreId = storeId;
@@ -241,7 +243,7 @@ export class ProductsController {
       resolvedStoreId = undefined;
     }
 
-    return this.productsService.findAll(pageNumber, limitNumber, category, expansion, attribute, searchName, resolvedStoreId, isPublic, state, isTcgBool, resolvedBuylistStoreId, bState, adminCatalogStoreId, inStockOnlyBool, game);
+    return this.productsService.findAll(pageNumber, limitNumber, category, expansion, attribute, searchName, resolvedStoreId, isPublic, state, isTcgBool, resolvedBuylistStoreId, bState, adminCatalogStoreId, inStockOnlyBool, game, storageLocationId);
   }
 
   @Get('meta/languages')
@@ -310,7 +312,7 @@ export class ProductsController {
   @Roles(Role.ADMIN, Role.SUPERADMIN)
   updateInventoryItem(
     @Param('id') id: string,
-    @Body() body: { price?: number; stock?: number; isPublished?: boolean },
+    @Body() body: { price?: number; stock?: number; isPublished?: boolean; storageLocationId?: string | null },
     @Req() req: any,
   ) {
     return this.productsService.updateInventoryItem(id, body, req.user?.userId, req.user?.role);

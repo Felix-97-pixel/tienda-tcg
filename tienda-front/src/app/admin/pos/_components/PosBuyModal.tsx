@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { adminFetch } from '@/utils/api';
 import { PosBuyCartItem } from './PosBuyCart';
-import { IconCash, IconWallet, IconX } from '@/components/ui/Icons';
+import { IconCash, IconWallet, IconX, IconFolder } from '@/components/ui/Icons';
 
 interface PosBuyModalProps {
   isOpen: boolean;
@@ -16,6 +16,7 @@ interface PosBuyModalProps {
     customerEmail?: string;
     customerRut?: string;
     notes?: string;
+    storageLocationId?: string | null;
   }) => Promise<void>;
   isProcessing: boolean;
 }
@@ -28,7 +29,10 @@ export default function PosBuyModal({
   isProcessing,
 }: PosBuyModalProps) {
   const t = useTranslations("admin.pos_page");
+  const ts = useTranslations("storage_page");
   const [payoutMethod, setPayoutMethod] = useState<'STORE_CREDIT' | 'CASH'>('STORE_CREDIT');
+  const [storageLocations, setStorageLocations] = useState<Array<{ id: string; name: string; code?: string | null }>>([]);
+  const [selectedStorageLocationId, setSelectedStorageLocationId] = useState<string>('');
   const [customerSearchTerm, setCustomerSearchTerm] = useState('');
   const [customerResults, setCustomerResults] = useState<any[]>([]);
   const [searchingCustomer, setSearchingCustomer] = useState(false);
@@ -42,6 +46,17 @@ export default function PosBuyModal({
   const totalCash = items.reduce((acc, i) => acc + i.cashPrice * i.quantity, 0);
   const totalCredit = items.reduce((acc, i) => acc + i.creditPrice * i.quantity, 0);
   const selectedAmount = payoutMethod === 'STORE_CREDIT' ? totalCredit : totalCash;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setSelectedStorageLocationId('');
+    adminFetch('/storage-locations')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.locations) setStorageLocations(data.locations);
+      })
+      .catch(() => {});
+  }, [isOpen]);
 
   // Búsqueda de cliente registrado para abonar Store Credit
   useEffect(() => {
@@ -74,6 +89,7 @@ export default function PosBuyModal({
       customerEmail: selectedUser?.email || customerEmail,
       customerRut: selectedUser?.phone || customerRut,
       notes,
+      storageLocationId: selectedStorageLocationId || null,
     });
   };
 
@@ -230,6 +246,29 @@ export default function PosBuyModal({
                 )}
               </div>
             )}
+          </div>
+
+          {/* Ubicación física opcional (Por defecto: Asignar después para no frenar el mostrador) */}
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-white/60 uppercase flex items-center gap-1.5">
+              <IconFolder className="w-3.5 h-3.5 text-cyan-400" />
+              <span>{ts("pos_buy_location_label")}</span>
+            </label>
+            <select
+              value={selectedStorageLocationId}
+              onChange={(e) => setSelectedStorageLocationId(e.target.value)}
+              className="w-full px-3 py-2 bg-[#07090E] border border-white/10 rounded-xl text-xs text-white outline-none focus:border-cyan-500"
+            >
+              <option value="">{ts("pos_buy_assign_later")}</option>
+              {storageLocations.map((loc) => (
+                <option key={loc.id} value={loc.id}>
+                  {loc.code ? `[${loc.code}] ` : ""}{loc.name}
+                </option>
+              ))}
+            </select>
+            <p className="text-[10px] text-white/40 leading-relaxed">
+              {ts("pos_buy_location_hint")}
+            </p>
           </div>
 
           {/* Notas u observaciones */}

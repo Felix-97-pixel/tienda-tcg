@@ -18,6 +18,7 @@ import {
   IconSearch,
   IconCamera,
   IconUpload,
+  IconFolder,
 } from "@/components/ui/Icons";
 
 export interface DispatchModalProps {
@@ -106,6 +107,7 @@ export default function DispatchModal({
   onSuccess,
 }: DispatchModalProps) {
   const t = useTranslations("orders");
+  const ts = useTranslations("storage_page");
   const [trackingNumber, setTrackingNumber] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -436,6 +438,25 @@ export default function DispatchModal({
               ${totalOrderGross.toLocaleString("es-CL")} CLP
             </span>
           </div>
+          {vendorOrder.items && vendorOrder.items.length > 0 && (
+            <div className="pt-2 mt-2 border-t border-white/10 space-y-1 max-h-32 overflow-y-auto">
+              {vendorOrder.items.map((item) => (
+                <div key={item.id} className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="text-gray-200 truncate">
+                    <strong className="text-white">{item.quantity}x</strong> {item.productName}
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300 font-bold shrink-0 text-[10px]">
+                    <IconFolder className="w-2.5 h-2.5 shrink-0" />
+                    <span>
+                      {item.storageLocation
+                        ? `${item.storageLocation.code ? `[${item.storageLocation.code}] ` : ""}${item.storageLocation.name}`
+                        : ts("picking_unassigned")}
+                    </span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Método de Envío Oficial (LOCKED / Fijado por el comprador) */}
