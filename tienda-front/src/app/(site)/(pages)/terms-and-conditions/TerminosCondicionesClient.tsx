@@ -9,9 +9,11 @@ import {
   IconAlertCircle,
 } from "@/components/ui/Icons";
 import { useTranslations } from "next-intl";
+import { PLATFORM_SELLER_COMMISSION_PERCENT } from "@/utils/paymentFees";
 
 const TerminosCondicionesClient = () => {
   const t = useTranslations("legal.terms");
+  const commissionPct = PLATFORM_SELLER_COMMISSION_PERCENT;
 
   const sidebarLinks: LegalLink[] = [
     { id: "introduccion", label: t("nav.s1") },
@@ -114,7 +116,7 @@ const TerminosCondicionesClient = () => {
             <div className="p-4 rounded-2xl bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-medium)] flex items-start gap-3">
               <IconStore className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
               <div className="text-xs">
-                <span className="font-bold text-white block mb-0.5">{t("s2.box_title")}</span>
+                <span className="font-bold text-[var(--tt-text-main)] block mb-0.5">{t("s2.box_title")}</span>
                 {t("s2.box_desc")}
               </div>
             </div>
@@ -143,20 +145,20 @@ const TerminosCondicionesClient = () => {
 
         <hr className="border-[var(--tt-border-subtle)]" />
 
-        {/* SECCIÓN 4: PRECIOS, MODELO SAAS Y LIQUIDACIÓN DIRECTA */}
+        {/* SECCIÓN 4: PRECIOS, COMISIÓN POR VENTA Y LIQUIDACIÓN DIRECTA MERCADO PAGO SPLIT */}
         <LegalSection id="precios-pagos" num={4} title={t("s4.title")}>
           <div className="flex flex-col gap-3.5">
             <p>
               <strong className="text-[var(--tt-text-main)] font-mono">{t("s4.p1_label")}</strong> {t("s4.p1_text")}
             </p>
             <p>
-              <strong className="text-[var(--tt-text-main)] font-mono">{t("s4.p2_label")}</strong> {t("s4.p2_text")}
+              <strong className="text-[var(--tt-text-main)] font-mono">{t("s4.p2_label")}</strong> {t("s4.p2_text", { pct: commissionPct })}
             </p>
             <p>
               <strong className="text-[var(--tt-text-main)] font-mono">{t("s4.p3_label")}</strong> {t("s4.p3_text")}
             </p>
 
-            {/* Plans Table */}
+            {/* Commercial Conditions Summary Table ($0/mes + Commission Split) */}
             <div className="mt-2 overflow-x-auto">
               <table className="w-full text-left text-xs border border-[var(--tt-border-medium)] rounded-xl overflow-hidden">
                 <thead className="bg-[var(--tt-bg-subtle)] text-[var(--tt-text-main)] font-mono uppercase">
@@ -171,38 +173,24 @@ const TerminosCondicionesClient = () => {
                 <tbody className="divide-y divide-[var(--tt-border-subtle)] text-[var(--tt-text-muted)]">
                   <tr className="hover:bg-[var(--tt-bg-subtle)] transition-colors">
                     <td className="p-3 font-bold text-[var(--tt-text-main)]">{t("s4.r1_plan")}</td>
-                    <td className="p-3 font-mono font-bold text-[var(--tt-text-main)]">{t("s4.r1_fee")}</td>
+                    <td className="p-3 font-mono font-bold text-emerald-600 dark:text-emerald-400">{t("s4.r1_fee")}</td>
                     <td className="p-3 font-mono">{t("s4.r1_limit")}</td>
-                    <td className="p-3 text-emerald-500 font-mono font-bold">{t("s4.r_comm_val")}</td>
-                    <td className="p-3 text-emerald-500 font-bold">{t("s4.r_payout_val")}</td>
+                    <td className="p-3 text-red font-mono font-bold">{t("s4.r_comm_val", { pct: commissionPct })}</td>
+                    <td className="p-3 text-emerald-600 dark:text-emerald-400 font-bold">{t("s4.r_payout_val")}</td>
                   </tr>
                   <tr className="hover:bg-[var(--tt-bg-subtle)] transition-colors">
                     <td className="p-3 font-bold text-[var(--tt-text-main)]">{t("s4.r2_plan")}</td>
-                    <td className="p-3 font-mono font-bold text-[var(--tt-text-main)]">{t("s4.r2_fee")}</td>
+                    <td className="p-3 font-mono font-bold text-emerald-600 dark:text-emerald-400">{t("s4.r2_fee")}</td>
                     <td className="p-3 font-mono">{t("s4.r2_limit")}</td>
-                    <td className="p-3 text-emerald-500 font-mono font-bold">{t("s4.r_comm_val")}</td>
-                    <td className="p-3 text-emerald-500 font-bold">{t("s4.r_payout_val")}</td>
-                  </tr>
-                  <tr className="hover:bg-[var(--tt-bg-subtle)] transition-colors">
-                    <td className="p-3 font-bold text-[var(--tt-text-main)]">{t("s4.r3_plan")}</td>
-                    <td className="p-3 font-mono font-bold text-[var(--tt-text-main)]">{t("s4.r3_fee")}</td>
-                    <td className="p-3 font-mono">{t("s4.r3_limit")}</td>
-                    <td className="p-3 text-emerald-500 font-mono font-bold">{t("s4.r_comm_val")}</td>
-                    <td className="p-3 text-emerald-500 font-bold">{t("s4.r_payout_val")}</td>
-                  </tr>
-                  <tr className="hover:bg-[var(--tt-bg-subtle)] transition-colors">
-                    <td className="p-3 font-bold text-[var(--tt-text-main)]">{t("s4.r4_plan")}</td>
-                    <td className="p-3 font-mono font-bold text-[var(--tt-text-main)]">{t("s4.r4_fee")}</td>
-                    <td className="p-3 font-mono">{t("s4.r4_limit")}</td>
-                    <td className="p-3 text-emerald-500 font-mono font-bold">{t("s4.r_comm_val")}</td>
-                    <td className="p-3 text-emerald-500 font-bold">{t("s4.r_payout_val")}</td>
+                    <td className="p-3 text-emerald-600 dark:text-emerald-400 font-mono font-bold">{t("s4.r2_comm_val")}</td>
+                    <td className="p-3 text-emerald-600 dark:text-emerald-400 font-bold">{t("s4.r2_payout_val")}</td>
                   </tr>
                 </tbody>
               </table>
             </div>
 
             <p>
-              <strong className="text-[var(--tt-text-main)] font-mono">{t("s4.p4_label")}</strong> {t("s4.p4_text")}
+              <strong className="text-[var(--tt-text-main)] font-mono">{t("s4.p4_label")}</strong> {t("s4.p4_text", { pct: commissionPct })}
             </p>
 
             <p>
@@ -218,12 +206,12 @@ const TerminosCondicionesClient = () => {
             </p>
 
             <div className="p-4 rounded-2xl bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-medium)] flex items-start gap-3 mt-1">
-              <IconShieldCheck className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+              <IconShieldCheck className="w-5 h-5 text-emerald-500 dark:text-emerald-400 shrink-0 mt-0.5" />
               <div className="text-xs">
-                <span className="font-bold text-white block mb-0.5">
+                <span className="font-bold text-[var(--tt-text-main)] block mb-0.5">
                   {t("s4.p8_title")}
                 </span>
-                {t("s4.p8_text")}
+                {t("s4.p8_text", { pct: commissionPct })}
               </div>
             </div>
 

@@ -82,7 +82,7 @@ const Footer = () => {
             <ul className="space-y-2.5 text-sm text-[var(--tt-text-muted)]">
               <li><Link href="/admin/login" className="hover:text-[var(--tt-text-main)] transition-colors">{t("store_portal")}</Link></li>
               <li><Link href="/admin/buylist" className="hover:text-[var(--tt-text-main)] transition-colors">{t("buylist_engine")}</Link></li>
-              <li><Link href="#pricing" className="hover:text-[var(--tt-text-main)] transition-colors">{t("plans_saas")}</Link></li>
+              <li><Link href="/register-store" className="hover:text-[var(--tt-text-main)] transition-colors">{t("plans_saas")}</Link></li>
               <li><Link href="#features" className="hover:text-[var(--tt-text-main)] transition-colors">{t("scryfall_sync")}</Link></li>
               <li><Link href="mailto:contacto@taptrade.cl" className="hover:text-[var(--tt-text-main)] transition-colors">{t("sales_contact")}</Link></li>
             </ul>
@@ -108,7 +108,9 @@ const Footer = () => {
             <span className="px-2 py-0.5 rounded bg-[#f6b400]/20 border border-[#f6b400]/40 text-[#f6b400] font-bold text-[10px]">chilexpress</span>
             <span className="px-2 py-0.5 rounded bg-[#009b3a]/20 border border-[#009b3a]/40 text-[#00b040] font-bold text-[10px]">starken</span>
             <span className="px-2 py-0.5 rounded bg-blue-500/20 border border-blue-400/30 text-blue-500 dark:text-blue-300 font-bold text-[10px]">Mercado Pago</span>
+            {/* WEBPAY_DISABLED_MVP: Badge Webpay Plus comentado durante lanzamiento exclusivo Mercado Pago
             <span className="px-2 py-0.5 rounded bg-red-500/20 border border-red-400/30 text-red-500 dark:text-red-300 font-bold text-[10px]">Webpay Plus</span>
+            */}
           </div>
         </div>
 

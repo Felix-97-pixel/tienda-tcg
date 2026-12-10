@@ -5,7 +5,7 @@
       "platform": "Platform",
       "pos": "Countertop POS",
       "for_stores": "For Stores",
-      "plans": "Plans",
+      "plans": "Pricing",
       "faq": "FAQ",
       "features": "Technical Features",
       "store_login": "Store Login",
@@ -33,10 +33,10 @@
       "badge": "Smart Investment",
       "pill_saas": "Pure SaaS: 0% Sales Commission",
       "pill_tools": "100% Tools Included",
-      "pill_support": "Same Support For Everyone",
-      "eyebrow": "Simple Subscription • Scale Exclusively by Catalog Capacity",
-      "title": "One single platform, all tools included",
-      "description": "Choose your plan based on the total volume of your catalog (singles, sealed products and accessories). All plans feature the same technological infrastructure, 1 base Headquarters, full tech support and 0% sales commission.",
+      "pill_support": "Direct Mercado Pago Split Payouts",
+      "eyebrow": "Zero Fixed Costs • We Only Earn When You Sell",
+      "title": "Full platform for free, commission only on online sales",
+      "description": "Get the complete TapTrade infrastructure at $0/month, with unlimited cards and team members. We only charge {pct}% + VAT on completed online sales via Mercado Pago Split, and you choose whether to pass it to the final price or absorb it.",
       "popular_badge": "Most Popular",
       "per_month": "/month",
       "plus_vat": "+ 19% VAT monthly",
@@ -90,7 +90,7 @@
         "eyebrow": "Direct Tech Support • Everyone Gets Equal Backing",
         "badge": "Zero Artificial Tiers",
         "title": "Same immediate technical priority for every single store",
-        "desc": "At TapTrade we never discriminate by store size or charge for \"priority support\". If you need assistance with inventory, POS terminal, or electronic billing, our technical team assists you with top priority across official channels, in Starter as well as Enterprise.",
+        "desc": "At TapTrade we never gate technical support behind paid tiers. Every approved store gets the same direct technical assistance for inventory, counter POS, shipping, and F29 tax reporting.",
         "cta": "Contact Support"
       },
       "staff_pricing": {
@@ -127,10 +127,10 @@
         }
       },
       "billing": {
-        "eyebrow": "Transparent Monthly Billing & Tax Compliance",
-        "badge": "100% Tax Credit in F29",
-        "title": "How is your monthly invoice calculated at month end?",
-        "desc": "At the end of each monthly cycle, your account is settled based on active resources:",
+        "eyebrow": "Direct Mercado Pago Split & F29 Tax Summary",
+        "badge": "F29 Tax Ready",
+        "title": "No Escrow holds and crystal-clear finances for your accountant",
+        "desc": "When you link your Mercado Pago account, every online sale credits your share directly to your account and automatically settles the TapTrade fee ({pct}% + VAT). Your panel also exports monthly F29 sales summaries.",
         "formula": "Net Total (UF) = [Base Plan] + [Extra Branches × 2.50 UF] + [Extra Cashiers × 0.35 UF] + [Extra Managers × 0.60 UF] + [Extra Admins × 0.85 UF]",
         "official_conversion": "Official Conversion:",
         "conversion_val": "UF rate on invoice issue date",
@@ -141,11 +141,11 @@
       },
       "modules": {
         "eyebrow": "Complete Suite With Zero Hidden Fees",
-        "title": "All these modules are already included in your subscription",
+        "title": "All of these modules are included at $0/month",
         "desc": "Forget paying extra for each individual tool. Every store gets the most advanced technological infrastructure in the TCG industry.",
         "included_badge": "Included",
-        "custom_holding": "Do you have over 18,000 cards or a retail chain? We offer tailored holding plans.",
-        "talk_advisor": "Talk to a technical specialist",
+        "custom_holding": "Running a physical LGS, online shop, or multi-branch holding?",
+        "talk_advisor": "Apply for your store here",
         "items": {
           "pos": {
             "title": "Countertop Point of Sale (POS)",
@@ -165,13 +165,39 @@
           },
           "tax": {
             "title": "F29 Tax Reconciliation",
-            "desc": "Automated breakdown of gross sales, tax debits, and commission invoice credit for your accountant."
+            "desc": "Automatic breakdown of gross sales, VAT debit, fee tax credits, and downloadable CSV sales ledger for your F29 filing."
           },
           "shield": {
             "title": "TapTrade Anti-Fraud Shield",
-            "desc": "3-photo packing evidence and live courier tracking validation to release escrow funds with zero risk."
+            "desc": "3-photo WebP packing evidence and live Starken & Chilexpress tracking validation to protect every shipment."
           }
         }
+      },
+      "pill_free": "$0/month • No Monthly Subscription",
+      "single_model_badge": "Transparent Model • No Monthly UF Fee",
+      "fixed_cost_label": "Platform Access",
+      "fixed_cost_desc": "No monthly fees, no lock-in contracts, and no charges for inventory size or branches.",
+      "commission_label": "Online Sales Commission",
+      "commission_desc": "Automatically settled per online order via Mercado Pago Split. Counter POS sales have 0% commission.",
+      "pillars": {
+        "unlimited_skus_title": "Unlimited Catalog & SKUs",
+        "unlimited_skus_desc": "List 500 or 50,000 singles, sealed products, and accessories with zero volume limits.",
+        "zero_pos_title": "0% Commission Counter POS",
+        "zero_pos_desc": "Sell in-store with offline mode, USB barcode scanning, and thermal receipts at 0% fee.",
+        "unlimited_team_title": "Unlimited Branches & Team",
+        "unlimited_team_desc": "Manage locations, managers, cashiers, and accountants with zero seat-based pricing.",
+        "direct_mp_title": "Direct Mercado Pago Payouts",
+        "direct_mp_desc": "No Escrow holds or manual withdrawals: payouts go straight to your linked account."
+      },
+      "admission": {
+        "eyebrow": "Curated Store Onboarding",
+        "title": "Apply for Your TCG Store",
+        "desc": "Any serious TCG store or dealer can apply. We manually review each application to keep the marketplace trusted and safe for players.",
+        "step1": "Complete the store application form in under 2 minutes.",
+        "step2": "Our team contacts you via WhatsApp or email to verify your store.",
+        "step3": "We activate your account, you link Mercado Pago, and start selling.",
+        "cta": "Apply for My Store",
+        "footnote": "No credit card required • No monthly commitment"
       }
     },
     "faq": {
@@ -185,16 +211,16 @@
       "verified_stores_desc": "Official registered businesses in Chile with verified inventory.",
       "logistics_title": "Integrated Official Logistics",
       "logistics_desc": "Chilexpress, Starken and $0 In-Store Pickup throughout Chile.",
-      "secure_payments_title": "Secure Payments & Custody",
-      "secure_payments_desc": "Protected escrow and direct bank payouts to your company account.",
-      "tagline": "The leading SaaS platform and marketplace for Trading Card Games in Chile. We centralize inventories, automate buylists and connect card shops with collectors.",
+      "secure_payments_title": "Direct Mercado Pago Split Payments",
+      "secure_payments_desc": "Encrypted checkout with direct settlement into each store's account.",
+      "tagline": "The leading TCG platform and marketplace in Chile. We centralize inventories, automate buylists, and connect verified stores with collectors.",
       "marketplace_title": "Marketplace",
       "catalog_singles": "Singles Catalog",
       "unified_cart": "Unified Shopping Cart",
       "for_stores_title": "For Stores",
       "store_portal": "Store Portal",
       "buylist_engine": "Buylist Engine",
-      "plans_saas": "SaaS Subscription Plans",
+      "plans_saas": "Apply for My Store",
       "scryfall_sync": "Scryfall Sync",
       "sales_contact": "Sales Contact",
       "legal_support_title": "Legal & Support",
@@ -295,13 +321,13 @@
         "shield": {
           "title": "TapTrade Shield & Smart Shipping",
           "shortLabel": "TapTrade Shield",
-          "badge": "Anti-Fraud & Escrow",
-          "headline": "Shielded parcel protection on every shipment and live escrow fund releases",
+          "badge": "Anti-Fraud & Shipping",
+          "headline": "Protected shipments with live courier tracking validation",
           "desc": "The protocol eliminating swapped card scams and empty box claims. 3-photo packaging evidence with WebP compression, real-time courier tracking validation, and mandatory continuous unboxing video for high-value orders.",
           "f1_title": "3-Photo Packing Evidence",
           "f1_desc": "Cards over packing slip, rigid protective sleeve, and sealed box with courier label across the seal.",
-          "f2_title": "Smart Escrow Custody",
-          "f2_desc": "Buyer funds are held securely and released automatically upon courier shipment scan.",
+          "f2_title": "Direct Mercado Pago Split Payouts",
+          "f2_desc": "With Mercado Pago Split, each store receives its earnings directly in its linked account with zero waiting or manual withdrawals.",
           "f3_title": "Live Courier Status Timeline",
           "f3_desc": "Minute-by-minute tracking updates directly inside the order management detail.",
           "m1_val": "3 Photos",
@@ -315,63 +341,63 @@
           "title": "Tax Reconciliations & F29 Accounting",
           "shortLabel": "F29 Accounting",
           "badge": "Tax Reconciliation",
-          "headline": "Consolidated financial figures ready for your accountant's monthly tax filings",
-          "desc": "Automatic reconciliation of your store's sales for tax compliance. Transparent breakdown of gross sales with tax debits, TapTrade commission invoices (tax credits for your business), and direct electronic bank payouts.",
+          "headline": "Consolidated figures ready for your accountant's F29 filing",
+          "desc": "Automatic online + POS sales reconciliation for SII filing. Transparent breakdown of gross sales, VAT debit, TapTrade & Mercado Pago VAT credits, and instant CSV sales ledger export.",
           "f1_title": "Consolidated F29 Reconciliation",
           "f1_desc": "Total monthly gross sales and fiscal tax debit without manual ticket-by-ticket tallying.",
           "f2_title": "Clean Commission Invoicing",
           "f2_desc": "TapTrade never doubles taxation on cards; it only invoices its software fee as an expense and tax credit.",
-          "f3_title": "Direct Electronic Bank Payouts",
-          "f3_desc": "Direct transfers of your available proceeds to your corporate bank account with 0 hidden fees.",
+          "f3_title": "Direct Mercado Pago Settlement",
+          "f3_desc": "Your earnings go directly to your Mercado Pago account on every completed order—no manual withdrawals or Escrow holds.",
           "m1_val": "19% VAT",
           "m1_lbl": "Clear breakdown with zero double taxation",
           "m2_val": "1 Click",
           "m2_lbl": "Monthly report for your accountant",
-          "m3_val": "Direct Wire",
-          "m3_lbl": "Direct deposits to corporate account"
+          "m3_val": "MP Split",
+          "m3_lbl": "Direct payout to your account"
         }
       }
     },
     "faqs": [
       {
         "q": "How does buying cards from multiple stores in a single cart work?",
-        "a": "TapTrade features an intelligent multi-store checkout system. You can add singles from any verified Chilean card shop into a single shopping cart. At checkout, you complete one secure transaction; funds enter TapTrade escrow and are paid directly to each store's corporate bank account, automatically generating individual courier shipping labels with Chilexpress or Starken."
+        "a": "TapTrade features a smart multi-store checkout. Add singles from verified stores across Chile into one cart and pay securely via Mercado Pago Split, automatically generating store orders and shipping via Chilexpress, Starken, or $0 In-Store Pickup."
       },
       {
-        "q": "What is the Buylist Engine and how does it empower my shop?",
-        "a": "The Buylist enables your customers to sell their cards to you directly from your online storefront. The system calculates live purchase values with automated devaluation rules based on card condition (Near Mint, Lightly Played, etc.) and language. You can settle in cash or issue digital store credit with bonus incentives."
+        "q": "What is the Buylist Engine and how does it help my store?",
+        "a": "The Buylist lets players sell cards to you directly through your storefront. It calculates real-time buy prices based on card condition (NM to Damaged) and language, letting you pay in cash or Store Credit."
       },
       {
-        "q": "How does pricing work and what commissions does TapTrade charge?",
-        "a": "At TapTrade we charge 0% commission on your sales (zero take-rate). We never take a percentage of your orders: 100% of what you sell is yours. We operate as a predictable SaaS monthly subscription tailored to your catalog capacity."
+        "q": "How does monetization work and what fees does TapTrade charge?",
+        "a": "Using TapTrade costs $0/month—no subscriptions and no inventory or staff limits. We only charge a commission per completed online sale (10% + VAT via Mercado Pago Split), and you can toggle whether to pass it to the final price or absorb it. In-store POS sales are always 0% commission."
       },
       {
-        "q": "How is card condition and authenticity guaranteed?",
-        "a": "All stores and verified dealers undergo legal identity and business tax ID verification. Furthermore, we enforce international TCG grading standards (Mint, Near Mint, Excellent, Lightly Played, Good, Moderately Played, Heavily Played, and Damaged). If a received card does not match the stated condition, buyers are protected with escrow returns."
+        "q": "How are card condition and authenticity guaranteed?",
+        "a": "Every store goes through a manual application and verification process before onboarding. We also enforce international TCG grading standards (NM, LP, MP, HP, DMG) backed by TapTrade Shield."
       },
       {
-        "q": "How is the card catalog synchronized with my store?",
-        "a": "Forget manual image uploads, bilingual translation, or copy-pasting rules text. TapTrade is integrated directly with Scryfall, PokémonTCG, and Riftcodex. Simply search the card name or set, and with one click you import complete official metadata with high-resolution artwork."
+        "q": "How is my store's card catalog synced?",
+        "a": "No manual photo or text entry. TapTrade connects directly with Scryfall, PokemonTCG, and Riftcodex so you can import complete sets with high-res art and rules in one click."
       },
       {
-        "q": "Does the Point of Sale (POS) cost extra or work when internet goes down?",
-        "a": "The Point of Sale (POS) is 100% included for all stores and subscriptions at zero extra cost and zero fees. It is built with an Offline-First browser architecture using IndexedDB. If internet fails or during crowded tournaments, your cashiers can continue searching cards, scanning barcodes, taking payments, and issuing receipts. When connection returns, sales sync seamlessly without data loss."
+        "q": "Does the Counter POS cost extra or work offline?",
+        "a": "The Counter POS is 100% included at $0/month and 0% commission. Built Offline-First with IndexedDB, your cashiers can keep scanning barcodes, checking out, and printing receipts even if internet goes down."
       },
       {
-        "q": "How do I dispatch orders that come into my store?",
-        "a": "Directly in your seller dashboard you will find a 'Generate Shipping Label' button. The platform calculates dimensions, generates official Chilexpress or Starken tracking numbers, and produces a ready-to-print shipping label to drop off at the nearest branch."
+        "q": "How do I ship orders received in my store?",
+        "a": "From your seller panel you see the exact binder/box location of each card for fast picking, upload TapTrade Shield packing photos, and ship with Chilexpress, Starken, or $0 local pickup."
       },
       {
-        "q": "How does TapTrade Shield work and protect my business from fraudulent claims?",
-        "a": "For orders of $10,000 CLP and above, stores take 3 mandatory packing photos: cards on invoice, rigid protective packaging, and sealed parcel with courier label across the seal. Buyers must record a continuous unboxing video without cuts to raise any dispute. This bilateral protection eliminates false empty-box or swapped-card claims, releasing your escrow funds automatically upon shipping validation."
+        "q": "How does TapTrade Shield protect my store against fraudulent claims?",
+        "a": "On high-value shipments, stores upload 3 packing photos (cards on packing slip, rigid protection, and sealed envelope with courier label). Buyers must provide an uncut unboxing video for any dispute."
       },
       {
-        "q": "How is the monthly SaaS subscription billed and how does VAT affect my taxes?",
-        "a": "At month end, TapTrade issues a monthly statement totaling your base plan in UF, active extra branches (+2.50 UF/mo each), and additional staff seats. The net amount in UF is converted at the official daily rate into an electronic tax invoice with 19% VAT. That 19% VAT is a 100% deductible fiscal credit for your business against your tax obligations on Form 29 (F29)."
+        "q": "How do store payouts work and how does VAT impact my F29?",
+        "a": "Each store links its own Mercado Pago account. On online purchases, Mercado Pago Split credits your share directly (no Escrow holds) and settles the platform fee automatically. Your Finances & F29 panel gives your accountant the full monthly breakdown and CSV ledger."
       },
       {
-        "q": "Can I operate multiple physical store locations and add more staff accounts?",
-        "a": "Yes. All plans include 1 base Headquarters with its foundational team (1 Owner, 1 Accountant, 1 Manager, and 1 Cashier). You can add branches for +2.50 UF/month (+ VAT) each (with isolated inventory and staff), plus individual staff seats on demand (Cashiers at +0.35 UF, Managers at +0.60 UF, Admins at +0.85 UF, or Accountants at +0.30 UF/mo + VAT)."
+        "q": "How can I open my store on TapTrade?",
+        "a": "Simply fill out the application form under 'Apply for My Store'. Any TCG store or dealer can apply; our team reviews every application manually and contacts you to verify your profile and activate your account."
       }
     ],
     "page": {
@@ -383,7 +409,7 @@
         "title_highlight2": "Trading Cards.",
         "subtitle": "Centralizing inventory from Chile's top stores and verified dealers. Countertop POS with offline architecture, official catalog sync (Scryfall, Pokémon, and Riftbound), smart Buylist engine, TapTrade Shield anti-fraud protocol, F29 tax reconciliation, unified cart checkout, and integrated courier shipping.",
         "cta_explore": "Explore Singles Catalog",
-        "cta_create_store": "Launch My Store / LGS Access"
+        "cta_create_store": "Apply for My Store ($0/mo)"
       },
       "vault": {
         "title": "Live TCG Marketplace (Real Store Inventory)",
@@ -412,10 +438,10 @@
         "badge": "Tailored to You",
         "title": "A purpose-built solution for every TCG stakeholder",
         "tab_players": "For Players & Collectors",
-        "tab_stores": "For Stores & Dealers (SaaS)",
+        "tab_stores": "For TCG Stores & Dealers",
         "players": {
           "cart_title": "Single Multi-Store Cart",
-          "cart_desc": "Need singles from 3 different shops? Add them all to one order. Pay once via Webpay or Mercado Pago and individual shipments are dispatched.",
+          "cart_desc": "Need cards from multiple stores? Add them to your cart and pay securely online via Mercado Pago, automatically generating shipments or local pickups.",
           "cart_footer": "✓ Consolidated checkout • Zero manual bank transfers",
           "deck_title": "Fast Deckbuilder Search",
           "deck_desc": "Paste your entire decklist or search by edition, Foil finish, and language. Compare live prices and secure the best deals in seconds.",
@@ -439,13 +465,13 @@
           "buylist_desc": "Let customers sell singles to your shop online. Automated condition and language devaluation with cash or digital store credit payouts.",
           "buylist_footer": "✓ Configurable dynamic devaluation",
           "shield_title": "TapTrade Shield Anti-Fraud",
-          "shield_desc": "Protection against swapped card scams and empty box claims. Record 3 packing photos, seal courier labels across joints, and release escrow upon scan.",
-          "shield_footer": "✓ 3 Packaging Photos • Escrow Custody",
+          "shield_desc": "Protection against swapped-card or empty-package claims. Record 3 WebP packing photos and live courier tracking validation on every shipment.",
+          "shield_footer": "✓ 3 Packing Photos • Live Courier Tracking",
           "f29_title": "Tax Reconciliations & F29",
-          "f29_desc": "Zero friction with your accountant. Monthly view of gross sales for tax debits, deductible software fee invoice, and direct wire payouts.",
-          "f29_footer": "✓ Store Tax Debit • Direct Wire Transfers",
+          "f29_desc": "Zero friction with your accountant. Monthly gross sales, VAT debit, commission tax credits, and direct payouts via Mercado Pago Split.",
+          "f29_footer": "✓ F29 CSV Ledger • Direct MP Split Payout",
           "holding_title": "Multi-Branch & Retail Holding",
-          "holding_desc": "All plans include 1 base Headquarters. Add extra physical locations for +2.5 UF/month each with dedicated inventory, POS terminals, and free pickup.",
+          "holding_desc": "Run your headquarters and extra branches with $0/month fixed fees, binder-level inventory, independent POS tills, and free local pickup.",
           "holding_footer": "✓ Multi-Location Control • PBAC Permissions"
         }
       },
@@ -454,7 +480,7 @@
         "title": "Everything needed to operate your TCG business",
         "subtitle": "Built on high-performance modern tech so your store never slows down during major set prereleases.",
         "pos_badge_counter": "Countertop Register • Offline-First",
-        "pos_badge_included": "Included Across All Plans (0% Extra)",
+        "pos_badge_included": "100% Free • 0% In-Store Commission",
         "pos_title": "Countertop POS: Sell in your store with or without Internet",
         "pos_desc": "The premier register designed specifically for TCG card shops. Search thousands of singles instantly, scan standard USB barcodes, and accept cash, cards, or store credit. If internet drops during a crowded tournament, the system continues selling autonomously and syncs with your online store when reconnected.",
         "f_search": "Search & USB Handheld Scanners",
@@ -466,27 +492,27 @@
         "f_stock": "Unified Physical and Web Stock",
         "f_stock_desc": "When items are sold at the counter, available quantity is deducted from your web catalog immediately.",
         "pos_footer": "✓ Compatible with standard 80mm / 58mm thermal printers and cash drawers",
-        "pos_no_cost": "100% No Extra Cost in Any Subscription Plan",
+        "pos_no_cost": "100% Included at $0/month • 0% POS Fee",
         "mock_title": "Counter POS",
         "mock_status": "ONLINE • IDB READY",
         "mock_f2": "[F2] Search",
         "mock_f10": "[F10] Charge",
         "mock_hw": "No proprietary hardware required. Runs on Windows, Mac, Linux, iPad, or Android tablets.",
         "bento_shield_badge": "TapTrade Shield Anti-Fraud Protocol",
-        "bento_shield_title": "Shielded Shipping & Escrow Custody",
-        "bento_shield_desc": "Protects your store against empty box claims or swapped cards. High-value orders record 3 packing photos with client-side WebP compression. Continuous buyer unboxing videos eliminate false disputes.",
+        "bento_shield_title": "TapTrade Shield Shipment Protection",
+        "bento_shield_desc": "Protect your store against swapped cards or empty package disputes. Log 3 packing photos with WebP compression and live courier tracking evidence.",
         "bento_shield_p1": "✓ 3 Packaging photos",
         "bento_shield_p2": "✓ Mandatory continuous unboxing",
-        "bento_shield_p3": "✓ Atomic escrow protection",
+        "bento_shield_p3": "✓ Direct payout via Mercado Pago Split",
         "bento_f29_badge": "Tax Reconciliation",
         "bento_f29_title": "Monthly F29 Tax Filings for Accountants",
-        "bento_f29_desc": "Total gross sales and VAT tax debits ready for your monthly accounting reports. TapTrade invoices its fee as a deductible expense and transfers available funds via direct wire.",
-        "bento_f29_p": "✓ Store Tax Debit • Direct Electronic Wire",
+        "bento_f29_desc": "Gross sales, VAT debit, and fee VAT credits ready for monthly F29 filing. Online payments settle directly to your Mercado Pago account with no Escrow holds.",
+        "bento_f29_p": "✓ F29 CSV Report • Direct MP Split",
         "bento_branch_badge": "Multi-Store Network",
         "bento_branch_title": "Multi-Branch Holding Management",
-        "bento_branch_desc": "1 base Headquarters included in all plans (+2.5 UF/month per additional branch). Run isolated inventory, dedicated POS terminals, custom subdomains, and free local pickup.",
+        "bento_branch_desc": "Operate headquarters and extra branches with no monthly UF fees, binder-based inventory, independent POS registers, custom subdomain, and $0 pickup.",
         "bento_branch_p": "✓ Multi-Location Control • PBAC Security",
-        "bento_domain_badge": "Multi-Tenant SaaS",
+        "bento_domain_badge": "Multi-Storefront",
         "bento_domain_title": "Digital Storefront with Dedicated Subdomain",
         "bento_domain_desc": "Get your branded online card store with your logo, social links, opening hours, and catalog, while simultaneously listing across the national marketplace.",
         "bento_domain_p": "Responsive Dark Vault • Mobile-First Optimized",
@@ -508,8 +534,8 @@
         "step1_title": "Connect Your Store or Search Singles",
         "step1_desc": "Stores upload their singles inventory via bulk CSV or Scryfall sync. Players explore thousands of verified cards with condition and foil filters.",
         "step2_num": "02",
-        "step2_title": "Protected Escrow & Payouts",
-        "step2_desc": "Buyers complete a secure transaction with Webpay or Mercado Pago. Funds enter TapTrade escrow and are paid directly to each store's corporate account.",
+        "step2_title": "Secure Payment with Mercado Pago Split",
+        "step2_desc": "Buyers pay securely with Mercado Pago. Funds split automatically and the store's payout arrives directly in its linked account with no waiting.",
         "step3_num": "03",
         "step3_title": "Express Delivery or $0 Store Pickup",
         "step3_desc": "Stores generate courier labels in 1 click. Buyers track delivery in real time or pick up in store with zero shipping fees."

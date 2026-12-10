@@ -5,7 +5,7 @@
       "platform": "Plataforma",
       "pos": "PDV Balcão",
       "for_stores": "Para Lojas",
-      "plans": "Planos",
+      "plans": "Comissões",
       "faq": "Perguntas Frequentes",
       "features": "Recursos Técnicos",
       "store_login": "Acesso Lojistas",
@@ -33,10 +33,10 @@
       "badge": "Investimento Inteligente",
       "pill_saas": "SaaS Puro: 0% Comissão por Venda",
       "pill_tools": "100% Ferramentas Incluídas",
-      "pill_support": "Mesmo Suporte Para Todos",
-      "eyebrow": "Assinatura Simples • Escale Apenas pela Capacidade de Catálogo",
-      "title": "Um único sistema, todas as ferramentas",
-      "description": "Escolha seu plano de acordo com o volume total do seu catálogo (singles, produtos selados e acessórios). Todos os planos contam com a mesma infraestrutura tecnológica, 1 Matriz base, suporte técnico total e 0% de comissão por venda.",
+      "pill_support": "Pagamento Direto Mercado Pago Split",
+      "eyebrow": "Zero Custos Fixos • Ganhamos Apenas Quando Você Vende",
+      "title": "Toda a plataforma grátis, comissão apenas por venda online",
+      "description": "Entregamos toda a infraestrutura da TapTrade por $0/mês, sem limites de cartas nem usuários. Cobramos apenas {pct}% + IVA em vendas online concluídas via Mercado Pago Split, e você escolhe repassar ao preço final ou absorver.",
       "popular_badge": "Mais Popular",
       "per_month": "/mês",
       "plus_vat": "+ 19% IVA mensal",
@@ -90,7 +90,7 @@
         "eyebrow": "Suporte Técnico Direto • Todos Têm o Mesmo Respaldo",
         "badge": "Sem Níveis Artificiais",
         "title": "Mesmo atendimento técnico imediato para qualquer loja",
-        "desc": "No TapTrade não discriminamos nenhuma loja por porte nem cobramos por \"suporte prioritário\". Se precisar de ajuda com estoque, PDV ou emissão fiscal, nossa equipe técnica atende com prioridade máxima e agilidade, no Plano Starter ou no Enterprise.",
+        "desc": "Na TapTrade não discriminamos lojas por tamanho nem cobramos por \"suporte prioritário\". Todas as lojas aprovadas recebem o mesmo atendimento técnico direto para estoque, PDV, envios e resumo F29.",
         "cta": "Falar com Suporte"
       },
       "staff_pricing": {
@@ -127,10 +127,10 @@
         }
       },
       "billing": {
-        "eyebrow": "Faturamento Mensal Transparente & Conformidade Fiscal",
-        "badge": "100% Crédito Fiscal F29",
-        "title": "Como é calculada sua fatura mensal ao fim do mês?",
-        "desc": "Ao final de cada ciclo mensal, sua fatura é apurada com base nos recursos ativos:",
+        "eyebrow": "Pagamento Direto Mercado Pago Split & Resumo F29",
+        "badge": "Crédito Fiscal F29",
+        "title": "Sem custódia Escrow e finanças claras para seu contador",
+        "desc": "Ao vincular sua conta Mercado Pago, cada venda online credita sua parte diretamente na sua conta e desconta automaticamente a comissão da TapTrade ({pct}% + IVA). Seu painel ainda gera o resumo mensal para o Formulário 29.",
         "formula": "Total Líquido (UF) = [Plano Base] + [Filiais Extra × 2.50 UF] + [Caixas Extra × 0.35 UF] + [Gerentes Extra × 0.60 UF] + [Admins Extra × 0.85 UF]",
         "official_conversion": "Conversão Oficial:",
         "conversion_val": "Valor da UF no dia da emissão",
@@ -141,11 +141,11 @@
       },
       "modules": {
         "eyebrow": "Suíte Completa Sem Custos Ocultos",
-        "title": "Todos estes módulos já estão incluídos na sua assinatura",
+        "title": "Todos estes módulos estão incluídos por $0/mês",
         "desc": "Esqueça pagar adicionais por cada ferramenta. Cada loja conta com a infraestrutura tecnológica mais avançada do mercado TCG.",
         "included_badge": "Incluído",
-        "custom_holding": "Tem mais de 18.000 cartas ou uma rede de lojas? Temos planos corporativos personalizados.",
-        "talk_advisor": "Falar com um consultor técnico",
+        "custom_holding": "Opera uma loja física, online ou rede com várias filiais?",
+        "talk_advisor": "Candidate sua loja aqui",
         "items": {
           "pos": {
             "title": "Ponto de Venda PDV Balcão",
@@ -165,13 +165,39 @@
           },
           "tax": {
             "title": "Conciliação Tributária F29",
-            "desc": "Demonstrativo automático de vendas brutas, débito fiscal e fatura de comissão como crédito para seu contador."
+            "desc": "Detalhamento automático de vendas brutas, débito fiscal, créditos de comissão e livro CSV pronto para o Formulário 29."
           },
           "shield": {
             "title": "TapTrade Shield Antifraude",
-            "desc": "Registro de 3 fotos de embalagem e validação em tempo real com transportadoras para liberar valores com risco zero."
+            "desc": "Registro fotográfico da embalagem (3 fotos WebP) e rastreio ao vivo com Starken e Chilexpress para proteger cada envio."
           }
         }
+      },
+      "pill_free": "$0/mês • Sem Assinatura Mensal",
+      "single_model_badge": "Modelo Transparente • Sem Mensalidade em UF",
+      "fixed_cost_label": "Uso da Plataforma",
+      "fixed_cost_desc": "Sem mensalidades, sem fidelidade e sem cobranças por tamanho de estoque ou filiais.",
+      "commission_label": "Comissão Venda Online",
+      "commission_desc": "Descontada automaticamente em cada venda online via Mercado Pago Split. No PDV de balcão a comissão é 0%.",
+      "pillars": {
+        "unlimited_skus_title": "Catálogo e SKUs Ilimitados",
+        "unlimited_skus_desc": "Publique 500 ou 50.000 cartas singles, selados e acessórios sem limites de volume.",
+        "zero_pos_title": "PDV de Balcão 0% Comissão",
+        "zero_pos_desc": "Venda na sua loja física com modo offline, leitor USB e recibos térmicos sem comissão.",
+        "unlimited_team_title": "Filiais e Equipe sem Extras",
+        "unlimited_team_desc": "Gerencie lojas, gerentes, caixas e contadores sem pagar licenças por usuário.",
+        "direct_mp_title": "Crédito Direto no Mercado Pago",
+        "direct_mp_desc": "Sem retenção Escrow nem saques manuais: o valor cai direto na sua conta vinculada."
+      },
+      "admission": {
+        "eyebrow": "Admissão Curada de Lojas",
+        "title": "Candidate sua Loja TCG",
+        "desc": "Qualquer loja ou dealer sério pode se candidatar. Revisamos manualmente cada solicitação para manter um ecossistema seguro e confiável para os jogadores.",
+        "step1": "Preencha o formulário de candidatura em menos de 2 minutos.",
+        "step2": "Nossa equipe entrará em contato por WhatsApp ou e-mail para validar sua loja.",
+        "step3": "Ativamos sua conta, você vincula o Mercado Pago e começa a vender.",
+        "cta": "Candidatar minha Loja",
+        "footnote": "Sem cartão de crédito • Sem compromisso mensal"
       }
     },
     "faq": {
@@ -185,16 +211,16 @@
       "verified_stores_desc": "Empresas formais no Chile com inventário verificado.",
       "logistics_title": "Logística Oficial Integrada",
       "logistics_desc": "Chilexpress, Starken e Retirada na Loja $0 em todo o Chile.",
-      "secure_payments_title": "Pagamentos Seguros & Custódia",
-      "secure_payments_desc": "Arrecadação protegida e repasses automáticos para sua conta jurídica.",
-      "tagline": "A plataforma SaaS e marketplace líder para Trading Card Games no Chile. Centralizamos estoques, automatizamos buylists e conectamos lojas e colecionadores.",
+      "secure_payments_title": "Pagamentos Diretos Mercado Pago Split",
+      "secure_payments_desc": "Transações criptografadas com crédito direto na conta de cada loja.",
+      "tagline": "A plataforma e marketplace líder para Trading Card Games no Chile. Centralizamos estoques, automatizamos buylists e conectamos lojas verificadas a colecionadores.",
       "marketplace_title": "Marketplace",
       "catalog_singles": "Catálogo de Singles",
       "unified_cart": "Carrinho Unificado",
       "for_stores_title": "Para Lojas",
       "store_portal": "Portal de Lojas",
       "buylist_engine": "Motor de Buylist",
-      "plans_saas": "Planos e Assinatura SaaS",
+      "plans_saas": "Candidatar minha Loja",
       "scryfall_sync": "Sincronização Scryfall",
       "sales_contact": "Contato Comercial",
       "legal_support_title": "Legal & Suporte",
@@ -295,13 +321,13 @@
         "shield": {
           "title": "TapTrade Shield & Envios Seguros",
           "shortLabel": "TapTrade Shield",
-          "badge": "Antifraude & Custódia",
-          "headline": "Proteção total em cada envio e liberação de valores sob custódia",
+          "badge": "Antifraude & Envios",
+          "headline": "Proteção blindada em cada envio com rastreamento oficial ao vivo",
           "desc": "O protocolo que elimina golpes de cartas trocadas ou caixas vazias. Registro de 3 fotos de embalagem com compressão WebP, rastreamento oficial integrado e exigência de vídeo de unboxing contínuo para itens valiosos.",
           "f1_title": "Comprovação com 3 Fotos de Embalagem",
           "f1_desc": "Cartas sobre a comanda, proteção rígida e pacote lacrado com a etiqueta sobre a dobra.",
-          "f2_title": "Custódia Segura de Pagamentos",
-          "f2_desc": "Os valores do comprador ficam retidos com segurança e são liberados com a postagem confirmada.",
+          "f2_title": "Recebimento Direto Mercado Pago Split",
+          "f2_desc": "Com o Mercado Pago Split, cada loja recebe seus ganhos diretamente em sua conta sem retenções nem esperas de saque.",
           "f3_title": "Linha do Tempo com Rastreio em Tempo Real",
           "f3_desc": "Acompanhamento detalhado das transportadoras dentro da tela de pedidos.",
           "m1_val": "3 Fotos",
@@ -315,63 +341,63 @@
           "title": "Conciliação Fiscal F29 & Contabilidade",
           "shortLabel": "Contabilidade Fiscal",
           "badge": "Conciliação Fiscal",
-          "headline": "Números consolidados prontos para a declaração fiscal do seu contador",
-          "desc": "Conciliação automática das vendas para emissão fiscal. Apuração de faturamento bruto, débitos fiscais, nota de comissão emitida pelo TapTrade (crédito fiscal) e repasses bancários diretos para sua conta jurídica.",
+          "headline": "Números consolidados prontos para o Formulário F29 do seu contador",
+          "desc": "Conciliação automática de vendas online e PDV da sua loja para o SII. Detalhamento transparente de vendas brutas, débito fiscal, créditos de comissão e exportação imediata do livro em CSV.",
           "f1_title": "Fechamento Fiscal Consolidado",
           "f1_desc": "Total de vendas brutas e tributos do mês sem precisar somar comprovante por comprovante.",
           "f2_title": "Nota Fiscal de Comissão Transparente",
           "f2_desc": "O TapTrade não bitributa suas cartas; fatura apenas sua mensalidade de software como despesa dedutível.",
-          "f3_title": "Repasses Eletrônicos em Conta Jurídica",
-          "f3_desc": "Transferência bancária direta dos seus recebíveis para a conta da sua empresa sem taxas ocultas.",
+          "f3_title": "Liquidação Direta Mercado Pago",
+          "f3_desc": "Seus ganhos entram direto na sua conta Mercado Pago ao concluir cada pedido, sem saques manuais nem custódia Escrow.",
           "m1_val": "19% IVA",
           "m1_lbl": "Desdobramento claro sem bitributação",
           "m2_val": "1 Clique",
           "m2_lbl": "Relatório mensal para seu contador",
-          "m3_val": "TED / PIX",
-          "m3_lbl": "Depósitos na conta da sua empresa"
+          "m3_val": "MP Split",
+          "m3_lbl": "Crédito direto na sua conta"
         }
       }
     },
     "faqs": [
       {
         "q": "Como funciona comprar cartas de diferentes lojas em um único carrinho?",
-        "a": "O TapTrade conta com um sistema inteligente de checkout multi-loja. Você pode adicionar singles de qualquer loja verificada do Chile em um único carrinho. No pagamento, realiza uma única transação segura; os valores entram na conta de custódia do TapTrade e são repassados diretamente à conta bancária de cada empresa, gerando etiquetas de frete individuais com Chilexpress ou Starken."
+        "a": "A TapTrade possui um checkout multi-loja inteligente. Adicione singles de lojas verificadas do Chile em um único carrinho e pague com segurança via Mercado Pago Split, gerando envios com Chilexpress, Starken ou Retirada na Loja $0."
       },
       {
-        "q": "O que é o Motor de Buylist e como ele ajuda a minha loja?",
-        "a": "A Buylist permite que seus clientes vendam cartas diretamente na sua vitrine virtual. O sistema calcula em tempo real os valores de compra aplicando desvalorização automática por estado de conservação (Near Mint, Lightly Played, etc.) e idioma. Você pode pagar em dinheiro ou emitir saldo digital (Crédito em Loja) com bônus para compras futuras."
+        "q": "O que é o Motor de Buylist e como ele ajuda minha loja?",
+        "a": "O Buylist permite que seus clientes vendam cartas diretamente pela sua vitrine online, calculando valores conforme o estado (NM a Damaged) e idioma, com pagamento em dinheiro ou Crédito em Loja."
       },
       {
-        "q": "Como funciona a cobrança e quais comissões o TapTrade cobra?",
-        "a": "No TapTrade cobramos 0% de comissão por venda (zero take-rate). Não descontamos porcentagens das suas transações: 100% do que você vende é seu. Operamos sob modelo SaaS de assinatura mensal fixa proporcional à capacidade de catálogo da sua loja."
+        "q": "Como funciona a monetização e quais comissões a TapTrade cobra?",
+        "a": "Usar a TapTrade custa $0/mês: sem assinaturas mensais nem limites de estoque ou equipe. Cobramos apenas uma comissão por venda online concluída (10% + IVA via Mercado Pago Split) e você decide no painel se repassa ao preço final ou absorve. Vendas no PDV de balcão têm 0% comissão."
       },
       {
-        "q": "Como é garantido o estado e autenticidade das cartas?",
-        "a": "Todas as lojas e dealers passam por verificação legal com dados cadastrais e fiscais no Chile. Além disso, exigimos o padrão internacional de graduação TCG (Mint, Near Mint, Excellent, Lightly Played, Good, Moderately Played, Heavily Played e Damaged). Se uma carta recebida não coincidir com o estado anunciado, o comprador conta com garantia e estorno."
+        "q": "Como são garantidas a condição e autenticidade das cartas?",
+        "a": "Todas as lojas passam por candidatura e validação manual antes da ativação. Exigimos o padrão internacional de graduação TCG (NM, LP, MP, HP, DMG) com respaldo do TapTrade Shield."
       },
       {
-        "q": "Como o catálogo de cartas é sincronizado com a minha loja?",
-        "a": "Esqueça cadastrar fotos, descrições em múltiplos idiomas e textos de regras manualmente. O TapTrade é integrado diretamente ao Scryfall, PokémonTCG e Riftcodex. Basta buscar o nome da carta ou coleção e importar em 1 clique todos os metadados com artes em alta resolução."
+        "q": "Como o catálogo de cartas é sincronizado na minha loja?",
+        "a": "Esqueça o cadastro manual de fotos e textos. A TapTrade integra-se diretamente com Scryfall, PokemonTCG e Riftcodex para importar coleções inteiras em 1 clique."
       },
       {
-        "q": "O Ponto de Venda (PDV) tem custo adicional ou funciona se a internet cair?",
-        "a": "O Ponto de Venda (PDV) está 100% incluído para todas as lojas e planos sem nenhum custo adicional ou comissão. Conta com arquitetura Offline-First no navegador com IndexedDB. Se a loja ficar sem internet durante um torneio, os caixas continuam buscando cartas, bipando códigos de barras e emitindo recibos normalmente. Quando a conexão retorna, tudo sincroniza automaticamente sem perda de dados."
+        "q": "O Ponto de Venda (PDV) tem custo extra ou funciona sem internet?",
+        "a": "O PDV está 100% incluído por $0/mês e 0% comissão. Com arquitetura Offline-First em IndexedDB, sua equipe continua vendendo e imprimindo tickets mesmo se a internet cair."
       },
       {
-        "q": "Como envio os pedidos vendidos na minha loja?",
-        "a": "Diretamente no seu painel de lojista você terá o botão 'Gerar Etiqueta'. O sistema calcula as dimensões do pacote, gera o código de rastreamento oficial da Chilexpress ou Starken e entrega a etiqueta pronta para impressão e postagem na agência mais próxima."
+        "q": "Como envio as vendas realizadas na minha loja?",
+        "a": "No seu painel de vendedor você vê em qual pasta ou caixa física está cada carta (picking rápido), registra as fotos do TapTrade Shield e envia via Chilexpress, Starken ou Retirada $0."
       },
       {
-        "q": "Como funciona o TapTrade Shield e como ele protege minha loja contra golpes?",
-        "a": "Para compras a partir de $10.000 CLP, a loja registra 3 fotos obrigatórias de embalagem: cartas sobre a comanda, proteção rígida e envelope lacrado com a etiqueta sobre a dobra. Do comprador é exigido vídeo contínuo de unboxing sem cortes para abrir qualquer contestação. Esse protocolo bilateral elimina reclamações falsas de pacotes vazios ou cartas trocadas, liberando seus valores em custódia na validação da postagem."
+        "q": "Como o TapTrade Shield protege minha loja contra disputas fraudulentas?",
+        "a": "Em envios de maior valor, a loja registra 3 fotos da embalagem com etiqueta do courier. O comprador precisa gravar vídeo contínuo de unboxing para abrir qualquer disputa."
       },
       {
-        "q": "Como é faturada a assinatura SaaS e como impacta na minha contabilidade?",
-        "a": "Ao fim do mês, o TapTrade apura sua fatura somando seu Plano Base em UF, filiais extras (+2.50 UF/mês cada) e usuários adicionais ativos. O total líquido em UF é convertido pelo valor diário oficial e gera Nota Fiscal Eletrônica com 19% de IVA. Esse valor de IVA é 100% Crédito Fiscal dedutível para sua empresa no fechamento fiscal mensal do Formulário 29 (F29)."
+        "q": "Como funcionam os pagamentos às lojas e o impacto no Formulário 29?",
+        "a": "Cada loja vincula sua própria conta Mercado Pago. Nas vendas online, o Mercado Pago Split credita sua parte diretamente (sem custódia Escrow) e desconta a comissão da plataforma. O módulo Finanças & F29 entrega o resumo mensal e CSV para seu contador."
       },
       {
-        "q": "Posso operar várias filiais físicas e adicionar mais contas de funcionários?",
-        "a": "Sim. Todos os planos incluem 1 Matriz base com equipe completa para operar (1 Proprietário, 1 Contador, 1 Gerente e 1 Caixa). Você pode adicionar filiais por +2.50 UF/mês (+ IVA) cada (com estoque e equipe independentes), e contas de funcionários avulsas conforme sua escala (Caixas a +0.35 UF, Gerentes a +0.60 UF, Admins a +0.85 UF e Contadores a +0.30 UF/mês + IVA)."
+        "q": "Como posso abrir minha loja na TapTrade?",
+        "a": "Basta preencher o formulário em 'Candidatar minha Loja'. Qualquer loja ou dealer TCG pode se candidatar; nossa equipe revisará manualmente sua solicitação e entrará em contato para ativar sua conta."
       }
     ],
     "page": {
@@ -383,7 +409,7 @@
         "title_highlight2": "Trading Cards.",
         "subtitle": "Centralizamos o estoque das principais lojas e dealers. Ponto de Venda (PDV) para balcão com modo offline, sincronização oficial de catálogos (Scryfall, Pokémon e Riftbound), motor inteligente de Buylist, proteção antifraude TapTrade Shield, conciliação tributária F29, checkout unificado e frete integrado.",
         "cta_explore": "Explorar Catálogo de Singles",
-        "cta_create_store": "Criar Minha Loja / Acesso LGS"
+        "cta_create_store": "Candidatar minha Loja ($0/mês)"
       },
       "vault": {
         "title": "Mercado TCG em Tempo Real (Singles Reais de Lojas)",
@@ -412,10 +438,10 @@
         "badge": "Sob Medida Para Você",
         "title": "Uma solução feita para cada participante do TCG",
         "tab_players": "Para Jogadores & Colecionadores",
-        "tab_stores": "Para Lojas & Dealers (SaaS)",
+        "tab_stores": "Para Lojas & Dealers TCG",
         "players": {
           "cart_title": "Carrinho Único Multi-Lojas",
-          "cart_desc": "Precisa de cartas de 3 lojas diferentes? Adicione tudo a um único pedido. Pague uma única vez e o sistema gera os despachos individuais.",
+          "cart_desc": "Precisa de cartas de várias lojas? Adicione ao carrinho e pague com segurança online via Mercado Pago, gerando automaticamente envios ou retiradas.",
           "cart_footer": "✓ Checkout consolidado • Sem transferências manuais",
           "deck_title": "Busca Rápida de Deckbuilder",
           "deck_desc": "Cole sua lista completa ou filtre por edição, acabamento Foil e idioma. Compare preços e compre os melhores singles em segundos.",
@@ -439,13 +465,13 @@
           "buylist_desc": "Permita que seus clientes vendam cartas para sua loja. O sistema calcula a desvalorização por estado e idioma, pagando em dinheiro ou crédito em loja.",
           "buylist_footer": "✓ Desvalorização dinâmica configurável",
           "shield_title": "TapTrade Shield Antifraude",
-          "shield_desc": "Proteção contra golpes de cartas trocadas ou caixas vazias. Registre 3 fotos de embalagem, cole a etiqueta sobre o lacre e libere os valores na postagem.",
-          "shield_footer": "✓ 3 Fotos de Embalagem • Custódia Escrow",
+          "shield_desc": "Proteção contra reclamações de cartas trocadas ou pacotes vazios. Registre 3 fotos da embalagem em WebP e valide o rastreamento oficial em cada envio.",
+          "shield_footer": "✓ 3 Fotos de Embalagem • Rastreio Oficial",
           "f29_title": "Conciliação Tributária & F29",
-          "f29_desc": "Sem complicações com seu contador. Demonstrativo mensal de vendas brutas para apuração fiscal, nota fiscal dedutível de comissão e repasses automáticos em conta.",
-          "f29_footer": "✓ Apuração Fiscal de Loja • Repasses Diretos",
+          "f29_desc": "Zero atrito com seu contador. Visão mensal de vendas brutas, débito fiscal, créditos de comissão e recebimento direto via Mercado Pago Split.",
+          "f29_footer": "✓ Resumo F29 CSV • Pagamento Direto MP Split",
           "holding_title": "Multi-Filiais & Redes de Lojas",
-          "holding_desc": "Todos os planos incluem 1 Matriz base. Adicione filiais por +2.5 UF/mês cada com estoques individuais, caixas PDV, subdomínio próprio e retirada grátis.",
+          "holding_desc": "Gerencie matriz e filiais físicas sem mensalidade fixa ($0/mês), com inventário por pastas, caixas PDV independentes e retirada grátis.",
           "holding_footer": "✓ Controle Multi-Unidades • Permissões PBAC"
         }
       },
@@ -454,7 +480,7 @@
         "title": "Tudo o que sua loja precisa para operar no mercado TCG",
         "subtitle": "Construído em tecnologia moderna para que seu sistema nunca trave durante os maiores lançamentos de coleções.",
         "pos_badge_counter": "Terminal Balcão • Offline-First",
-        "pos_badge_included": "Incluído em Todos os Planos (0% Taxa Extra)",
+        "pos_badge_included": "100% Grátis • 0% Comissão no Balcão",
         "pos_title": "Ponto de Venda (PDV) Balcão: Venda com ou sem Internet",
         "pos_desc": "O primeiro terminal de caixa desenvolvido exclusivamente para lojas de cartas colecionáveis. Busque entre milhares de singles, escaneie códigos de barras USB e receba em dinheiro, cartão ou crédito em loja. Se a internet cair, continue vendendo offline sem interrupções.",
         "f_search": "Busca & Leitores de Código de Barras USB",
@@ -466,27 +492,27 @@
         "f_stock": "Estoque Físico e Virtual Unificado",
         "f_stock_desc": "Ao cobrar no balcão físico, o estoque é atualizado instantaneamente na sua vitrine online.",
         "pos_footer": "✓ Compatível com impressoras térmicas de 80mm / 58mm e gavetas de dinheiro",
-        "pos_no_cost": "100% Sem Custos Adicionais em Todos os Planos",
+        "pos_no_cost": "100% Incluído a $0/mês • 0% Comissão no PDV",
         "mock_title": "PDV Balcão",
         "mock_status": "ONLINE • IDB PRONTO",
         "mock_f2": "[F2] Buscar",
         "mock_f10": "[F10] Cobrar",
         "mock_hw": "Sem hardware proprietário. Funciona em Windows, Mac, Linux, iPad ou Android.",
         "bento_shield_badge": "Protocolo Antifraude TapTrade Shield",
-        "bento_shield_title": "Envios Protegidos & Custódia Escrow",
-        "bento_shield_desc": "Blindagem contra contestações de cartas trocadas ou envelopes vazios. Em pedidos de maior valor, são registradas 3 fotos de embalagem. O comprador grava unboxing contínuo e seus valores são liberados no envio.",
+        "bento_shield_title": "Blindagem de Envios TapTrade Shield",
+        "bento_shield_desc": "Proteja sua loja contra disputas de cartas trocadas ou pacotes vazios. Registre 3 fotos da embalagem em WebP com evidência de rastreamento ao vivo.",
         "bento_shield_p1": "✓ 3 Fotos de embalagem",
         "bento_shield_p2": "✓ Vídeo de unboxing contínuo obrigatório",
-        "bento_shield_p3": "✓ Custódia Escrow atômica",
+        "bento_shield_p3": "✓ Pagamento direto via Mercado Pago Split",
         "bento_f29_badge": "Fechamento Fiscal",
         "bento_f29_title": "Relatórios de Vendas para seu Contador",
-        "bento_f29_desc": "Total de vendas brutas e tributos apurados para a declaração fiscal mensal. O TapTrade fatura sua mensalidade como despesa dedutível e faz repasses bancários diretos.",
-        "bento_f29_p": "✓ Apuração Fiscal • Repasses Eletrônicos",
+        "bento_f29_desc": "Total de vendas brutas, IVA Débito Fiscal e créditos fiscais prontos para o F29 mensal. Os pagamentos online entram direto no seu Mercado Pago sem custódia Escrow.",
+        "bento_f29_p": "✓ Relatório F29 CSV • Crédito Direto MP Split",
         "bento_branch_badge": "Rede Multi-Lojas",
         "bento_branch_title": "Gestão Multi-Filiais (Holding)",
-        "bento_branch_desc": "1 Matriz base incluída em todos os planos (+2.5 UF/mês por filial extra). Estoques independentes, caixas PDV próprios, subdomínio por loja e retirada grátis.",
+        "bento_branch_desc": "Opere matriz e filiais adicionais sem mensalidades em UF, com inventários por pastas, caixas PDV independentes, subdomínio próprio e retirada $0.",
         "bento_branch_p": "✓ Gestão de Filiais • Permissões PBAC",
-        "bento_domain_badge": "Multi-Tenant SaaS",
+        "bento_domain_badge": "Vitrine Multi-Loja",
         "bento_domain_title": "Vitrine Digital com Subdomínio Próprio",
         "bento_domain_desc": "Tenha sua própria loja virtual com logotipo, links de redes sociais, horários de atendimento presencial e catálogo exclusivo, além da vitrine no marketplace.",
         "bento_domain_p": "Responsive Dark Vault • Otimizado para dispositivos móveis",
@@ -508,8 +534,8 @@
         "step1_title": "Conecte sua Loja ou Busque Cartas",
         "step1_desc": "Lojas cadastram estoque em segundos por CSV ou sincronização Scryfall. Jogadores exploram milhares de cartas com filtros por edição, estado e idioma.",
         "step2_num": "02",
-        "step2_title": "Pagamento Protegido & Repasse Seguro",
-        "step2_desc": "O comprador paga com cartão ou saldo digital. O valor entra na conta de custódia e é transferido diretamente para a conta da sua empresa.",
+        "step2_title": "Pagamento Seguro com Mercado Pago Split",
+        "step2_desc": "O comprador paga com segurança pelo Mercado Pago. Os valores são divididos automaticamente e a parte da loja cai direto na conta vinculada, sem esperas.",
         "step3_num": "03",
         "step3_title": "Envio Expresso ou Retirada $0",
         "step3_desc": "A loja gera etiquetas de frete em 1 clique. O comprador acompanha o rastreio em tempo real ou retira no local sem taxa de entrega."

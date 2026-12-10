@@ -1205,3 +1205,37 @@ model CashPurchase {
   @@index([storeId, createdAt])
   @@index([cashShiftId])
 }
+
+enum StoreApplicationStatus {
+  NEW         // Nuevas
+  IN_PROGRESS // Gestionando
+  CLOSED      // Cerrada
+}
+
+model StoreApplication {
+  id                 String                 @id @default(uuid())
+  applicantName      String
+  applicantEmail     String
+  applicantPhone     String
+  storeName          String
+  desiredSubdomain   String?
+  businessType       String                 @default("PHYSICAL_STORE")
+  hasSiiActivity     Boolean                @default(false)
+  rut                String?
+  city               String?
+  address            String?
+  socialUrl          String?
+  gamesOfInterest    String[]               @default([])
+  estimatedInventory String?
+  message            String?
+  status             StoreApplicationStatus @default(NEW)
+  adminNotes         String?
+  reviewedByUserId   String?
+  reviewedAt         DateTime?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  @@index([status])
+  @@index([applicantEmail])
+  @@index([createdAt])
+}

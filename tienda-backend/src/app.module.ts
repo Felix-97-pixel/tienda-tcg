@@ -32,6 +32,7 @@ import { TaxModule } from './tax/tax.module';
 import { BinderModule } from './binder/binder.module';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { StorageLocationsModule } from './storage-locations/storage-locations.module';
+import { StoreApplicationsModule } from './store-applications/store-applications.module';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 
@@ -78,6 +79,7 @@ import { APP_GUARD } from '@nestjs/core';
     BinderModule,
     SubscriptionsModule,
     StorageLocationsModule,
+    StoreApplicationsModule,
   ],
   controllers: [AppController],
   providers: [

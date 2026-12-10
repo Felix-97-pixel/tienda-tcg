@@ -284,8 +284,8 @@ export default function StoreUsersModal({
                 </label>
                 <SearchableSelect
                   options={[
-                    { label: "CASHIER (+0.35 UF/mes + IVA)", value: "CASHIER" },
-                    { label: "BRANCH_MANAGER (+0.60 UF/mes + IVA)", value: "BRANCH_MANAGER" },
+                    { label: "CASHIER", value: "CASHIER" },
+                    { label: "BRANCH_MANAGER", value: "BRANCH_MANAGER" },
                   ]}
                   value={formData.role}
                   onChange={(val) =>

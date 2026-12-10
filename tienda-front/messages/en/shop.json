@@ -161,7 +161,7 @@
     "shipping_calculation": "Shipping Cost",
     "quoted_at_checkout": "Calculated at Checkout",
     "direct_store_prices": "Direct store pricing • 0% buyer commission",
-    "security_mercado_pago": "Secure transactions with Mercado Pago & Webpay",
+    "security_mercado_pago": "Secure checkout with Mercado Pago",
     "security_shipping": "Free store pickup $0 or tracked shipping",
     "have_coupon_prompt": "Have a coupon code?",
     "coupon_placeholder": "E.g. TAPTRADE10",
@@ -460,7 +460,7 @@
     "view_catalog": "View Catalog",
     "b2b_badge": "TapTrade Store Program",
     "b2b_title": "Do you own a TCG card shop or are you a verified dealer?",
-    "b2b_desc": "List your catalog, receive automated payouts with Webpay and Mercado Pago, and manage your buylist using TapTrade SaaS infrastructure.",
+    "b2b_desc": "List your catalog at $0/month, receive direct payouts with Mercado Pago Split, and run your buylist and POS on TapTrade.",
     "b2b_cta": "Discover TapTrade"
   },
   "contact": {
@@ -473,7 +473,7 @@
     "identity": {
       "company": "TAPTRADE SpA",
       "subtitle": "Company Tax ID • Santiago, Chile",
-      "description": "The leading marketplace in Chile to buy, sell, and collect Magic: The Gathering, Pokémon TCG, Yu-Gi-Oh!, Riftbound and accessories with escrow guarantee.",
+      "description": "Chile's leading marketplace to buy, sell, and collect Magic: The Gathering, Pokémon TCG, Yu-Gi-Oh!, Riftbound cards and accessories with secure Mercado Pago checkout.",
       "status": "Active support team • Monday to Saturday"
     },
     "channels_title": "Direct Support Channels",
@@ -492,7 +492,7 @@
     },
     "seller_cta": {
       "title": "Do you own a TCG store?",
-      "desc": "Sell with 0% transaction commission.",
+      "desc": "$0/month platform • Pay commission only when you sell online.",
       "button": "Sell Cards"
     },
     "form": {
@@ -535,12 +535,12 @@
     "faq_list": {
       "q1": "How long does my order take to arrive?",
       "a1": "Shipments are handled via Chilexpress and Starken within an estimated 24 to 48 business hours after dispatch. If you chose store pickup ($0), you will receive a notification when ready.",
-      "q2": "How does the Escrow Guarantee & Custody work?",
-      "a2": "Your payment is held 100% securely on the platform and only released to the seller once tracking is submitted and you confirm satisfactory receipt of your cards.",
+      "q2": "How do secure Mercado Pago checkout and TapTrade Shield work?",
+      "a2": "All online purchases are processed securely via Mercado Pago Split and shipments are backed by TapTrade Shield photo packing verification and live Chilexpress/Starken tracking.",
       "q3": "What do I do if a card does not match the listed condition?",
       "a3": "All TapTrade stores are required to grade per official standard (NM, LP, MP, HP, DMG). If you receive something different, open a mediation ticket in your panel or contact support@taptrade.cl.",
       "q4": "How can I open a store and sell on TapTrade?",
-      "a4": "We provide a SaaS platform with 0% commission on your card sales. You just need to register as a store, configure payout details, and sync your inventory."
+      "a4": "Using the platform is $0/month with no subscription; you only pay commission on completed online sales via Mercado Pago Split. Submit your application on 'Apply for My Store' and our team will contact you to activate your account."
     },
     "meta_title": "Official Contact & Support | TapTrade TCG Chile",
     "meta_description": "Contact the TapTrade SpA support team. We help with purchases, shipping, opening TCG stores, and secure transactions in Chile."
@@ -568,7 +568,7 @@
       "shipping_desc": "Live quotes 24-48h",
       "stores_title": "100% TCG Stores",
       "stores_desc": "Verified & reviewed",
-      "payments_title": "Webpay & Mercado Pago",
+      "payments_title": "Mercado Pago",
       "payments_desc": "Protected transaction"
     },
     "games_grid": {

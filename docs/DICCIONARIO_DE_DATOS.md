@@ -812,8 +812,30 @@ Registro canónico de **compras de cartas en efectivo (Trade-In Cash)** realizad
 
 ## Resumen de Cambios Recientes (Auditoría Anti-Duplicidad)
 
+### `StoreApplication` (`SPEC-004`)
+Postulaciones públicas de tiendas para ingreso controlado a TapTrade (sustituye la suscripción pagada en UF). No crea usuarios ni tiendas automáticamente; se gestiona manualmente en `/superadmin/applications`.
+* `id` (`String`, PK, UUID)
+* `applicantName` (`String`): Nombre completo del postulante / representante.
+* `applicantEmail` (`String`): Correo de contacto.
+* `applicantPhone` (`String`): Teléfono / WhatsApp para contacto directo.
+* `storeName` (`String`): Nombre comercial de la tienda o dealer.
+* `desiredSubdomain` (`String?`): Subdominio deseado (ej. `mitienda`).
+* `businessType` (`String`, default: `"PHYSICAL_STORE"`): Tipo de comercio (`PHYSICAL_STORE`, `ONLINE_STORE`, `SPECIALIZED_DEALER`).
+* `hasSiiActivity` (`Boolean`, default: `false`): Si cuenta con Inicio de Actividades en 1ª Categoría SII.
+* `rut` (`String?`): RUT comercial/empresa (opcional al postular).
+* `city` (`String?`), `address` (`String?`): Ciudad/comuna y dirección si posee local físico.
+* `socialUrl` (`String?`): Instagram o sitio web para validación de identidad comercial.
+* `gamesOfInterest` (`String[]`, default: `[]`): Juegos TCG que comercializa.
+* `estimatedInventory` (`String?`): Volumen estimado de inventario.
+* `message` (`String?`): Comentarios o descripción de la tienda.
+* `status` (`StoreApplicationStatus`, default: `NEW`): `NEW` (Nuevas), `IN_PROGRESS` (Gestionando), `CLOSED` (Cerrada).
+* `adminNotes` (`String?`): Notas internas del Superadministrador.
+* `reviewedByUserId` (`String?`), `reviewedAt` (`DateTime?`): Auditoría de revisión.
+* **Índices:** `@@index([status])`, `@@index([applicantEmail])`, `@@index([createdAt])`.
+
 | Fecha | Cambio | Justificación Técnica |
 | :--- | :--- | :--- |
+| **Diciembre 2026** | **Modelo `StoreApplication` (`SPEC-004`)** | Reemplazo del modelo de suscripciones SaaS (UF) y autocreación por postulaciones públicas gestionadas por el Superadmin con estados `NEW`, `IN_PROGRESS`, `CLOSED`, eliminando bloqueos de `skuLimit` y el flujo Escrow. |
 | **Noviembre 2026** | **Sistema de Intermediación, Comisiones Híbridas, Ledger Inmutable, Liquidaciones por Lotes SII y Regla Tributaria POS** | Se implementó el motor de comisiones híbrido, libro mayor inmutable (`WalletTransaction` append-only), liquidaciones por lote de sub-órdenes (`WithdrawalRequest`) con respaldo DTE/Mandato y comprobante TEF, y la separación contable entre ventas `ONLINE_MARKETPLACE` (recaudadas por TapTrade) y ventas `POS_IN_STORE` (0% comisión por transacción, monetizadas vía SaaS UF, reflejadas en el F29/CSV de la tienda y excluidas de la cartola bancaria de TapTrade). |
 | **Octubre 2026** | **Arquitectura de Punto de Venta (POS) y Turnos de Caja** | Se incorporó el modelo `CashShift`, campos `barcode` y `sku` en `Product`, origen `POS_IN_STORE` en `Order` y flexibilización de `VendorOrder.shippingProviderId`. Se fijó la regla financiera canónica que impide computar ventas presenciales en la billetera de custodia del marketplace. |
 | **Octubre 2026** | **Eliminación de `RETIRO_TIENDA` en `ShippingProvider`** | Se consolidó `Store.pickupEnabled` (`pickupAddress` y `pickupSchedule`) como la **única fuente de verdad** del retiro en local ($0). La tabla `ShippingProvider` queda reservada exclusivamente para couriers de despacho externos (`CHILEXPRESS`, `STARKEN`). |

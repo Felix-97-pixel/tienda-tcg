@@ -21,7 +21,7 @@ import {
   IconShieldCheck,
 } from "@/components/ui/Icons";
 import { TargetUserToEdit } from "./EditUserCredentialsModal";
-import SearchableSelect from "@/components/ui/SearchableSelect";
+import { PLATFORM_SELLER_COMMISSION_PERCENT } from "@/utils/paymentFees";
 
 interface StoreTableProps {
   companies: Company[];
@@ -50,14 +50,8 @@ export default function StoreTable({
 }: StoreTableProps) {
   const t = useTranslations("stores_page");
   const [expandedCompanyIds, setExpandedCompanyIds] = useState<Record<string, boolean>>({});
-
-  const planOptions = [
-    { label: t("no_plan_assigned"), value: "" },
-    ...availablePlans.map((p) => ({
-      label: `${p.name} (${Number(p.price).toLocaleString("es-CL")} UF)`,
-      value: p.id,
-    })),
-  ];
+  void availablePlans;
+  void onAssignPlan;
 
   const toggleExpand = (companyId: string) => {
     setExpandedCompanyIds((prev) => ({ ...prev, [companyId]: !prev[companyId] }));
@@ -169,58 +163,24 @@ export default function StoreTable({
                       )}
                     </div>
                   </td>
-                  <td className="px-4 py-4 min-w-[260px]">
-                    <SearchableSelect
-                      options={planOptions}
-                      value={company.planId || ""}
-                      onChange={(val) => onAssignPlan(company.id, val || null)}
-                      placeholder={t("search_assign_plan")}
-                      noResultsText={t("no_plans_found")}
-                      inputClassName="!py-1.5 !text-xs !bg-[#141A26] !border-white/10 hover:!border-red/40"
-                      usePortal={true}
-                      direction="auto"
-                    />
-                    {company.plan && (() => {
-                      const planPrice = Number(company.plan.price || 0);
-                      const extraBranches = Math.max(0, branchCount - 1);
-                      const branchesCost = extraBranches * 2.50;
-                      const extraCashiers = company.stores?.reduce((acc, s) => {
-                        const cashiers = s.members?.filter((m) => m.role === "CASHIER")?.length || 0;
-                        return acc + Math.max(0, cashiers - 1);
-                      }, 0) || 0;
-                      const cashiersCost = extraCashiers * 0.35;
-                      const totalNetUF = planPrice + branchesCost + cashiersCost;
-                      const totalGrossUF = totalNetUF * 1.19;
-
-                      return (
-                        <div className="mt-2 p-2.5 rounded-xl bg-black/40 border border-white/10 space-y-1 text-[11px] font-mono shadow-inner">
-                          <div className="flex items-center justify-between text-white/60">
-                            <span>{t("base_plan_label", { name: company.plan.name })}</span>
-                            <span className="text-white font-bold">{planPrice.toFixed(2)} UF</span>
-                          </div>
-                          {extraBranches > 0 && (
-                            <div className="flex items-center justify-between text-purple-300">
-                              <span>+{extraBranches}:</span>
-                              <span className="font-bold">+{branchesCost.toFixed(2)} UF</span>
-                            </div>
-                          )}
-                          {extraCashiers > 0 && (
-                            <div className="flex items-center justify-between text-amber-300">
-                              <span>+{extraCashiers} POS:</span>
-                              <span className="font-bold">+{cashiersCost.toFixed(2)} UF</span>
-                            </div>
-                          )}
-                          <div className="pt-1.5 border-t border-white/10 flex items-center justify-between">
-                            <span className="text-white/70 font-semibold">{t("total_net")}</span>
-                            <span className="text-white font-extrabold">{totalNetUF.toFixed(2)} UF <span className="text-emerald-400 font-semibold">{t("plus_vat")}</span></span>
-                          </div>
-                          <div className="flex items-center justify-between text-[10px] text-emerald-400 font-bold">
-                            <span>{t("total_gross_vat")}</span>
-                            <span>{totalGrossUF.toFixed(2)} {t("per_month_uf")}</span>
-                          </div>
-                        </div>
-                      );
-                    })()}
+                  <td className="px-4 py-4 min-w-[200px]">
+                    {/* SUBSCRIPTION_DISABLED_MVP: Selector de planes UF reemplazado por modalidad $0/mes + comisión MP Split */}
+                    <div className="p-2.5 rounded-xl bg-black/30 border border-white/10 space-y-1.5 text-[11px]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono font-bold text-[10px]">
+                          $0/mes
+                        </span>
+                        <span className="font-mono font-bold text-white">
+                          {company.customCommissionRate !== null &&
+                          company.customCommissionRate !== undefined
+                            ? `${Number(company.customCommissionRate)}% + IVA`
+                            : `${PLATFORM_SELLER_COMMISSION_PERCENT}% + IVA`}
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-white/50 font-mono">
+                        Mercado Pago Split · POS 0%
+                      </p>
+                    </div>
                   </td>
                   <td className="px-4 py-4">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.06] border border-white/10 text-xs font-bold text-white">
@@ -278,9 +238,6 @@ export default function StoreTable({
                               {t("branches_of", { name: company.name })}
                             </h4>
                             <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono">
-                              <span className="text-white/60">
-                                <strong className="text-white">{company.plan?.name || t("no_plan_assigned")} ({Number(company.plan?.price || 0).toFixed(2)} UF)</strong>
-                              </span>
                               <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold">
                                 {t("hq_included_badge")}
                               </span>

@@ -28,11 +28,16 @@ export enum Permission {
 
   // Contabilidad y Reportes Financieros (Superadmin / Contador)
   ACCOUNTING_READ = 'ACCOUNTING_READ',
+
+  // Gestión de Solicitudes / Postulaciones de Tiendas (Exclusivo Superadmin)
+  STORE_APPLICATIONS_MANAGE = 'STORE_APPLICATIONS_MANAGE',
 }
 
 export const ROLE_PERMISSIONS: Record<string, Permission[]> = {
   SUPERADMIN: Object.values(Permission),
-  COMPANY_OWNER: Object.values(Permission),
+  COMPANY_OWNER: Object.values(Permission).filter(
+    (p) => p !== Permission.STORE_APPLICATIONS_MANAGE,
+  ),
   COMPANY_ADMIN: [
     Permission.WALLET_READ,
     Permission.WALLET_WITHDRAW,

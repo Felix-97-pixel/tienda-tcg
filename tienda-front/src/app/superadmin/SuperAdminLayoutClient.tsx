@@ -14,20 +14,18 @@ import { useTranslations } from "next-intl";
 import LanguageSelector from "@/components/ui/LanguageSelector";
 import {
   IconStore,
-  IconWallet,
+  IconUserPlus,
   IconCard,
   IconTag,
   IconZap,
   IconDownload,
   IconSliders,
   IconGamepad,
-  IconTicket,
   IconCoins,
   IconMapPin,
   IconArrowLeft,
   IconLogout,
   IconX,
-  IconSettings,
   IconMenu,
 } from "@/components/ui/Icons";
 
@@ -67,8 +65,11 @@ function SuperAdminLayoutContent({ children }: { children: React.ReactNode }) {
     {
       title: ts("sections.commercial"),
       items: [
+        { path: "/superadmin/applications", label: ts("items.store_applications"), icon: <IconUserPlus className="w-4 h-4" /> },
         { path: "/superadmin/stores", label: ts("items.companies_branches"), icon: <IconStore className="w-4 h-4" /> },
+        /* ESCROW_DISABLED_MVP: Liquidaciones Escrow ocultadas por migración a Mercado Pago Split directo.
         { path: "/superadmin/payouts", label: ts("items.payouts"), icon: <IconWallet className="w-4 h-4" /> },
+        */
         { path: "/superadmin/accounting", label: ts("items.accounting_sii"), icon: <IconCoins className="w-4 h-4" /> },
       ],
     },
@@ -92,7 +93,9 @@ function SuperAdminLayoutContent({ children }: { children: React.ReactNode }) {
     {
       title: ts("sections.system_config"),
       items: [
+        /* SUBSCRIPTION_DISABLED_MVP: Planes de suscripción ocultos por modelo 100% comisión por venta.
         { path: "/superadmin/config/plans", label: ts("items.config_plans"), icon: <IconTicket className="w-4 h-4" /> },
+        */
         { path: "/superadmin/config/expansions", label: ts("items.config_expansions"), icon: <IconSliders className="w-4 h-4" /> },
         { path: "/superadmin/config/sync", label: ts("items.config_sync"), icon: <IconSliders className="w-4 h-4" /> },
         { path: "/superadmin/config/currencies", label: ts("items.config_currencies"), icon: <IconCoins className="w-4 h-4" /> },

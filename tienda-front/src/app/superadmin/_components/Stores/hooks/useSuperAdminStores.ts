@@ -81,6 +81,7 @@ export function useSuperAdminStores() {
   // Modal para crear nueva Empresa (Holding + Casa Matriz)
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [sourceApplicationId, setSourceApplicationId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     companyName: "",
     companyRut: "",
@@ -177,6 +178,26 @@ export function useSuperAdminStores() {
     fetchPlans();
   }, [fetchCompanies, fetchPlans]);
 
+  // Pre-rellenar CreateStoreModal cuando se llega desde /superadmin/applications
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const appId = params.get("fromApplication");
+    if (!appId) return;
+    setSourceApplicationId(appId);
+    const sName = params.get("storeName") || "";
+    setFormData((prev) => ({
+      ...prev,
+      companyName: sName || prev.companyName,
+      storeName: sName || prev.storeName,
+      ownerName: params.get("ownerName") || prev.ownerName,
+      ownerEmail: params.get("ownerEmail") || prev.ownerEmail,
+      subdomain: (params.get("subdomain") || "").toLowerCase().replace(/[^a-z0-9_-]/g, ""),
+      companyRut: params.get("rut") || prev.companyRut,
+    }));
+    setIsModalOpen(true);
+  }, []);
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     if (name === "subdomain") {
@@ -229,6 +250,20 @@ export function useSuperAdminStores() {
       if (!res.ok) {
         const errorData = await res.json();
         throw new Error(errorData.message || "Error al crear la empresa");
+      }
+
+      // Si la tienda provino de una solicitud en /superadmin/applications, cerrarla automáticamente
+      if (sourceApplicationId) {
+        fetch(`${API_URL}/store-applications/${sourceApplicationId}`, {
+          method: "PATCH",
+          headers: getAuthHeaders({ "Content-Type": "application/json" }),
+          credentials: "include",
+          body: JSON.stringify({
+            status: "CLOSED",
+            adminNotes: `Cuenta creada en directorio: ${finalStoreName} (${formData.subdomain})`,
+          }),
+        }).catch(() => {});
+        setSourceApplicationId(null);
       }
 
       toast.success("Empresa y casa matriz creadas exitosamente");

@@ -433,7 +433,13 @@ export default function SuperAdminAccountingPage() {
       </div>
 
       {/* Tarjetas de Resumen Tributario y Financiero */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      {(() => {
+        const hasLegacyEscrow =
+          (kpis?.thirdPartyFunds || 0) > 0 ||
+          (kpis?.escrow?.held || 0) > 0 ||
+          (kpis?.escrow?.available || 0) > 0;
+        return (
+      <div className={`grid grid-cols-1 md:grid-cols-2 ${hasLegacyEscrow ? "lg:grid-cols-4" : "lg:grid-cols-3"} gap-6`}>
         {/* Card 1: Ingresos Propios TapTrade */}
         <div className="bg-[#0E121B] border border-red/20 rounded-2xl p-6 shadow-xl relative overflow-hidden flex flex-col justify-between">
           <div className="absolute top-0 right-0 w-28 h-28 bg-red/10 rounded-full blur-2xl pointer-events-none" />
@@ -474,7 +480,8 @@ export default function SuperAdminAccountingPage() {
           </div>
         </div>
 
-        {/* Card 2: Fondos en Custodia de Terceros */}
+        {/* ESCROW_DISABLED_MVP: Card 2 (Fondos en Custodia de Terceros) solo se muestra si existen saldos históricos > $0 */}
+        {hasLegacyEscrow && (
         <div className="bg-[#0E121B] border border-blue-500/20 rounded-2xl p-6 shadow-xl relative overflow-hidden flex flex-col justify-between">
           <div className="absolute top-0 right-0 w-28 h-28 bg-blue-500/10 rounded-full blur-2xl pointer-events-none" />
           <div>
@@ -513,6 +520,7 @@ export default function SuperAdminAccountingPage() {
             </div>
           </div>
         </div>
+        )}
 
         {/* Card 3: Pasarela de Pagos & Margen */}
         <div className="bg-[#0E121B] border border-amber-500/20 rounded-2xl p-6 shadow-xl relative overflow-hidden flex flex-col justify-between">
@@ -598,6 +606,8 @@ export default function SuperAdminAccountingPage() {
           </div>
         </div>
       </div>
+        );
+      })()}
 
       {/* ========================================================= */}
       {/* PANEL DE LIQUIDACIÓN TRIBUTARIA F29 (TAPTRADE SpA)        */}
@@ -641,6 +651,8 @@ export default function SuperAdminAccountingPage() {
                   {formatCLP(kpis?.f29?.marketplaceNet || 0)}
                 </span>
               </div>
+              {/* SUBSCRIPTION_DISABLED_MVP: Filas SaaS UF solo se muestran si existe histórico > $0 */}
+              {Boolean(kpis?.f29?.saasNet && kpis.f29.saasNet > 0) && (
               <div className="flex justify-between items-center">
                 <span className="text-white/60">
                   {t("f29_col1_saas", { count: kpis?.saas?.activeCompaniesCount || 0, uf: kpis?.saas?.totalUf || 0 })}
@@ -649,6 +661,7 @@ export default function SuperAdminAccountingPage() {
                   {formatCLP(kpis?.f29?.saasNet || 0)}
                 </span>
               </div>
+              )}
               {Boolean(kpis?.saas?.discountClp && kpis.saas.discountClp > 0) && (
                 <div className="flex justify-between items-center text-emerald-400">
                   <span className="flex items-center gap-1 text-[11px]">
@@ -684,12 +697,14 @@ export default function SuperAdminAccountingPage() {
                   {formatCLP(kpis?.f29?.marketplaceVatDebit || 0)}
                 </span>
               </div>
+              {Boolean(kpis?.f29?.saasVatDebit && kpis.f29.saasVatDebit > 0) && (
               <div className="flex justify-between items-center">
                 <span className="text-white/60">{t("f29_col2_vat_saas")}</span>
                 <span className="font-mono text-white/80">
                   {formatCLP(kpis?.f29?.saasVatDebit || 0)}
                 </span>
               </div>
+              )}
               <div className="flex justify-between items-center text-amber-400 font-bold">
                 <span>{t("f29_col2_vat_gross_total")}</span>
                 <span className="font-mono">

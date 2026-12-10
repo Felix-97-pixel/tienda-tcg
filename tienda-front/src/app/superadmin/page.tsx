@@ -7,6 +7,7 @@ import {
   IconArrowRight,
   IconBox,
   IconStore,
+  IconUserPlus,
   IconRefresh,
   IconSettings,
 } from "@/components/ui/Icons";
@@ -24,6 +25,16 @@ export default function SuperAdminHub() {
       shadow: "shadow-red/30",
       accentText: "text-red-light",
       tag: t("modules.catalog_tag"),
+    },
+    {
+      href: "/superadmin/applications",
+      title: t("modules.applications_title"),
+      description: t("modules.applications_desc"),
+      icon: <IconUserPlus className="w-8 h-8" />,
+      color: "from-emerald-600 to-teal-700",
+      shadow: "shadow-emerald-900/30",
+      accentText: "text-emerald-400",
+      tag: t("modules.applications_tag"),
     },
     {
       href: "/superadmin/stores",

@@ -161,7 +161,7 @@
     "shipping_calculation": "Cálculo de Envío",
     "quoted_at_checkout": "Cotizado en Checkout",
     "direct_store_prices": "Precios directos de tienda • 0% comisión",
-    "security_mercado_pago": "Transacciones seguras con Mercado Pago & Webpay",
+    "security_mercado_pago": "Transacciones seguras con Mercado Pago",
     "security_shipping": "Retiro en Tienda $0 o envíos Chilexpress & Starken",
     "have_coupon_prompt": "¿Tienes un código de descuento?",
     "coupon_placeholder": "Ej: TAPTRADE10",
@@ -460,7 +460,7 @@
     "view_catalog": "Ver Catálogo",
     "b2b_badge": "Programa de Tiendas TapTrade",
     "b2b_title": "¿Tienes una Tienda TCG o eres Dealer en Chile?",
-    "b2b_desc": "Publica tu catálogo, recibe ventas automáticas con Webpay y Mercado Pago, y gestiona tu buylist con la infraestructura SaaS de TapTrade.",
+    "b2b_desc": "Publica tu catálogo a $0/mes, recibe ventas automáticas con Mercado Pago Split y gestiona tu buylist y POS en TapTrade.",
     "b2b_cta": "Conoce TapTrade"
   },
   "contact": {
@@ -473,7 +473,7 @@
     "identity": {
       "company": "TAPTRADE SpA",
       "subtitle": "RUT Empresa • Santiago de Chile",
-      "description": "El marketplace líder en Chile para comprar, vender y coleccionar cartas Magic: The Gathering, Pokémon TCG, Yu-Gi-Oh!, Riftbound y accesorios con garantía escrow.",
+      "description": "El marketplace líder en Chile para comprar, vender y coleccionar cartas Magic: The Gathering, Pokémon TCG, Yu-Gi-Oh!, Riftbound y accesorios con pago seguro vía Mercado Pago.",
       "status": "Equipo de soporte activo • Lunes a Sábado"
     },
     "channels_title": "Canales de Atención Directa",
@@ -492,7 +492,7 @@
     },
     "seller_cta": {
       "title": "¿Tienes una tienda TCG?",
-      "desc": "Vende sin comisiones por transacción.",
+      "desc": "Plataforma a $0/mes • Solo comisión por venta online.",
       "button": "Vender Cartas"
     },
     "form": {
@@ -535,12 +535,12 @@
     "faq_list": {
       "q1": "¿Cuánto tarda en llegar mi pedido?",
       "a1": "Los envíos se procesan mediante Chilexpress y Starken en un plazo estimado de 24 a 48 horas hábiles tras el despacho de la tienda. Si seleccionaste retiro en tienda física ($0), recibirás una notificación cuando tu compra esté lista.",
-      "q2": "¿Cómo funciona la Garantía y Custodia de Fondos (Escrow)?",
-      "a2": "Tu dinero se retiene de forma 100% segura en la plataforma y solo se libera a la tienda vendedora cuando ingresa el número de seguimiento y confirmas la recepción conforme de tus cartas.",
+      "q2": "¿Cómo funciona el pago seguro con Mercado Pago y TapTrade Shield?",
+      "a2": "Todas las compras online se procesan de forma cifrada mediante Mercado Pago Split y los despachos cuentan con protocolo fotográfico TapTrade Shield y seguimiento oficial con Chilexpress y Starken.",
       "q3": "¿Qué hago si una carta no corresponde a la condición publicada?",
       "a3": "Todas las tiendas de TapTrade están obligadas a clasificar según el estándar oficial (NM, LP, MP, HP, DMG). Si recibes algo distinto, abre un ticket de mediación desde tu panel o escríbenos a soporte@taptrade.cl para reemplazo o reembolso.",
       "q4": "¿Cómo puedo abrir una tienda y vender en TapTrade?",
-      "a4": "Ofrecemos un modelo SaaS con 0% comisión sobre el valor de tus cartas. Solo necesitas registrarte como tienda, configurar tus datos de transferencia y sincronizar tu inventario."
+      "a4": "Usar la plataforma cuesta $0/mes sin suscripción; solo pagas comisión por venta online completada vía Mercado Pago Split. Completa el formulario en 'Postular mi Tienda' y nuestro equipo te contactará para activar tu cuenta."
     },
     "meta_title": "Contacto y Soporte Oficial | TapTrade TCG Chile",
     "meta_description": "Comunícate con el equipo de soporte de TapTrade SpA. Resolvemos dudas sobre compras, envíos, apertura de tiendas TCG y transacciones seguras en Chile."
@@ -568,7 +568,7 @@
       "shipping_desc": "Cotización en vivo 24-48h",
       "stores_title": "100% Tiendas TCG",
       "stores_desc": "Verificadas y evaluadas",
-      "payments_title": "Webpay & Mercado Pago",
+      "payments_title": "Mercado Pago",
       "payments_desc": "Transacción protegida"
     },
     "games_grid": {

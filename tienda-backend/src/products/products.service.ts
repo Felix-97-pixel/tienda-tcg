@@ -149,17 +149,10 @@ export class ProductsService {
     const storeId = store?.id;
     const results = { added: 0, updated: 0, devaluedCount: 0, errors: [] as { index: number, error: string }[] };
 
-    let skuLimit = -1;
+    /* SUBSCRIPTION_DISABLED_MVP: En el modelo de comisión sin suscripciones ($0/mes),
+       todas las tiendas cuentan con catálogo y SKUs ilimitados sin bloqueos de plan. */
+    const skuLimit = -1;
     let currentCount = 0;
-    if (store) {
-      const planSkuLimit = store.subscriptionPlans?.[0]?.skuLimit ?? store.company?.plan?.skuLimit;
-      if (planSkuLimit !== undefined && planSkuLimit !== null) {
-        skuLimit = planSkuLimit;
-      }
-      if (skuLimit !== -1) {
-        currentCount = await this.prisma.inventoryItem.count({ where: { storeId: store.id } });
-      }
-    }
 
     const category = await this.prisma.category.findUnique({ where: { id: categoryId } });
     const provider = category ? await this.syncService.getProviderForCategory(category.name) : null;
@@ -1396,6 +1389,7 @@ export class ProductsService {
       //   throw new BadRequestException('Debes vincular tu cuenta de Mercado Pago antes de poder empezar a vender.');
       // }
 
+      /* SUBSCRIPTION_DISABLED_MVP: Sin límites de SKU por plan bajo el modelo de comisión ($0/mes).
       const skuLimit = store?.subscriptionPlans?.[0]?.skuLimit ?? store?.company?.plan?.skuLimit ?? -1;
       if (skuLimit !== -1) {
         const currentCount = await this.prisma.inventoryItem.count({ where: { storeId } });
@@ -1403,6 +1397,7 @@ export class ProductsService {
           throw new BadRequestException(`Has alcanzado el límite de ${skuLimit} productos en catálogo de tu plan (incluye cartas y productos sellados). Actualiza tu suscripción para ampliar tu catálogo.`);
         }
       }
+      */
     }
 
     if (exists) {

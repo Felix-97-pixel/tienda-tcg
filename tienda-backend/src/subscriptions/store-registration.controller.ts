@@ -82,10 +82,11 @@ export class StoreRegistrationController {
     };
   }
 
-  /**
-   * Registro gratuito de tienda ($0/mes + comisión por venta Mercado Pago Split).
-   * Establece la cookie HttpOnly admin_access_token para ingresar de inmediato al panel /admin.
-   */
+  /* SELF_SIGNUP_DISABLED_MVP (SPEC-004):
+   * La creación directa de cuentas de tienda desde el público queda desactivada.
+   * Las tiendas interesadas deben postular vía POST /store-applications y pasar el filtro
+   * manual del Superadministrador en /superadmin/applications.
+   *
   @Post('register-free')
   async registerFree(
     @Body() dto: RegisterFreeStoreDto,
@@ -106,6 +107,7 @@ export class StoreRegistrationController {
 
     return result;
   }
+  */
 
   /* WEBPAY_DISABLED_MVP: Endpoints de suscripción mensual con Webpay Plus comentados
    * durante el lanzamiento gratuito ($0/mes + comisión por venta Mercado Pago Split).

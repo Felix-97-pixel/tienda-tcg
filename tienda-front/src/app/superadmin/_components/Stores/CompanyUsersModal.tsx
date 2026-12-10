@@ -284,8 +284,8 @@ export default function CompanyUsersModal({
                 </label>
                 <SearchableSelect
                   options={[
-                    { label: "ADMIN (+0.85 UF/mes + IVA)", value: "ADMIN" },
-                    { label: "ACCOUNTANT (+0.30 UF/mes + IVA)", value: "ACCOUNTANT" },
+                    { label: "ADMIN", value: "ADMIN" },
+                    { label: "ACCOUNTANT", value: "ACCOUNTANT" },
                     { label: "OWNER", value: "OWNER" },
                   ]}
                   value={formData.role}
