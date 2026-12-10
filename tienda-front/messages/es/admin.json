@@ -45,6 +45,9 @@
     "subtitle": "Gestiona stock, precios e imágenes",
     "addProduct": "+ Agregar Producto",
     "bulkUpload": "Subida Masiva (CSV)",
+    "inventory_load_error_title": "No se pudo cargar el inventario de cartas",
+    "inventory_load_error_desc": "El servidor devolvió un error al consultar los productos. Verifica la consola del backend o reintenta.",
+    "retry_load_btn": "Reintentar",
     "table": {
       "product": "Producto",
       "expansion": "Expansión / Rareza",
@@ -321,6 +324,7 @@
     "configuredDestination": "Destino configurado:",
     "inProgress": "En progreso...",
     "noExpansions": "No hay expansiones cargadas",
+    "toast_network_error": "Error de conexión con el servidor",
     "mtgjson": {
       "title": "Importar Expansiones de Magic The Gathering desde Scryfall",
       "subtitle": "Importa cartas de Magic: The Gathering desde la base de datos oficial de Scryfall",
@@ -438,6 +442,7 @@
       "daily_editions": "Diarias",
       "weekly_editions": "Semanales",
       "monthly_editions": "Mensuales",
+      "toast_network_error": "Error de conexión al cargar programaciones",
       "manual_editions": "Sin Programar",
       "estimated_credits": "Consumo Estimado",
       "credits_per_day": "{count} créditos/día",
@@ -511,7 +516,8 @@
       "PENDING": "Pendiente",
       "FAILED": "Fallido",
       "CANCELLED": "Cancelado",
-      "REFUNDED": "Reembolsado"
+      "REFUNDED": "Reembolsado",
+      "PARTIALLY_PAID": "Pago Parcial (Multi-Tienda)"
     },
     "detail": {
       "title": "Detalle de Orden",
@@ -1239,6 +1245,17 @@
     "chilexpress_title": "Chilexpress Express Prioritario",
     "active_in_checkout": "Activo en Checkout",
     "paused": "Pausado"
+  },
+  "subscription_free_mvp": {
+    "badge": "Plan Gratuito de Lanzamiento • $0/mes",
+    "title": "Sin suscripción mensual ni cobros fijos",
+    "desc": "Tu tienda opera gratis ($0/mes) con acceso completo al catálogo, carpetas físicas, POS y Finanzas F29. Solo pagas una comisión de {pct}% + IVA por venta online concretada vía Mercado Pago Split.",
+    "monthly_cost_label": "Costo Mensual Fijo",
+    "monthly_cost_hint": "Sin mensualidades ni renovaciones manuales.",
+    "commission_label": "Comisión por Venta Online",
+    "commission_hint": "Descuento automático vía Mercado Pago Split. Ventas POS en local: 0%.",
+    "btn_go_finances": "Ir a Finanzas & F29",
+    "btn_manage_mp": "Gestionar Mercado Pago"
   },
   "wallet_page": {
     "badge": "Finanzas & Liquidaciones",

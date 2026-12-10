@@ -10,7 +10,12 @@
  *    el 100% íntegro de sus fondos sin mermas financieras.
  */
 
-import { roundToCLP } from './tcgPrices';
+// Nota: paymentFees.ts es módulo hoja (sin importar tcgPrices.ts) para evitar ciclos TDZ en Turbopack/ESM.
+const roundToClpTen = (amount: number): number => {
+  const num = Number(amount || 0);
+  if (!num || Number.isNaN(num) || num <= 0) return 0;
+  return Math.round(num / 10) * 10;
+};
 
 export type PaymentGatewayType = 'MERCADOPAGO' | 'WEBPAY' | 'DEFAULT';
 
@@ -124,7 +129,7 @@ export function calculateDetailedFees(
 
   // En la nueva política de TapTrade: el comprador final paga exclusivamente el subtotal de productos + envíos redondeado a la decena.
   // La comisión de la plataforma (3% + IVA) es de cargo de la tienda y se deduce de su liquidación (payout).
-  const roundedFinal = roundToCLP(baseAmount);
+  const roundedFinal = roundToClpTen(baseAmount);
   const gwConfig = GATEWAY_CONFIGS[gateway] || GATEWAY_CONFIGS.DEFAULT;
 
   return {

@@ -41,9 +41,18 @@ export function useSuperAdminProductsPage() {
 
   // Cargar Metadatos al Montar
   useEffect(() => {
-    fetch(`${API_URL}/products/meta/categories/admin`).then(r => r.json()).then(setCategories);
-    fetch(`${API_URL}/products/meta/categories/admin?isTcg=true`).then(r => r.json()).then(setModalCategories);
-    fetch(`${API_URL}/products/meta/brands`).then(r => r.json()).then(setBrands);
+    fetch(`${API_URL}/products/meta/categories/admin`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => { if (Array.isArray(data)) setCategories(data); })
+      .catch(() => {});
+    fetch(`${API_URL}/products/meta/categories/admin?isTcg=true`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => { if (Array.isArray(data)) setModalCategories(data); })
+      .catch(() => {});
+    fetch(`${API_URL}/products/meta/brands`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => { if (Array.isArray(data)) setBrands(data); })
+      .catch(() => {});
   }, []);
 
   // Cargar Expansiones cuando cambia la categoría
@@ -54,7 +63,10 @@ export function useSuperAdminProductsPage() {
       return;
     }
     const url = `${API_URL}/products/meta/expansions?category=${encodeURIComponent(selectedCategory)}`;
-    fetch(url).then(r => r.json()).then(setExpansions);
+    fetch(url)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => { if (Array.isArray(data)) setExpansions(data); })
+      .catch(() => {});
   }, [selectedCategory, setSelectedExpansion]);
 
   // Handlers de Eliminación

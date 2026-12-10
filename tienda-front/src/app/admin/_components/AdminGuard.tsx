@@ -49,6 +49,7 @@ export default function AdminGuard({ children }: { children: React.ReactNode }) 
         "/admin/orders",
         "/admin/store-credit",
         "/admin/products",
+        "/admin/storage",
         "/admin/sealed",
         "/admin/buylist",
         "/admin/academy",

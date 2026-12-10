@@ -242,12 +242,13 @@ export class PaymentsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN, Role.SUPERADMIN)
   listOrders(
-    @Req() req: Request & { user?: { userId: string; role?: string } },
+    @Req() req: Request & { user?: { userId: string; role?: string; activeStoreId?: string } },
     @Query('page') page = '1',
     @Query('limit') limit = '20',
     @Query('status') status?: string,
     @Query('deliveryStatus') deliveryStatus?: string,
   ) {
+    const requestedStoreId = (req.headers['x-store-id'] as string) || req.user?.activeStoreId;
     return this.queryBus.execute(
       new ListOrdersQuery(
         +page,
@@ -256,6 +257,7 @@ export class PaymentsController {
         req.user?.role,
         status,
         deliveryStatus,
+        requestedStoreId,
       ),
     );
   }
@@ -266,8 +268,13 @@ export class PaymentsController {
   @Get('stats')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN, Role.SUPERADMIN)
-  getSalesStats(@Req() req: Request & { user?: { userId: string; role?: string } }) {
-    return this.queryBus.execute(new GetSalesStatsQuery(req.user?.userId, req.user?.role));
+  getSalesStats(
+    @Req() req: Request & { user?: { userId: string; role?: string; activeStoreId?: string } },
+  ) {
+    const requestedStoreId = (req.headers['x-store-id'] as string) || req.user?.activeStoreId;
+    return this.queryBus.execute(
+      new GetSalesStatsQuery(req.user?.userId, req.user?.role, requestedStoreId),
+    );
   }
 
   /**
@@ -277,12 +284,13 @@ export class PaymentsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN, Role.SUPERADMIN)
   getTopProducts(
-    @Req() req: Request & { user?: { userId: string; role?: string } },
+    @Req() req: Request & { user?: { userId: string; role?: string; activeStoreId?: string } },
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
   ) {
+    const requestedStoreId = (req.headers['x-store-id'] as string) || req.user?.activeStoreId;
     return this.queryBus.execute(
-      new GetTopProductsQuery(startDate, endDate, req.user?.userId, req.user?.role),
+      new GetTopProductsQuery(startDate, endDate, req.user?.userId, req.user?.role, requestedStoreId),
     );
   }
 
@@ -292,8 +300,13 @@ export class PaymentsController {
   @Get('reports/advanced')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN, Role.SUPERADMIN)
-  getAdvancedReports(@Req() req: Request & { user?: { userId: string; role?: string } }) {
-    return this.queryBus.execute(new GetAdvancedReportsQuery(req.user?.userId, req.user?.role));
+  getAdvancedReports(
+    @Req() req: Request & { user?: { userId: string; role?: string; activeStoreId?: string } },
+  ) {
+    const requestedStoreId = (req.headers['x-store-id'] as string) || req.user?.activeStoreId;
+    return this.queryBus.execute(
+      new GetAdvancedReportsQuery(req.user?.userId, req.user?.role, requestedStoreId),
+    );
   }
 
   /**
@@ -304,8 +317,11 @@ export class PaymentsController {
   @Roles(Role.ADMIN, Role.SUPERADMIN)
   exportReports(
     @Param('type') type: 'inventory' | 'deadstock' | 'transactions' | 'lowstock',
-    @Req() req: Request & { user?: { userId: string; role?: string } },
+    @Req() req: Request & { user?: { userId: string; role?: string; activeStoreId?: string } },
   ) {
-    return this.queryBus.execute(new ExportReportsQuery(type, req.user?.userId, req.user?.role));
+    const requestedStoreId = (req.headers['x-store-id'] as string) || req.user?.activeStoreId;
+    return this.queryBus.execute(
+      new ExportReportsQuery(type, req.user?.userId, req.user?.role, requestedStoreId),
+    );
   }
 }

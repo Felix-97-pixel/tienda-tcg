@@ -70,6 +70,35 @@ export class SyncController {
     return this.syncService.syncSet(body.game, body.setId);
   }
 
+  private async resolveDealerStore(req: any) {
+    const userId = req.user.userId;
+    const requestedStoreId = (req.headers?.['x-store-id'] as string) || req.user.activeStoreId;
+    const ownershipFilter = {
+      OR: [
+        { ownerId: userId },
+        { members: { some: { userId } } },
+        { company: { ownerId: userId } },
+        { company: { members: { some: { userId } } } },
+      ],
+    };
+
+    if (requestedStoreId) {
+      const scoped = await this.prisma.store.findFirst({
+        where: { id: requestedStoreId, ...ownershipFilter },
+      });
+      if (scoped) return scoped;
+    }
+
+    const store = await this.prisma.store.findFirst({
+      where: ownershipFilter,
+      orderBy: { isMainBranch: 'desc' },
+    });
+    if (!store) {
+      throw new BadRequestException("No se encontró una tienda para este usuario.");
+    }
+    return store;
+  }
+
   @Get('dealer-prices/preview')
   @Roles(Role.ADMIN, Role.SUPERADMIN)
   async previewDealerPrices(
@@ -80,12 +109,7 @@ export class SyncController {
     @Query('priceDate') priceDate?: string,
     @Query('benchmarkSource') benchmarkSource?: 'USA_MARKET' | 'LOCAL_MARKET',
   ) {
-    const store = await this.prisma.store.findFirst({
-      where: { ownerId: req.user.userId },
-    });
-    if (!store) {
-      throw new BadRequestException("No se encontró una tienda para este usuario.");
-    }
+    const store = await this.resolveDealerStore(req);
     return this.syncService.previewDealerPrices(store.id, {
       category,
       expansion,
@@ -113,12 +137,7 @@ export class SyncController {
       priceDate?: string;
     },
   ) {
-    if (req.user.email === 'f.pinto.97@gmail.com') {
-      throw new BadRequestException("El Superadmin no usa esta función. Solo las tiendas.");
-    }
-    const store = await this.prisma.store.findFirst({
-      where: { ownerId: req.user.userId }
-    });
+    const store = await this.resolveDealerStore(req);
     if (!store) {
       throw new BadRequestException("No se encontró una tienda para este usuario.");
     }

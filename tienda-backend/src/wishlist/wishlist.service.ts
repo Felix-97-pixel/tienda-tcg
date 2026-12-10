@@ -21,16 +21,32 @@ export class WishlistService {
     return items.map(item => item.product);
   }
 
-  async getWishlistCount(userId: string) {
-    // Find store for the admin
-    const store = await this.prisma.store.findFirst({
-      where: {
-        OR: [
-          { ownerId: userId },
-          { members: { some: { userId } } }
-        ]
-      }
+  private async resolveAdminStore(userId: string, requestedStoreId?: string) {
+    const ownershipFilter = {
+      OR: [
+        { ownerId: userId },
+        { members: { some: { userId } } },
+        { company: { ownerId: userId } },
+        { company: { members: { some: { userId } } } },
+      ],
+    };
+
+    if (requestedStoreId) {
+      const scoped = await this.prisma.store.findFirst({
+        where: { id: requestedStoreId, ...ownershipFilter },
+      });
+      if (scoped) return scoped;
+    }
+
+    return this.prisma.store.findFirst({
+      where: ownershipFilter,
+      orderBy: { isMainBranch: 'desc' },
     });
+  }
+
+  async getWishlistCount(userId: string, requestedStoreId?: string) {
+    // Find store for the admin (including multi-branch & company memberships)
+    const store = await this.resolveAdminStore(userId, requestedStoreId);
 
     const products = await this.prisma.product.findMany({
       where: {
@@ -85,18 +101,14 @@ export class WishlistService {
     });
   }
 
-  async getProductWishlistLeads(userId: string, productId: string) {
-    const store = await this.prisma.store.findFirst({
-      where: {
-        OR: [
-          { ownerId: userId },
-          { members: { some: { userId } } }
-        ]
-      },
-      include: {
-        originCommune: true,
-      }
-    });
+  async getProductWishlistLeads(userId: string, productId: string, requestedStoreId?: string) {
+    const resolved = await this.resolveAdminStore(userId, requestedStoreId);
+    const store = resolved
+      ? await this.prisma.store.findUnique({
+          where: { id: resolved.id },
+          include: { originCommune: true },
+        })
+      : null;
 
     const wishlistItems = await this.prisma.wishlistItem.findMany({
       where: { productId },

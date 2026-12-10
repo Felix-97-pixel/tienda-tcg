@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { API_URL } from "@/utils/api";
+import { adminFetch } from "@/utils/api";
 import {
   IconBookOpen,
   IconSearch,
@@ -84,9 +84,7 @@ export default function AdminSourcingPage() {
       params.set("page", page.toString());
       params.set("limit", "25");
 
-      const res = await fetch(`${API_URL}/binder/community?${params.toString()}`, {
-        credentials: "include",
-      });
+      const res = await adminFetch(`/binder/community?${params.toString()}`);
 
       if (res.ok) {
         const json = await res.json();

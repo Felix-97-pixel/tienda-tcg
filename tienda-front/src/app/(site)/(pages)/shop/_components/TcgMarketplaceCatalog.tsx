@@ -24,6 +24,8 @@ import {
   IconX,
   IconGrid,
   IconList,
+  IconAlertTriangle,
+  IconRefresh,
 } from "@/components/ui/Icons";
 
 import { getBestAvailableVariant } from "@/utils/tcgPrices";
@@ -219,6 +221,8 @@ export default function TcgMarketplaceCatalog() {
 
 
   const [isLoading, setIsLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [retryTick, setRetryTick] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
@@ -273,7 +277,9 @@ export default function TcgMarketplaceCatalog() {
 
   // Fetch products IMMEDIATELY from initial render
   useEffect(() => {
+    let isCancelled = false;
     setIsLoading(true);
+    setCatalogError(null);
 
     const params = new URLSearchParams();
     params.set("page", currentPage.toString());
@@ -285,8 +291,23 @@ export default function TcgMarketplaceCatalog() {
     params.set("inStockOnly", inStockOnly ? "true" : "false");
 
     fetch(`${API_URL}/products?${params.toString()}`)
-      .then((res) => (res.ok ? res.json() : { data: [], meta: {} }))
+      .then(async (res) => {
+        if (!res.ok) {
+          let detail = `HTTP ${res.status}`;
+          try {
+            const errBody = await res.json();
+            if (errBody?.message) {
+              detail = `HTTP ${res.status}: ${Array.isArray(errBody.message) ? errBody.message.join(", ") : errBody.message}`;
+            }
+          } catch {
+            // ignore non-JSON error body
+          }
+          throw new Error(detail);
+        }
+        return res.json();
+      })
       .then((response) => {
+        if (isCancelled) return;
         const rawList = response.data || response;
         if (Array.isArray(rawList)) {
           setRawProducts(rawList);
@@ -303,9 +324,21 @@ export default function TcgMarketplaceCatalog() {
           }
         }
       })
-      .catch((err) => console.error("Error fetching marketplace products:", err))
-      .finally(() => setIsLoading(false));
-  }, [selectedCategory, selectedExpansion, debouncedSearch, currentPage, inStockOnly]);
+      .catch((err: any) => {
+        if (isCancelled) return;
+        const msg = err?.message || "Error de conexión";
+        console.error("[Catalog] Error fetching marketplace products:", msg, err);
+        setRawProducts([]);
+        setCatalogError(msg);
+      })
+      .finally(() => {
+        if (!isCancelled) setIsLoading(false);
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [selectedCategory, selectedExpansion, debouncedSearch, currentPage, inStockOnly, retryTick]);
 
   // Resolve best available variant (cheapest price in CLP) for each product preview
   const products = useMemo(() => {
@@ -760,6 +793,31 @@ export default function TcgMarketplaceCatalog() {
                     <div className="w-1/2 h-4 bg-[var(--tt-bg-subtle)] rounded mt-1"></div>
                   </div>
                 ))}
+              </div>
+            ) : catalogError ? (
+              <div className="text-center py-14 px-5 rounded-2xl bg-[var(--tt-bg-surface)] border border-red/30 space-y-4">
+                <div className="w-14 h-14 rounded-2xl bg-red/10 border border-red/30 flex items-center justify-center text-red mx-auto">
+                  <IconAlertTriangle className="w-7 h-7" />
+                </div>
+                <div className="space-y-1.5">
+                  <h3 className="text-lg font-bold text-[var(--tt-text-main)]">
+                    {t("catalog_load_error_title")}
+                  </h3>
+                  <p className="text-sm text-[var(--tt-text-muted)] max-w-md mx-auto">
+                    {t("catalog_load_error_desc")}
+                  </p>
+                  <p className="text-xs font-mono text-red/90 bg-red/5 border border-red/20 inline-block px-3 py-1 rounded-lg">
+                    {catalogError}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setRetryTick((prev) => prev + 1)}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-red hover:bg-red-light text-white transition-all shadow-lg shadow-red/20 cursor-pointer"
+                >
+                  <IconRefresh className="w-4 h-4" />
+                  <span>{t("retry_load_btn")}</span>
+                </button>
               </div>
             ) : sortedProducts.length === 0 ? (
               <div className="text-center py-16 px-4 rounded-2xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-subtle)]">

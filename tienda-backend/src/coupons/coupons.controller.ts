@@ -12,11 +12,18 @@ import { Throttle } from '@nestjs/throttler';
 export class CouponsController {
   constructor(private readonly couponsService: CouponsService) {}
 
+  private resolveRequestedStoreId(req: any): string | undefined {
+    return (req.headers?.['x-store-id'] as string) || req.user?.activeStoreId;
+  }
+
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN, Role.SUPERADMIN)
   @Post()
   async create(@Body() createCouponDto: CreateCouponDto, @Request() req) {
-    const storeId = await this.couponsService.getStoreIdByOwner(req.user.userId);
+    const storeId = await this.couponsService.getStoreIdByOwner(
+      req.user.userId,
+      this.resolveRequestedStoreId(req),
+    );
     return this.couponsService.create(createCouponDto, storeId);
   }
 
@@ -24,7 +31,10 @@ export class CouponsController {
   @Roles(Role.ADMIN, Role.SUPERADMIN)
   @Get()
   async findAll(@Request() req) {
-    const storeId = await this.couponsService.getStoreIdByOwner(req.user.userId);
+    const storeId = await this.couponsService.getStoreIdByOwner(
+      req.user.userId,
+      this.resolveRequestedStoreId(req),
+    );
     return this.couponsService.findAllByStore(storeId);
   }
 
@@ -32,7 +42,10 @@ export class CouponsController {
   @Roles(Role.ADMIN, Role.SUPERADMIN)
   @Get(':id')
   async findOne(@Param('id') id: string, @Request() req) {
-    const storeId = await this.couponsService.getStoreIdByOwner(req.user.userId);
+    const storeId = await this.couponsService.getStoreIdByOwner(
+      req.user.userId,
+      this.resolveRequestedStoreId(req),
+    );
     return this.couponsService.findOne(id, storeId);
   }
 
@@ -40,7 +53,10 @@ export class CouponsController {
   @Roles(Role.ADMIN, Role.SUPERADMIN)
   @Patch(':id')
   async update(@Param('id') id: string, @Body() updateCouponDto: UpdateCouponDto, @Request() req) {
-    const storeId = await this.couponsService.getStoreIdByOwner(req.user.userId);
+    const storeId = await this.couponsService.getStoreIdByOwner(
+      req.user.userId,
+      this.resolveRequestedStoreId(req),
+    );
     return this.couponsService.update(id, updateCouponDto, storeId);
   }
 
@@ -48,7 +64,10 @@ export class CouponsController {
   @Roles(Role.ADMIN, Role.SUPERADMIN)
   @Delete(':id')
   async remove(@Param('id') id: string, @Request() req) {
-    const storeId = await this.couponsService.getStoreIdByOwner(req.user.userId);
+    const storeId = await this.couponsService.getStoreIdByOwner(
+      req.user.userId,
+      this.resolveRequestedStoreId(req),
+    );
     return this.couponsService.remove(id, storeId);
   }
 

@@ -15,13 +15,14 @@ const BulkUploadModal = dynamic(() => import("@/app/admin/_components/Products/B
 const BulkPublishConfirmModal = dynamic(() => import("@/app/admin/_components/Products/BulkPublishConfirmModal"), { ssr: false });
 const GlobalCatalogSearchModal = dynamic(() => import("@/app/admin/_components/Products/GlobalCatalogSearchModal"), { ssr: false });
 import { Button } from "@/components/ui/Button";
+import { IconAlertTriangle, IconRefresh } from "@/components/ui/Icons";
 
 export default function StoreAdminProducts() {
   const t = useTranslations("products");
 
   // Hook de Datos (Maneja productos, búsqueda, paginación)
   const {
-    products, loading, refresh,
+    products, loading, error, refresh,
     searchTerm, setSearchTerm,
     selectedCategory, setSelectedCategory,
     selectedExpansion, setSelectedExpansion,
@@ -100,6 +101,34 @@ export default function StoreAdminProducts() {
           onPublishStateChange={setPublishState}
         />
       </div>
+
+      {/* Alerta de error de carga (nunca ocultar fallos HTTP como tabla vacía) */}
+      {error && (
+        <div className="p-4 rounded-2xl bg-[var(--tt-bg-surface)] border border-red/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-red/10 border border-red/25 flex items-center justify-center text-red shrink-0">
+              <IconAlertTriangle className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-[var(--tt-text-main)]">
+                {t("inventory_load_error_title")}
+              </p>
+              <p className="text-xs text-[var(--tt-text-muted)] mt-0.5">
+                {t("inventory_load_error_desc")}
+              </p>
+              <p className="text-[11px] font-mono text-red mt-1">{error}</p>
+            </div>
+          </div>
+          <Button
+            variant="secondary"
+            onClick={refresh}
+            className="inline-flex items-center gap-2 text-xs shrink-0"
+          >
+            <IconRefresh className="w-4 h-4" />
+            <span>{t("retry_load_btn")}</span>
+          </Button>
+        </div>
+      )}
 
       {/* Tabla Principal */}
       <ProductTable

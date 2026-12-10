@@ -7,10 +7,28 @@ import { PrismaService } from '../prisma/prisma.service';
 export class CouponsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getStoreIdByOwner(userId: string): Promise<string> {
+  async getStoreIdByOwner(userId: string, requestedStoreId?: string): Promise<string> {
+    const ownershipFilter = {
+      OR: [
+        { ownerId: userId },
+        { members: { some: { userId } } },
+        { company: { ownerId: userId } },
+        { company: { members: { some: { userId } } } },
+      ],
+    };
+
+    if (requestedStoreId) {
+      const scoped = await this.prisma.store.findFirst({
+        where: { id: requestedStoreId, ...ownershipFilter },
+        select: { id: true },
+      });
+      if (scoped) return scoped.id;
+    }
+
     const store = await this.prisma.store.findFirst({
-      where: { ownerId: userId },
+      where: ownershipFilter,
       select: { id: true },
+      orderBy: { isMainBranch: 'desc' },
     });
     if (!store) throw new NotFoundException('No se encontró una tienda asociada a este usuario');
     return store.id;

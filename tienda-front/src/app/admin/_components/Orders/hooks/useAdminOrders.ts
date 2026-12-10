@@ -5,11 +5,12 @@ import { Order } from "@/types/order";
 import { useActiveBranch } from "@/hooks/useActiveBranch";
 
 export const STATUS_CLS: Record<string, string> = {
-  PENDING:   "bg-amber-500/15 text-amber-400 border border-amber-500/30",
-  PAID:      "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30",
-  FAILED:    "bg-red-500/15 text-red-400 border border-red-500/30",
-  CANCELLED: "bg-white/5 text-white/50 border border-white/10",
-  REFUNDED:  "bg-purple-500/15 text-purple-400 border border-purple-500/30",
+  PENDING:        "bg-amber-500/15 text-amber-400 border border-amber-500/30",
+  PAID:           "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30",
+  PARTIALLY_PAID: "bg-sky-500/15 text-sky-400 border border-sky-500/30",
+  FAILED:         "bg-red-500/15 text-red-400 border border-red-500/30",
+  CANCELLED:      "bg-white/5 text-white/50 border border-white/10",
+  REFUNDED:       "bg-purple-500/15 text-purple-400 border border-purple-500/30",
 };
 
 export interface OrderCounts {

@@ -45,6 +45,9 @@
     "subtitle": "Manage stock, prices, and images",
     "addProduct": "+ Add Product",
     "bulkUpload": "Bulk Upload (CSV)",
+    "inventory_load_error_title": "Could not load the card inventory",
+    "inventory_load_error_desc": "The server returned an error while loading products. Check the backend console or retry.",
+    "retry_load_btn": "Retry",
     "table": {
       "product": "Product",
       "expansion": "Expansion / Rarity",
@@ -321,6 +324,7 @@
     "configuredDestination": "Configured destination:",
     "inProgress": "In progress...",
     "noExpansions": "No expansions loaded",
+    "toast_network_error": "Server connection error",
     "mtgjson": {
       "title": "Import Magic: The Gathering Expansions from Scryfall",
       "subtitle": "Import Magic: The Gathering cards from the official Scryfall database",
@@ -438,6 +442,7 @@
       "daily_editions": "Daily",
       "weekly_editions": "Weekly",
       "monthly_editions": "Monthly",
+      "toast_network_error": "Connection error loading schedules",
       "manual_editions": "Unscheduled",
       "estimated_credits": "Estimated Usage",
       "credits_per_day": "{count} credits/day",
@@ -511,7 +516,8 @@
       "PENDING": "Pending",
       "FAILED": "Failed",
       "CANCELLED": "Cancelled",
-      "REFUNDED": "Refunded"
+      "REFUNDED": "Refunded",
+      "PARTIALLY_PAID": "Partially Paid (Multi-Store)"
     },
     "detail": {
       "title": "Order Details",
@@ -1234,6 +1240,17 @@
     "chilexpress_title": "Chilexpress Priority Express",
     "active_in_checkout": "Active in Checkout",
     "paused": "Paused"
+  },
+  "subscription_free_mvp": {
+    "badge": "Free Launch Plan • $0/month",
+    "title": "No monthly subscription or fixed fees",
+    "desc": "Your store runs for free ($0/month) with full access to catalog, physical folders, POS, and F29 Finances. You only pay a {pct}% + VAT commission on completed online sales via Mercado Pago Split.",
+    "monthly_cost_label": "Fixed Monthly Cost",
+    "monthly_cost_hint": "No monthly fees or manual renewals.",
+    "commission_label": "Online Sales Commission",
+    "commission_hint": "Automatic deduction via Mercado Pago Split. In-store POS sales: 0%.",
+    "btn_go_finances": "Go to Finances & F29",
+    "btn_manage_mp": "Manage Mercado Pago"
   },
   "wallet_page": {
     "badge": "Finances & Settlements",

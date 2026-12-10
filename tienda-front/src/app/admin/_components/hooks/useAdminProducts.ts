@@ -8,6 +8,7 @@ export function useAdminProducts(initialInventoryOnly: boolean = false, isTcg?: 
   const { activeBranchId } = useActiveBranch();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedExpansion, setSelectedExpansion] = useState("");
@@ -20,6 +21,7 @@ export function useAdminProducts(initialInventoryOnly: boolean = false, isTcg?: 
 
   const fetchProducts = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const url = new URL(`${API_URL}/products`);
       url.searchParams.append("page", page.toString());
@@ -36,11 +38,26 @@ export function useAdminProducts(initialInventoryOnly: boolean = false, isTcg?: 
       if (isTcg !== undefined) url.searchParams.append("isTcg", isTcg.toString());
 
       const res = await adminFetch(url.toString(), {}, activeBranchId);
+      if (!res.ok) {
+        let detail = `HTTP ${res.status}`;
+        try {
+          const errBody = await res.json();
+          if (errBody?.message) {
+            detail = `HTTP ${res.status}: ${Array.isArray(errBody.message) ? errBody.message.join(", ") : errBody.message}`;
+          }
+        } catch {
+          // ignore non-JSON error body
+        }
+        throw new Error(detail);
+      }
       const data = await res.json();
       setProducts(data.data || []);
       setTotalPages(data.meta?.totalPages || 1);
-    } catch (err) {
-      console.error("Error fetching products:", err);
+    } catch (err: any) {
+      const msg = err?.message || "Error de conexión";
+      console.error("[AdminProducts] Error fetching products:", msg, err);
+      setProducts([]);
+      setError(msg);
     } finally {
       setLoading(false);
     }
@@ -60,6 +77,7 @@ export function useAdminProducts(initialInventoryOnly: boolean = false, isTcg?: 
     products,
     setProducts,
     loading,
+    error,
     searchTerm,
     setSearchTerm,
     selectedCategory,

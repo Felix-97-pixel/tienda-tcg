@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS "StorageLocation" (
   "description" TEXT,
   "sortOrder" INTEGER NOT NULL DEFAULT 0,
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "StorageLocation_pkey" PRIMARY KEY ("id")
 );
 

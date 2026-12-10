@@ -8,7 +8,8 @@ import { StoresService } from '../stores/stores.service';
 import { AdjustCreditDto } from './dto/adjust-credit.dto';
 
 interface AuthenticatedRequest extends Request {
-  user: { userId: string };
+  user: { userId: string; activeStoreId?: string };
+  headers: any;
 }
 
 @Controller('store-credit')
@@ -24,7 +25,8 @@ export class StoreCreditController {
    * Helper to avoid repeating `getStoreByOwner` in every handler.
    */
   private async getStoreId(req: AuthenticatedRequest): Promise<string> {
-    const store = await this.storesService.getStoreByOwner(req.user.userId);
+    const targetStoreId = (req.headers?.['x-store-id'] as string) || req.user?.activeStoreId;
+    const store = await this.storesService.getStoreByOwner(req.user.userId, targetStoreId);
     return store.id;
   }
 
