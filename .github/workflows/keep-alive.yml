@@ -1,0 +1,23 @@
+name: Keep Render Backend Alive
+
+on:
+  schedule:
+    # Ejecuta un ping cada 5 minutos (mínimo permitido en GitHub Actions) para mantener Render Free despierto con margen
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keep-render-backend-alive
+  cancel-in-progress: true
+
+jobs:
+  ping-health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping TapTrade API Healthcheck
+        run: |
+          curl -fsS --max-time 60 https://api.taptrade.cl/api/v1/health
+          echo ""
