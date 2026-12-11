@@ -10,6 +10,15 @@ import { UpdateProductDto } from './dto/update-product.dto';
 import { randomUUID } from 'crypto';
 import { MagicService } from '../sync/magic.service';
 import { SyncService } from '../sync/sync.service';
+import {
+  BulkPriceSource,
+  SiblingRecalculationItem,
+  computeProportionalSiblingPrice,
+  isEnglishLanguageName,
+  isNearMintConditionName,
+  resolveDevaluationMultiplierFromMaps,
+  shouldApplyGrossUpForSource,
+} from './utils/devaluation-pricing.util';
 
 @Injectable()
 export class ProductsService {
@@ -151,7 +160,14 @@ export class ProductsService {
       }
     });
     const storeId = store?.id;
-    const results = { added: 0, updated: 0, devaluedCount: 0, errors: [] as { index: number, error: string }[] };
+    const results = {
+      added: 0,
+      updated: 0,
+      devaluedCount: 0,
+      zeroPriceCount: 0,
+      siblingRecalculations: [] as SiblingRecalculationItem[],
+      errors: [] as { index: number; error: string }[],
+    };
 
     /* SUBSCRIPTION_DISABLED_MVP: En el modelo de comisión sin suscripciones ($0/mes),
        todas las tiendas cuentan con catálogo y SKUs ilimitados sin bloqueos de plan. */
@@ -173,25 +189,19 @@ export class ProductsService {
     const defaultLang = languages.find(l => l.code === 'en')?.id || languages[0]?.id;
     const defaultCond = conditions.find(c => c.name === 'near_mint')?.id || conditions[0]?.id;
 
-    // Mapas de devaluación indexados por (id_gameId) y fallback por (id)
+    const condById = new Map(conditions.map((c) => [c.id, c]));
+    const langById = new Map(languages.map((l) => [l.id, l]));
+    const finishById = new Map(finishes.map((f) => [f.id, f]));
+
+    // Mapas de devaluación estrictamente indexados por (id_gameId) — INV-2 (nunca cruzar juegos)
     const condDevalByGame = new Map<string, number>();
-    const condDevalFallback = new Map<string, number>();
     for (const d of conditionDevals) {
-      const mult = Number(d.multiplier);
-      condDevalByGame.set(`${d.conditionId}_${d.gameId}`, mult);
-      if (!condDevalFallback.has(d.conditionId)) {
-        condDevalFallback.set(d.conditionId, mult);
-      }
+      condDevalByGame.set(`${d.conditionId}_${d.gameId}`, Number(d.multiplier));
     }
 
     const langDevalByGame = new Map<string, number>();
-    const langDevalFallback = new Map<string, number>();
     for (const d of languageDevals) {
-      const mult = Number(d.multiplier);
-      langDevalByGame.set(`${d.languageId}_${d.gameId}`, mult);
-      if (!langDevalFallback.has(d.languageId)) {
-        langDevalFallback.set(d.languageId, mult);
-      }
+      langDevalByGame.set(`${d.languageId}_${d.gameId}`, Number(d.multiplier));
     }
 
     // Diccionarios de alias para normalizar valores de Excel (Manabox, Riftscan, TCGplayer, etc.)
@@ -330,8 +340,45 @@ export class ProductsService {
       return normalFallback?.id || null;
     };
 
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i];
+    // SPEC-009: Priorizar filas con precio > 0 (y primero English + NM) para poblar la referencia intra-lote
+    // antes de evaluar filas que vengan con precio 0, manteniendo originalIndex para reportes de error.
+    const orderedItems = items
+      .map((rawItem, idx) => ({ rawItem, idx }))
+      .sort((a, b) => {
+        const priceA = Number(a.rawItem.price) || 0;
+        const priceB = Number(b.rawItem.price) || 0;
+        if (priceA > 0 && priceB <= 0) return -1;
+        if (priceB > 0 && priceA <= 0) return 1;
+        const isNmEnA =
+          isNearMintConditionName(a.rawItem.condition) &&
+          isEnglishLanguageName(a.rawItem.language, a.rawItem.language);
+        const isNmEnB =
+          isNearMintConditionName(b.rawItem.condition) &&
+          isEnglishLanguageName(b.rawItem.language, b.rawItem.language);
+        if (isNmEnA && !isNmEnB) return -1;
+        if (isNmEnB && !isNmEnA) return 1;
+        return a.idx - b.idx;
+      });
+
+    const inBatchRawNmBaseByKey = new Map<string, number>();
+    const touchedItemIds = new Set<string>();
+    const latestSavedByProductFinish = new Map<
+      string,
+      {
+        productId: string;
+        productName: string;
+        finishId: string | null;
+        finishName: string;
+        gameId?: string;
+        savedItemId: string;
+        finalPrice: number;
+        savedTotalMult: number;
+        savedVariantLabel: string;
+      }
+    >();
+
+    for (let i = 0; i < orderedItems.length; i++) {
+      const { rawItem: item, idx: originalPos } = orderedItems[i];
       try {
         let product = null;
 
@@ -355,6 +402,21 @@ export class ProductsService {
           const conditionId = resolveConditionId(item.condition);
           const languageId = resolveLanguageId(item.language);
           const finishId = item.finishId || resolveFinishId(item.finish, gameId);
+          const productFinishKey = `${product.id}_${finishId || 'default'}`;
+
+          const condObj = condById.get(conditionId);
+          const langObj = langById.get(languageId);
+          const finishObj = finishId ? finishById.get(finishId) : undefined;
+
+          const rowDeval = resolveDevaluationMultiplierFromMaps({
+            gameId,
+            conditionId,
+            languageId,
+            isNM: isNearMintConditionName(condObj?.name),
+            isEnglish: isEnglishLanguageName(langObj?.name, langObj?.code),
+            condDevalByGame,
+            langDevalByGame,
+          });
 
           const existingItem = product.items?.find((inv: any) =>
             inv.conditionId === conditionId &&
@@ -364,39 +426,90 @@ export class ProductsService {
           );
 
           if (storeId) {
-            // Determinar precio base: si el Excel trae precio > 0, usarlo como base; si viene en 0, tomar MarketPrice del acabado correspondiente
+            // SPEC-009: Cascada determinística con etiquetado de origen (INV-4: cero doble Gross-Up)
             const csvPrice = Number(item.price) || 0;
-            let basePrice = csvPrice;
-            if (basePrice <= 0) {
+            let basePrice = 0;
+            let priceSource: BulkPriceSource = 'NONE';
+
+            if (csvPrice > 0) {
+              basePrice = csvPrice;
+              priceSource = 'CSV';
+              // Guardar base cruda NM/EN para filas en $0 del mismo producto+acabado dentro de este CSV
+              const rawNmBase = applyDevaluations
+                ? csvPrice
+                : Number((csvPrice / rowDeval.totalMult).toFixed(4));
+              if (rawNmBase > 0 && !inBatchRawNmBaseByKey.has(productFinishKey)) {
+                inBatchRawNmBaseByKey.set(productFinishKey, rawNmBase);
+              }
+            } else {
               const marketPriceObj =
                 product.marketPrices?.find((mp: any) => mp.finishId === finishId) ||
                 product.marketPrices?.find((mp: any) => !mp.finishId) ||
                 product.marketPrices?.[0];
-              basePrice = marketPriceObj ? Number(marketPriceObj.price) : 0;
+              const mpVal = marketPriceObj ? Number(marketPriceObj.price) : 0;
+
+              if (mpVal > 0) {
+                basePrice = mpVal;
+                priceSource = 'MARKET_PRICE';
+              } else if (inBatchRawNmBaseByKey.has(productFinishKey)) {
+                basePrice = inBatchRawNmBaseByKey.get(productFinishKey)!;
+                priceSource = 'IN_BATCH_RAW';
+              } else {
+                // Fallback a variantes ya guardadas de esta tienda en el MISMO acabado (sin doble Gross-Up)
+                const sameStoreFinishItems = (product.items || []).filter(
+                  (inv: any) =>
+                    inv.storeId === storeId &&
+                    (inv.finishId || null) === (finishId || null) &&
+                    Number(inv.price) > 0,
+                );
+                if (sameStoreFinishItems.length > 0) {
+                  const refNmEn = sameStoreFinishItems.find((inv: any) => {
+                    const c = condById.get(inv.conditionId);
+                    const l = langById.get(inv.languageId);
+                    return (
+                      isNearMintConditionName(c?.name) &&
+                      isEnglishLanguageName(l?.name, l?.code)
+                    );
+                  });
+                  const refItem = refNmEn || sameStoreFinishItems[0];
+                  const refCond = condById.get(refItem.conditionId);
+                  const refLang = langById.get(refItem.languageId);
+                  const refDeval = resolveDevaluationMultiplierFromMaps({
+                    gameId,
+                    conditionId: refItem.conditionId,
+                    languageId: refItem.languageId,
+                    isNM: isNearMintConditionName(refCond?.name),
+                    isEnglish: isEnglishLanguageName(refLang?.name, refLang?.code),
+                    condDevalByGame,
+                    langDevalByGame,
+                  });
+                  basePrice = Number((Number(refItem.price) / refDeval.totalMult).toFixed(4));
+                  priceSource = 'EXISTING_STORE_ITEM';
+                }
+              }
             }
 
-            // Aplicar reglas de devaluación de la tienda (Estado Físico * Idioma) para el juego correspondiente
+            // Aplicar devaluación según origen y preferencia applyDevaluations
             let finalPrice = basePrice;
-            if (applyDevaluations && basePrice > 0) {
-              const condMult =
-                (gameId ? condDevalByGame.get(`${conditionId}_${gameId}`) : undefined) ??
-                condDevalFallback.get(conditionId) ??
-                1.0;
-              const langMult =
-                (gameId ? langDevalByGame.get(`${languageId}_${gameId}`) : undefined) ??
-                langDevalFallback.get(languageId) ??
-                1.0;
+            const shouldApplyDeval =
+              basePrice > 0 &&
+              (priceSource === 'EXISTING_STORE_ITEM' ? true : applyDevaluations);
 
-              finalPrice = Number((basePrice * condMult * langMult).toFixed(2));
-              if (condMult !== 1.0 || langMult !== 1.0) {
+            if (shouldApplyDeval) {
+              finalPrice = Number((basePrice * rowDeval.totalMult).toFixed(2));
+              if (rowDeval.totalMult !== 1.0) {
                 results.devaluedCount++;
               }
             } else {
               finalPrice = Number(basePrice.toFixed(2));
             }
 
-            // Aplicar factor Gross-Up exacto independiente (TapTrade y/o Mercado Pago) según switches de la tienda
-            if ((passTapTradeFee || passMercadoPagoFee) && finalPrice > 0) {
+            // INV-4: Aplicar Gross-Up SOLO a bases crudas (nunca a EXISTING_STORE_ITEM que ya tiene recargo)
+            if (
+              (passTapTradeFee || passMercadoPagoFee) &&
+              finalPrice > 0 &&
+              shouldApplyGrossUpForSource(priceSource)
+            ) {
               const storeRate =
                 store?.company?.customCommissionRate !== null &&
                 store?.company?.customCommissionRate !== undefined
@@ -408,6 +521,10 @@ export class ProductsService {
                 commissionRate: storeRate,
               });
               finalPrice = Number((finalPrice * grossUpMult).toFixed(2));
+            }
+
+            if (finalPrice <= 0 && !(existingItem && Number(existingItem.price) > 0)) {
+              results.zeroPriceCount++;
             }
 
             // Resolver ubicación física (prioridad: columna del CSV por fila -> ubicación por defecto del lote)
@@ -440,54 +557,142 @@ export class ProductsService {
               resolvedLocationId = defaultStorageLocationId;
             }
 
+            let savedItemId: string;
+            let effectiveSavedPrice: number;
+
             if (existingItem) {
+              effectiveSavedPrice = finalPrice > 0 ? finalPrice : Number(existingItem.price);
               await this.prisma.inventoryItem.update({
                 where: { id: existingItem.id },
                 data: {
                   stock: existingItem.stock + item.quantity,
-                  price: finalPrice > 0 ? finalPrice : existingItem.price,
+                  price: effectiveSavedPrice,
                   ...(resolvedLocationId ? { storageLocationId: resolvedLocationId } : {}),
                 }
               });
+              savedItemId = existingItem.id;
               results.updated++;
             } else {
               if (skuLimit !== -1 && currentCount >= skuLimit) {
                 results.errors.push({
-                  index: item.originalIndex !== undefined ? item.originalIndex : i,
+                  index: item.originalIndex !== undefined ? item.originalIndex : originalPos,
                   error: `No se pudo añadir. Has alcanzado el límite de ${skuLimit} productos en catálogo de tu plan (incluye cartas y productos sellados). Actualiza tu suscripción para ampliar tu catálogo.`
                 });
                 continue;
               }
-              await this.prisma.inventoryItem.create({
+              effectiveSavedPrice = finalPrice || 0;
+              const createdItem = await this.prisma.inventoryItem.create({
                 data: {
                   storeId: storeId,
                   productId: product.id,
-                  price: finalPrice || 0,
+                  price: effectiveSavedPrice,
                   stock: item.quantity,
                   conditionId: conditionId,
                   languageId: languageId,
                   finishId: finishId || undefined,
                   storageLocationId: resolvedLocationId || undefined,
                   isPublished: false // Las cargas masivas entran pausadas por defecto
-                }
+                },
+                select: { id: true },
               });
+              savedItemId = createdItem.id;
               currentCount++;
               results.added++;
+            }
+
+            touchedItemIds.add(savedItemId);
+            if (effectiveSavedPrice > 0) {
+              const condLabel = condObj?.displayName || condObj?.name || 'NM';
+              const langLabel = langObj?.name || 'English';
+              latestSavedByProductFinish.set(productFinishKey, {
+                productId: product.id,
+                productName: product.name,
+                finishId: finishId || null,
+                finishName: finishObj?.name || 'Normal',
+                gameId,
+                savedItemId,
+                finalPrice: effectiveSavedPrice,
+                savedTotalMult: rowDeval.totalMult,
+                savedVariantLabel: `${langLabel} · ${condLabel} ($${effectiveSavedPrice.toFixed(2)})`,
+              });
             }
           }
         } else {
           results.errors.push({
-            index: item.originalIndex !== undefined ? item.originalIndex : i,
+            index: item.originalIndex !== undefined ? item.originalIndex : originalPos,
             error: `No se encontró en el catálogo maestro la carta '${item.name}' de la edición '${item.expansion}'.`
           });
         }
       } catch (err: any) {
         results.errors.push({
-          index: item.originalIndex !== undefined ? item.originalIndex : i,
+          index: item.originalIndex !== undefined ? item.originalIndex : originalPos,
           error: `Error al procesar la carta '${item.name}': ${err.message}`
         });
       }
     }
+
+    // SPEC-009: Detectar variantes hermanas preexistentes del mismo acabado que NO venían en el CSV
+    // para ofrecer recálculo opcional al usuario en <SiblingRecalculateModal /> (sin sobreescribir en silencio).
+    if (storeId && latestSavedByProductFinish.size > 0) {
+      const affectedProductIds = Array.from(
+        new Set(Array.from(latestSavedByProductFinish.values()).map((e) => e.productId)),
+      );
+      const existingStoreItems = await this.prisma.inventoryItem.findMany({
+        where: {
+          storeId,
+          productId: { in: affectedProductIds },
+        },
+        select: {
+          id: true,
+          productId: true,
+          finishId: true,
+          conditionId: true,
+          languageId: true,
+          price: true,
+        },
+      });
+
+      for (const sibling of existingStoreItems) {
+        if (touchedItemIds.has(sibling.id)) continue;
+        const key = `${sibling.productId}_${sibling.finishId || 'default'}`;
+        const latest = latestSavedByProductFinish.get(key);
+        if (!latest) continue;
+
+        const sibCond = condById.get(sibling.conditionId);
+        const sibLang = langById.get(sibling.languageId);
+        const sibDeval = resolveDevaluationMultiplierFromMaps({
+          gameId: latest.gameId,
+          conditionId: sibling.conditionId,
+          languageId: sibling.languageId,
+          isNM: isNearMintConditionName(sibCond?.name),
+          isEnglish: isEnglishLanguageName(sibLang?.name, sibLang?.code),
+          condDevalByGame,
+          langDevalByGame,
+        });
+
+        const suggestedPrice = computeProportionalSiblingPrice(
+          latest.finalPrice,
+          latest.savedTotalMult,
+          sibDeval.totalMult,
+        );
+        const currentPrice = Number(Number(sibling.price || 0).toFixed(2));
+
+        if (Math.abs(suggestedPrice - currentPrice) >= 0.01) {
+          results.siblingRecalculations.push({
+            inventoryItemId: sibling.id,
+            productName: latest.productName,
+            finishName: latest.finishName,
+            languageName: sibLang?.name || 'N/A',
+            conditionName: sibCond?.displayName || sibCond?.name || 'N/A',
+            currentPrice,
+            suggestedPrice,
+            sourceVariantLabel: latest.savedVariantLabel,
+            multiplierApplied: Number(sibDeval.totalMult.toFixed(4)),
+          });
+        }
+      }
+    }
+
     return results;
   }
 
@@ -1291,6 +1496,90 @@ export class ProductsService {
     });
   }
 
+  /**
+   * SPEC-009: Actualiza atómicamente en bloque el precio de variantes hermanas recalculadas
+   * validando ownership por tienda/holding (INV-5 e INV-6).
+   */
+  async bulkUpdateInventoryPrices(
+    items: { id: string; price: number }[],
+    userId?: string,
+    userRole?: string,
+    targetStoreId?: string,
+  ) {
+    if (!Array.isArray(items) || items.length === 0) {
+      throw new BadRequestException('Debes indicar al menos una variante para actualizar.');
+    }
+
+    const ids = Array.from(new Set(items.map((i) => i.id)));
+    const dbItems = await this.prisma.inventoryItem.findMany({
+      where: { id: { in: ids } },
+      include: {
+        store: {
+          include: {
+            members: { select: { userId: true } },
+            company: {
+              select: {
+                ownerId: true,
+                members: { select: { userId: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (dbItems.length !== ids.length) {
+      throw new NotFoundException('Una o más variantes de inventario no existen.');
+    }
+
+    for (const item of dbItems) {
+      const isAuthorized =
+        userRole === 'SUPERADMIN' ||
+        (Boolean(userId) &&
+          (item.store?.ownerId === userId ||
+            item.store?.company?.ownerId === userId ||
+            item.store?.members?.some((m) => m.userId === userId) ||
+            item.store?.company?.members?.some((m) => m.userId === userId)));
+
+      if (!isAuthorized) {
+        throw new ForbiddenException(
+          'No tienes permiso para recalcular precios de variantes de otra tienda.',
+        );
+      }
+
+      if (targetStoreId && userRole !== 'SUPERADMIN' && item.storeId && item.storeId !== targetStoreId) {
+        // Permitir si el usuario pertenece igualmente a la tienda/holding dueña del ítem
+        const belongsToHolding =
+          item.store?.ownerId === userId ||
+          item.store?.company?.ownerId === userId ||
+          item.store?.company?.members?.some((m) => m.userId === userId);
+        if (!belongsToHolding) {
+          throw new ForbiddenException(
+            'La variante no pertenece a la sucursal activa.',
+          );
+        }
+      }
+    }
+
+    const sanitized = items.map((entry) => ({
+      id: entry.id,
+      price: Number(Math.max(0.01, Number(entry.price)).toFixed(2)),
+    }));
+
+    await this.prisma.$transaction(
+      sanitized.map((entry) =>
+        this.prisma.inventoryItem.update({
+          where: { id: entry.id },
+          data: { price: entry.price },
+        }),
+      ),
+    );
+
+    return {
+      updatedCount: sanitized.length,
+    };
+  }
+
   async removeInventoryItem(id: string, userId?: string, userRole?: string) {
     const item = await this.prisma.inventoryItem.findUnique({
       where: { id },
@@ -1423,16 +1712,51 @@ export class ProductsService {
       throw new BadRequestException("No se puede crear un inventario físico sin una tienda vendedora asignada. El catálogo global es puramente referencial.");
     }
 
-    // Si la tienda está agregando (storeId != null) y el precio es 0, intentar heredar del maestro
+    // Si la tienda está agregando (storeId != null) y el precio es 0, heredar del maestro
+    // aplicando las devaluaciones reales de condición e idioma para ese juego (SPEC-009, INV-2).
     if (finalPrice === 0) {
-      const masterPrice = await this.prisma.marketPrice.findFirst({
-        where: {
-          productId,
-          finishId: finishId || null
-        }
-      });
+      const [masterPrice, productMeta, condMeta, langMeta] = await Promise.all([
+        this.prisma.marketPrice.findFirst({
+          where: {
+            productId,
+            finishId: finishId || null,
+          },
+        }),
+        this.prisma.product.findUnique({
+          where: { id: productId },
+          select: { cardDetail: { select: { gameId: true } } },
+        }),
+        this.prisma.condition.findUnique({ where: { id: conditionId }, select: { name: true } }),
+        this.prisma.language.findUnique({ where: { id: languageId }, select: { name: true, code: true } }),
+      ]);
+
       if (masterPrice && Number(masterPrice.price) > 0) {
-        finalPrice = Number(masterPrice.price);
+        let baseMaster = Number(masterPrice.price);
+        const gameId = productMeta?.cardDetail?.gameId;
+        const isNM = isNearMintConditionName(condMeta?.name);
+        const isEnglish = isEnglishLanguageName(langMeta?.name, langMeta?.code);
+
+        if (gameId && (!isNM || !isEnglish)) {
+          const [condDeval, langDeval] = await Promise.all([
+            !isNM
+              ? this.prisma.storeConditionDevaluation.findUnique({
+                  where: { storeId_conditionId_gameId: { storeId, conditionId, gameId } },
+                  select: { multiplier: true },
+                })
+              : Promise.resolve(null),
+            !isEnglish
+              ? this.prisma.storeLanguageDevaluation.findUnique({
+                  where: { storeId_languageId_gameId: { storeId, languageId, gameId } },
+                  select: { multiplier: true },
+                })
+              : Promise.resolve(null),
+          ]);
+          const condMult = condDeval && Number(condDeval.multiplier) > 0 ? Number(condDeval.multiplier) : 1.0;
+          const langMult = langDeval && Number(langDeval.multiplier) > 0 ? Number(langDeval.multiplier) : 1.0;
+          baseMaster = Number((baseMaster * condMult * langMult).toFixed(2));
+        }
+
+        finalPrice = baseMaster;
       }
     }
 

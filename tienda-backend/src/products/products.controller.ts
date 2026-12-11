@@ -7,9 +7,13 @@ import { UpdateProductDto } from './dto/update-product.dto';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
 import { BulkUploadDto } from './dto/bulk-upload.dto';
+import { BulkUpdatePricesDto } from './dto/bulk-update-prices.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { PermissionsGuard } from '../auth/guards/permissions.guard';
+import { RequirePermissions } from '../auth/decorators/permissions.decorator';
+import { Permission } from '../auth/constants/permissions.enum';
 import { Role } from '@prisma/client';
 
 @Controller('products')
@@ -311,6 +315,26 @@ export class ProductsController {
   bulkPublishStoreInventory(@Req() req: any) {
     const targetStoreId = (req.headers['x-store-id'] as string) || req.user.activeStoreId;
     return this.productsService.bulkPublishStoreInventory(req.user.userId, targetStoreId);
+  }
+
+  /**
+   * PATCH /products/inventory/bulk-prices
+   * SPEC-009: Actualización atómica en bloque de precios de variantes hermanas recalculadas.
+   */
+  @Patch('inventory/bulk-prices')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermissions(Permission.LOCAL_STOCK_MANAGE)
+  bulkUpdateInventoryPrices(
+    @Body() dto: BulkUpdatePricesDto,
+    @Req() req: any,
+  ) {
+    const targetStoreId = (req.headers['x-store-id'] as string) || req.user?.activeStoreId;
+    return this.productsService.bulkUpdateInventoryPrices(
+      dto.items,
+      req.user?.userId,
+      req.user?.role,
+      targetStoreId,
+    );
   }
 
   @Patch('inventory/:id')

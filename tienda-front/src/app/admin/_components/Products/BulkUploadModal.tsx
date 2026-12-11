@@ -11,6 +11,8 @@ import { Modal } from "@/components/ui/Modal";
 import { IconInfo, IconSliders, IconStore, IconFolder, IconCreditCard } from "@/components/ui/Icons";
 import { useActiveBranch } from "@/hooks/useActiveBranch";
 import { MERCADOPAGO_RATE_PERCENT_TEXT, PLATFORM_SELLER_COMMISSION_PERCENT } from "@/utils/paymentFees";
+import type { SiblingRecalculationCandidate } from "@/utils/tcgPrices";
+import SiblingRecalculateModal from "./SiblingRecalculateModal";
 
 export interface BulkUploadModalProps {
   isOpen: boolean;
@@ -37,6 +39,8 @@ export default function BulkUploadModal({ isOpen, onClose, categories, onSuccess
   const [storageLocations, setStorageLocations] = useState<{ id: string; name: string; code?: string | null }[]>([]);
   const [defaultStorageLocationId, setDefaultStorageLocationId] = useState<string>("");
   const [isUploading, setIsUploading] = useState(false);
+  const [siblingProposals, setSiblingProposals] = useState<SiblingRecalculationCandidate[]>([]);
+  const [isRecalculatingSiblings, setIsRecalculatingSiblings] = useState(false);
 
   useEffect(() => {
     if (!isOpen || isGlobal) return;
@@ -190,9 +194,22 @@ export default function BulkUploadModal({ isOpen, onClose, categories, onSuccess
               document.body.removeChild(link);
               showToast(t("bulk.errorMessage"), "warning");
             }
-            
+
+            if (data && data.zeroPriceCount > 0) {
+              showToast(t("bulk_zero_price_warning", { count: data.zeroPriceCount }), "warning");
+            }
+
             onSuccess();
-            onClose();
+
+            if (
+              !isGlobal &&
+              Array.isArray(data?.siblingRecalculations) &&
+              data.siblingRecalculations.length > 0
+            ) {
+              setSiblingProposals(data.siblingRecalculations);
+            } else {
+              onClose();
+            }
           } else {
             showToast(data.message || t("bulk.errorBulk"), "error");
           }
@@ -207,6 +224,34 @@ export default function BulkUploadModal({ isOpen, onClose, categories, onSuccess
         setIsUploading(false);
       }
     });
+  };
+
+  const handleConfirmSiblingRecalc = async (selected: { id: string; price: number }[]) => {
+    setIsRecalculatingSiblings(true);
+    try {
+      const res = await adminFetch(
+        "/products/inventory/bulk-prices",
+        {
+          method: "PATCH",
+          body: JSON.stringify({ items: selected }),
+        },
+        activeBranchId
+      );
+      if (res.ok) {
+        const data = await res.json().catch(() => ({ updatedCount: selected.length }));
+        showToast(t("sibling_recalc_success", { count: data.updatedCount ?? selected.length }), "success");
+        setSiblingProposals([]);
+        onSuccess();
+        onClose();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        showToast(err.message || t("sibling_recalc_error"), "error");
+      }
+    } catch {
+      showToast(tc("networkError"), "error");
+    } finally {
+      setIsRecalculatingSiblings(false);
+    }
   };
 
   const handleDownloadTemplate = () => {
@@ -224,6 +269,7 @@ export default function BulkUploadModal({ isOpen, onClose, categories, onSuccess
   };
 
   return (
+    <>
     <Modal 
       isOpen={isOpen} 
       onClose={onClose} 
@@ -284,17 +330,19 @@ export default function BulkUploadModal({ isOpen, onClose, categories, onSuccess
 
           {!isGlobal && (
             <div className="pt-2">
-              <label className="flex items-center justify-between gap-4 p-4 rounded-xl bg-white/[0.03] border border-white/10 cursor-pointer hover:border-white/20 transition-all">
+              <label className="flex items-center justify-between gap-4 p-4 rounded-xl bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-medium)] cursor-pointer hover:border-red/40 transition-all">
                 <div className="flex items-start gap-3">
                   <div className="w-8 h-8 rounded-lg bg-red/10 border border-red/20 flex items-center justify-center text-red shrink-0 mt-0.5">
                     <IconSliders className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-white uppercase tracking-wide">
+                    <p className="text-xs font-bold text-[var(--tt-text-main)] uppercase tracking-wide">
                       {t("apply_devaluation_rules_title")}
                     </p>
-                    <p className="text-[11px] text-white/45 mt-1 leading-relaxed">
-                      {t("apply_devaluation_rules_desc")}
+                    <p className="text-[11px] text-[var(--tt-text-muted)] mt-1 leading-relaxed">
+                      {applyDevaluations
+                        ? t("bulk_deval_clarification_on")
+                        : t("bulk_deval_clarification_off")}
                     </p>
                   </div>
                 </div>
@@ -305,7 +353,7 @@ export default function BulkUploadModal({ isOpen, onClose, categories, onSuccess
                     checked={applyDevaluations}
                     onChange={(e) => setApplyDevaluations(e.target.checked)}
                   />
-                  <div className="w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red"></div>
+                  <div className="w-11 h-6 bg-gray-400/30 dark:bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red"></div>
                 </div>
               </label>
 
@@ -411,5 +459,17 @@ export default function BulkUploadModal({ isOpen, onClose, categories, onSuccess
         </div>
       </div>
     </Modal>
+
+    <SiblingRecalculateModal
+      isOpen={siblingProposals.length > 0}
+      items={siblingProposals}
+      isSubmitting={isRecalculatingSiblings}
+      onConfirm={handleConfirmSiblingRecalc}
+      onKeepCurrent={() => {
+        setSiblingProposals([]);
+        onClose();
+      }}
+    />
+    </>
   );
 }

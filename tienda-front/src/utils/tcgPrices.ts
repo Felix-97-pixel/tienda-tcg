@@ -426,3 +426,289 @@ export function getConditionBadgeClass(code: string): string {
       return "badge-condition-nm";
   }
 }
+
+/* ============================================================================
+ * SPEC-009: Motor Puro de Devaluación por Juego, Inversa Matemática y Hermanas
+ * ============================================================================ */
+
+export interface DevaluationRuleLike {
+  gameId?: string | null;
+  conditionId?: string | null;
+  languageId?: string | null;
+  multiplier: number | string;
+}
+
+export interface SiblingRecalculationCandidate {
+  inventoryItemId: string;
+  productName: string;
+  finishName: string;
+  languageName: string;
+  conditionName: string;
+  currentPrice: number;
+  suggestedPrice: number;
+  sourceVariantLabel: string;
+  multiplierApplied: number;
+}
+
+export function isNearMintConditionName(name?: string | null): boolean {
+  const n = (name || "").trim().toLowerCase();
+  return n === "near_mint" || n === "near mint" || n === "nm" || n === "m/nm" || n === "nm-m";
+}
+
+export function isEnglishLanguageName(name?: string | null, code?: string | null): boolean {
+  const n = (name || "").trim().toLowerCase();
+  const c = (code || "").trim().toLowerCase();
+  return c === "en" || c === "eng" || n === "english" || n === "inglés" || n === "ingles" || n === "en";
+}
+
+/**
+ * Resuelve los multiplicadores de condición e idioma filtrados ESTRICTAMENTE por `gameId` (INV-2).
+ * Nunca mezcla reglas de otros juegos; si la tienda no configuró regla para ese juego, usa 1.0.
+ */
+export function resolveGameDevaluationMultiplier(params: {
+  gameId?: string | null;
+  conditionId?: string | null;
+  languageId?: string | null;
+  isNM: boolean;
+  isEnglish: boolean;
+  conditionDevaluations?: DevaluationRuleLike[];
+  languageDevaluations?: DevaluationRuleLike[];
+}): { condMult: number; langMult: number; totalMult: number } {
+  const {
+    gameId,
+    conditionId,
+    languageId,
+    isNM,
+    isEnglish,
+    conditionDevaluations = [],
+    languageDevaluations = [],
+  } = params;
+
+  let condMult = 1.0;
+  if (!isNM && conditionId) {
+    const exact = gameId
+      ? conditionDevaluations.find((d) => d.conditionId === conditionId && d.gameId === gameId)
+      : conditionDevaluations.find((d) => d.conditionId === conditionId);
+    const parsed = exact ? Number(exact.multiplier) : 1.0;
+    condMult = parsed > 0 && !isNaN(parsed) ? parsed : 1.0;
+  }
+
+  let langMult = 1.0;
+  if (!isEnglish && languageId) {
+    const exact = gameId
+      ? languageDevaluations.find((d) => d.languageId === languageId && d.gameId === gameId)
+      : languageDevaluations.find((d) => d.languageId === languageId);
+    const parsed = exact ? Number(exact.multiplier) : 1.0;
+    langMult = parsed > 0 && !isNaN(parsed) ? parsed : 1.0;
+  }
+
+  const rawTotal = condMult * langMult;
+  const totalMult = rawTotal > 0 && !isNaN(rawTotal) ? rawTotal : 1.0;
+
+  return { condMult, langMult, totalMult };
+}
+
+/**
+ * Infiera la referencia `NM / English` a partir de variantes ya existentes de la tienda
+ * en el MISMO acabado (`finishId`):
+ * 1) Prefiere `English + Near Mint` si existe con precio > 0.
+ * 2) En su defecto aplica la inversa matemática `item.price / itemMult` sobre la primera variante > 0.
+ */
+export function inferBaseNmEnglishFromExistingItems(params: {
+  items?: any[];
+  finishId?: string | null;
+  gameId?: string | null;
+  conditionDevaluations?: DevaluationRuleLike[];
+  languageDevaluations?: DevaluationRuleLike[];
+}): { basePrice: number; source: "STORE_NM_EN" | "STORE_INFERRED"; fromLabel: string } | null {
+  const {
+    items = [],
+    finishId,
+    gameId,
+    conditionDevaluations = [],
+    languageDevaluations = [],
+  } = params;
+
+  const targetFinish = finishId || null;
+  const sameFinish = items.filter((item: any) => {
+    const itemFinish = item.finishId || item.finish?.id || null;
+    return itemFinish === targetFinish && Number(item.price) > 0;
+  });
+
+  if (sameFinish.length === 0) return null;
+
+  const getCondName = (item: any) =>
+    item.condition_rel?.name ||
+    item.condition?.name ||
+    (typeof item.condition === "string" ? item.condition : "");
+  const getCondDisplay = (item: any) =>
+    item.condition_rel?.displayName ||
+    item.condition_rel?.name ||
+    item.condition?.displayName ||
+    item.condition?.name ||
+    "NM";
+  const getLangName = (item: any) => item.language?.name || "";
+  const getLangCode = (item: any) => item.language?.code || "";
+
+  // 1. Prioridad: variante English + Near Mint del mismo acabado
+  const nmEngItem = sameFinish.find(
+    (item: any) =>
+      isNearMintConditionName(getCondName(item)) &&
+      isEnglishLanguageName(getLangName(item), getLangCode(item))
+  );
+
+  if (nmEngItem) {
+    return {
+      basePrice: Number(Number(nmEngItem.price).toFixed(2)),
+      source: "STORE_NM_EN",
+      fromLabel: `${getLangName(nmEngItem) || "English"} · ${getCondDisplay(nmEngItem)}`,
+    };
+  }
+
+  // 2. Fallback: inversa matemática desde otra variante existente del mismo acabado
+  const fallbackItem = sameFinish[0];
+  const fallbackCondName = getCondName(fallbackItem);
+  const fallbackLangName = getLangName(fallbackItem);
+  const fallbackLangCode = getLangCode(fallbackItem);
+
+  const { totalMult } = resolveGameDevaluationMultiplier({
+    gameId,
+    conditionId: fallbackItem.conditionId,
+    languageId: fallbackItem.languageId,
+    isNM: isNearMintConditionName(fallbackCondName),
+    isEnglish: isEnglishLanguageName(fallbackLangName, fallbackLangCode),
+    conditionDevaluations,
+    languageDevaluations,
+  });
+
+  const inferredBase = Number((Number(fallbackItem.price) / totalMult).toFixed(2));
+  if (!inferredBase || inferredBase <= 0) return null;
+
+  return {
+    basePrice: inferredBase,
+    source: "STORE_INFERRED",
+    fromLabel: `${fallbackLangName || "N/A"} · ${getCondDisplay(fallbackItem)}`,
+  };
+}
+
+/**
+ * Construye la propuesta de recálculo proporcional para variantes hermanas del MISMO acabado
+ * cuando se guarda una nueva variante en el inventario de la tienda (INV-2, INV-4, INV-5).
+ * Usa `savedFinalPrice` ya guardado para conservar el mismo tratamiento de comisiones sin doble Gross-Up.
+ */
+export function buildSiblingRecalculationPlan(params: {
+  items?: any[];
+  savedItemId?: string | null;
+  savedFinalPrice: number;
+  savedConditionId: string;
+  savedLanguageId: string;
+  savedFinishId?: string | null;
+  savedVariantLabel: string;
+  productName: string;
+  finishName: string;
+  gameId?: string | null;
+  conditions: { id: string; name: string; displayName?: string | null }[];
+  languages: { id: string; name: string; code?: string | null }[];
+  conditionDevaluations?: DevaluationRuleLike[];
+  languageDevaluations?: DevaluationRuleLike[];
+}): SiblingRecalculationCandidate[] {
+  const {
+    items = [],
+    savedItemId,
+    savedFinalPrice,
+    savedConditionId,
+    savedLanguageId,
+    savedFinishId,
+    savedVariantLabel,
+    productName,
+    finishName,
+    gameId,
+    conditions,
+    languages,
+    conditionDevaluations = [],
+    languageDevaluations = [],
+  } = params;
+
+  if (!savedFinalPrice || savedFinalPrice <= 0) return [];
+
+  const savedCond = conditions.find((c) => c.id === savedConditionId);
+  const savedLang = languages.find((l) => l.id === savedLanguageId);
+
+  const { totalMult: savedMult } = resolveGameDevaluationMultiplier({
+    gameId,
+    conditionId: savedConditionId,
+    languageId: savedLanguageId,
+    isNM: isNearMintConditionName(savedCond?.name),
+    isEnglish: isEnglishLanguageName(savedLang?.name, savedLang?.code),
+    conditionDevaluations,
+    languageDevaluations,
+  });
+
+  const impliedNmPrice = savedFinalPrice / savedMult;
+  const targetFinish = savedFinishId || null;
+
+  const proposals: SiblingRecalculationCandidate[] = [];
+
+  for (const item of items) {
+    if (savedItemId && item.id === savedItemId) continue;
+    const itemFinish = item.finishId || item.finish?.id || null;
+    if (itemFinish !== targetFinish) continue;
+
+    // Ignorar la misma combinación exacta si aún no tenía savedItemId
+    if (
+      item.conditionId === savedConditionId &&
+      item.languageId === savedLanguageId &&
+      itemFinish === targetFinish
+    ) {
+      continue;
+    }
+
+    const condObj = conditions.find((c) => c.id === item.conditionId);
+    const langObj = languages.find((l) => l.id === item.languageId);
+
+    const condName =
+      condObj?.name ||
+      item.condition_rel?.name ||
+      item.condition?.name ||
+      "";
+    const condDisplay =
+      condObj?.displayName ||
+      condObj?.name ||
+      item.condition_rel?.displayName ||
+      item.condition_rel?.name ||
+      item.condition?.displayName ||
+      item.condition?.name ||
+      "N/A";
+    const langName = langObj?.name || item.language?.name || "N/A";
+    const langCode = langObj?.code || item.language?.code || "";
+
+    const { totalMult: siblingMult } = resolveGameDevaluationMultiplier({
+      gameId,
+      conditionId: item.conditionId,
+      languageId: item.languageId,
+      isNM: isNearMintConditionName(condName),
+      isEnglish: isEnglishLanguageName(langName, langCode),
+      conditionDevaluations,
+      languageDevaluations,
+    });
+
+    const suggestedPrice = Number(Math.max(0.01, impliedNmPrice * siblingMult).toFixed(2));
+    const currentPrice = Number(Number(item.price || 0).toFixed(2));
+
+    if (Math.abs(suggestedPrice - currentPrice) < 0.01) continue;
+
+    proposals.push({
+      inventoryItemId: item.id,
+      productName,
+      finishName: item.finish?.name || finishName || "Normal",
+      languageName: langName,
+      conditionName: condDisplay,
+      currentPrice,
+      suggestedPrice,
+      sourceVariantLabel: savedVariantLabel,
+      multiplierApplied: Number(siblingMult.toFixed(4)),
+    });
+  }
+
+  return proposals;
+}

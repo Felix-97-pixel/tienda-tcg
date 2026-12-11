@@ -14,10 +14,17 @@ import { Product } from "@/types/product";
 import { useActiveBranch } from "@/hooks/useActiveBranch";
 import { IconStore, IconCheck, IconTrash, IconAlertTriangle, IconInfo, IconChevronUp, IconChevronDown, IconSliders, IconFolder, IconPlus, IconCreditCard } from "@/components/ui/Icons";
 import {
+  buildSiblingRecalculationPlan,
   calculateStorePricingBreakdown,
   getCommissionTransferMultiplier,
+  inferBaseNmEnglishFromExistingItems,
+  isEnglishLanguageName,
+  isNearMintConditionName,
+  resolveGameDevaluationMultiplier,
   resolveGameExchangeRate,
+  type SiblingRecalculationCandidate,
 } from "@/utils/tcgPrices";
+import SiblingRecalculateModal from "./SiblingRecalculateModal";
 import {
   MERCADOPAGO_RATE_PERCENT_TEXT,
   PLATFORM_SELLER_COMMISSION_NET,
@@ -101,9 +108,9 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
     setProduct(initialProduct);
   }, [initialProduct, isOpen]);
 
-  const [languages, setLanguages] = useState<{ id: string, name: string }[]>([]);
-  const [conditions, setConditions] = useState<{ id: string, name: string, displayName?: string | null }[]>([]);
-  const [finishes, setFinishes] = useState<{ id: string, name: string }[]>([]);
+  const [languages, setLanguages] = useState<{ id: string; name: string; code?: string | null }[]>([]);
+  const [conditions, setConditions] = useState<{ id: string; name: string; displayName?: string | null }[]>([]);
+  const [finishes, setFinishes] = useState<{ id: string; name: string }[]>([]);
   const [storageLocations, setStorageLocations] = useState<{ id: string; name: string; code?: string | null; type?: string }[]>([]);
   const [quickFolderName, setQuickFolderName] = useState("");
   const [showQuickFolder, setShowQuickFolder] = useState(false);
@@ -116,9 +123,42 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
     stock: 0
   });
 
+  // SPEC-009: Control explícito de devaluación + referencia NM/English + prevención doble Gross-Up + modal hermanas
+  const [useDevaluationRules, setUseDevaluationRules] = useState<boolean>(true);
+  const [refNmEnglishPrice, setRefNmEnglishPrice] = useState<number>(0);
+  const [priceSourceInfo, setPriceSourceInfo] = useState<{
+    kind: "MARKET_PRICE" | "STORE_NM_EN" | "STORE_INFERRED" | "MANUAL";
+    price: number;
+    label?: string;
+  }>({ kind: "MANUAL", price: 0 });
+  const [siblingProposals, setSiblingProposals] = useState<SiblingRecalculationCandidate[]>([]);
+  const [isRecalculatingSiblings, setIsRecalculatingSiblings] = useState<boolean>(false);
+
   // 2 switches independientes ON por defecto (traspasar al precio final para que la tienda reciba su precio base íntegro)
   const [passTapTradeFee, setPassTapTradeFee] = useState<boolean>(true);
   const [passMercadoPagoFee, setPassMercadoPagoFee] = useState<boolean>(true);
+
+  const activeGameId: string | null =
+    product?.cardDetail?.gameId ||
+    (product as any)?.cardDetail?.gameRel?.id ||
+    (product as any)?.gameId ||
+    null;
+
+  const selectedCondObj = conditions.find((c) => c.id === newVariation.conditionId);
+  const selectedLangObj = languages.find((l) => l.id === newVariation.languageId);
+  const isSelectedNM = isNearMintConditionName(selectedCondObj?.name);
+  const isSelectedEnglish = isEnglishLanguageName(selectedLangObj?.name, selectedLangObj?.code);
+  const isVariantNonDefault = Boolean(selectedCondObj && selectedLangObj && (!isSelectedNM || !isSelectedEnglish));
+
+  const currentDeval = resolveGameDevaluationMultiplier({
+    gameId: activeGameId,
+    conditionId: newVariation.conditionId,
+    languageId: newVariation.languageId,
+    isNM: isSelectedNM,
+    isEnglish: isSelectedEnglish,
+    conditionDevaluations: devaluations,
+    languageDevaluations: languageDevaluations,
+  });
 
   const formatPriceVal = (val: number) => {
     if (!val) return "0";
@@ -133,43 +173,72 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
     PLATFORM_SELLER_COMMISSION_NET
   );
 
+  // SPEC-009: Auto-resolución en cascada al cambiar idioma, condición, acabado o toggle de devaluaciones
+  // (MarketPrice -> Store English NM -> Inversa matemática de otra variante -> Manual libre; nunca bloquea input)
   useEffect(() => {
-    if (newVariation.conditionId && newVariation.languageId && product?.items) {
-      const selectedCond = conditions.find(c => c.id === newVariation.conditionId);
-      const selectedLang = languages.find(l => l.id === newVariation.languageId);
+    if (!newVariation.conditionId || !newVariation.languageId || !product) return;
 
-      if (selectedCond && selectedLang) {
-        const isNM = selectedCond.name.toLowerCase() === "near_mint" || selectedCond.name.toLowerCase() === "near mint" || selectedCond.name.toLowerCase() === "nm";
-        const isEnglish = selectedLang.name.toLowerCase() === "english" || selectedLang.name.toLowerCase() === "inglés" || selectedLang.name.toLowerCase() === "ingles";
-        
-        if (!isNM || !isEnglish) {
-          const nmEngItem = product.items.find((item: any) => 
-            item.finishId === newVariation.finishId && 
-            (item.condition?.name?.toLowerCase() === "near_mint" || item.condition?.name?.toLowerCase() === "near mint" || item.condition?.name?.toLowerCase() === "nm") &&
-            (item.language?.name?.toLowerCase() === "english" || item.language?.name?.toLowerCase() === "inglés" || item.language?.name?.toLowerCase() === "ingles")
-          );
+    const targetFinish = newVariation.finishId || null;
+    const marketPriceObj =
+      product.marketPrices?.find((mp: any) => (mp.finishId || mp.finish?.id || null) === targetFinish) ||
+      product.marketPrices?.find((mp: any) => !mp.finishId) ||
+      product.marketPrices?.[0];
+    const marketVal = marketPriceObj ? Number(marketPriceObj.price) : 0;
 
-          if (nmEngItem) {
-            let finalMultiplier = 1;
+    const existingRef = inferBaseNmEnglishFromExistingItems({
+      items: product.items,
+      finishId: targetFinish,
+      gameId: activeGameId,
+      conditionDevaluations: devaluations,
+      languageDevaluations: languageDevaluations,
+    });
 
-            if (!isNM) {
-              const condDeval = devaluations.find(d => d.conditionId === newVariation.conditionId);
-              if (condDeval) finalMultiplier *= Number(condDeval.multiplier);
-            }
+    let resolvedBase = 0;
+    let resolvedKind: "MARKET_PRICE" | "STORE_NM_EN" | "STORE_INFERRED" | "MANUAL" = "MANUAL";
+    let resolvedLabel: string | undefined;
 
-            if (!isEnglish) {
-              const langDeval = languageDevaluations.find(d => d.languageId === newVariation.languageId);
-              if (langDeval) finalMultiplier *= Number(langDeval.multiplier);
-            }
-
-            setNewVariation(prev => ({ ...prev, price: Number((nmEngItem.price * finalMultiplier).toFixed(2)) }));
-          } else {
-            setNewVariation(prev => ({ ...prev, price: 0 }));
-          }
-        }
-      }
+    if (marketVal > 0) {
+      resolvedBase = Number(marketVal.toFixed(2));
+      resolvedKind = "MARKET_PRICE";
+    } else if (existingRef && existingRef.basePrice > 0) {
+      resolvedBase = existingRef.basePrice;
+      resolvedKind = existingRef.source;
+      resolvedLabel = existingRef.fromLabel;
     }
-  }, [newVariation.conditionId, newVariation.languageId, newVariation.finishId, conditions, languages, product?.items, devaluations, languageDevaluations]);
+
+    setPriceSourceInfo({ kind: resolvedKind, price: resolvedBase, label: resolvedLabel });
+    setRefNmEnglishPrice(resolvedBase);
+
+    // INV-4: Si viene de un ítem ya guardado en tienda, apagar switches para evitar doble Gross-Up;
+    // si viene de MarketPrice o manual desde cero, mantener ON por defecto.
+    if (resolvedKind === "STORE_NM_EN" || resolvedKind === "STORE_INFERRED") {
+      setPassTapTradeFee(false);
+      setPassMercadoPagoFee(false);
+    } else {
+      setPassTapTradeFee(true);
+      setPassMercadoPagoFee(true);
+    }
+
+    if (resolvedBase > 0) {
+      const effectiveMult = useDevaluationRules ? currentDeval.totalMult : 1.0;
+      setNewVariation((prev) => ({
+        ...prev,
+        price: Number((resolvedBase * effectiveMult).toFixed(2)),
+      }));
+    }
+  }, [
+    newVariation.conditionId,
+    newVariation.languageId,
+    newVariation.finishId,
+    useDevaluationRules,
+    activeGameId,
+    currentDeval.totalMult,
+    product?.id,
+    product?.items,
+    product?.marketPrices,
+    devaluations,
+    languageDevaluations,
+  ]);
 
   useEffect(() => {
     if (isOpen && product) {
@@ -239,10 +308,41 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
       }, activeBranchId);
 
       if (res.ok) {
+        const createdItem = await res.json().catch(() => null);
+        const savedPriceNum = Number(createdItem?.price ?? finalSavedPrice) || 0;
+        const finishName =
+          finishes.find((f) => f.id === newVariation.finishId)?.name || "Normal";
+        const condLabel = selectedCondObj?.displayName || selectedCondObj?.name || "NM";
+        const langLabel = selectedLangObj?.name || "English";
+
+        // SPEC-009: Evaluar si existen variantes hermanas previas del mismo acabado que difieran del valor proporcional
+        const proposals = buildSiblingRecalculationPlan({
+          items: product?.items || [],
+          savedItemId: createdItem?.id || null,
+          savedFinalPrice: savedPriceNum,
+          savedConditionId: newVariation.conditionId,
+          savedLanguageId: newVariation.languageId,
+          savedFinishId: newVariation.finishId || null,
+          savedVariantLabel: `${langLabel} · ${condLabel} ($${savedPriceNum.toFixed(2)})`,
+          productName: product!.name,
+          finishName,
+          gameId: activeGameId,
+          conditions,
+          languages,
+          conditionDevaluations: devaluations,
+          languageDevaluations: languageDevaluations,
+        });
+
         showToast(t("inventory.successAdd"), "success");
         setNewVariation({ languageId: "", conditionId: "", finishId: "", storageLocationId: "", price: 0, stock: 0 });
+        setRefNmEnglishPrice(0);
+        setPriceSourceInfo({ kind: "MANUAL", price: 0 });
         await refreshProduct();
         onSuccess();
+
+        if (proposals.length > 0) {
+          setSiblingProposals(proposals);
+        }
       } else {
         try {
           const errorData = await res.json();
@@ -253,6 +353,34 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
       }
     } catch (err) {
       showToast(tc("networkError"), "error");
+    }
+  };
+
+  const handleConfirmSiblingRecalc = async (selected: { id: string; price: number }[]) => {
+    setIsRecalculatingSiblings(true);
+    try {
+      const res = await adminFetch(
+        "/products/inventory/bulk-prices",
+        {
+          method: "PATCH",
+          body: JSON.stringify({ items: selected }),
+        },
+        activeBranchId
+      );
+      if (res.ok) {
+        const data = await res.json().catch(() => ({ updatedCount: selected.length }));
+        showToast(t("sibling_recalc_success", { count: data.updatedCount ?? selected.length }), "success");
+        setSiblingProposals([]);
+        await refreshProduct();
+        onSuccess();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        showToast(err.message || t("sibling_recalc_error"), "error");
+      }
+    } catch {
+      showToast(tc("networkError"), "error");
+    } finally {
+      setIsRecalculatingSiblings(false);
     }
   };
 
@@ -357,18 +485,18 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
             )}
 
             {/* Añadir Nueva Variación (Colapsable) */}
-            <div className="bg-[#111318] p-5 rounded-2xl border border-stroke mb-8 transition-all">
+            <div className="bg-[var(--tt-bg-surface)] p-5 rounded-2xl border border-[var(--tt-border-medium)] mb-8 transition-all">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <h4 className="text-sm font-bold text-white">{t("inventory.addVariation")}</h4>
-                  <span className="text-[11px] text-gray-400">
+                  <h4 className="text-sm font-bold text-[var(--tt-text-main)]">{t("inventory.addVariation")}</h4>
+                  <span className="text-[11px] text-[var(--tt-text-muted)]">
                     {isAddFormOpen ? t("collapse_hint_open") : t("collapse_hint_closed")}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsAddFormOpen(!isAddFormOpen)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10 text-white/80 hover:text-white transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--tt-bg-subtle)] hover:bg-[var(--tt-border-subtle)] border border-[var(--tt-border-medium)] text-[var(--tt-text-main)] transition-all cursor-pointer"
                 >
                   {isAddFormOpen ? (
                     <>
@@ -421,16 +549,13 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
                     step="0.01"
                     min="0"
                     value={newVariation.price}
-                    disabled={(() => {
-                      if (!newVariation.conditionId || !newVariation.languageId) return false;
-                      const selectedCond = conditions.find(c => c.id === newVariation.conditionId);
-                      const selectedLang = languages.find(l => l.id === newVariation.languageId);
-                      if (!selectedCond || !selectedLang) return false;
-                      const isNM = selectedCond.name.toLowerCase() === "near_mint" || selectedCond.name.toLowerCase() === "near mint" || selectedCond.name.toLowerCase() === "nm";
-                      const isEnglish = selectedLang.name.toLowerCase() === "english" || selectedLang.name.toLowerCase() === "inglés" || selectedLang.name.toLowerCase() === "ingles";
-                      return !(isNM && isEnglish);
-                    })()}
-                    onChange={(e) => setNewVariation({ ...newVariation, price: Number(e.target.value) })}
+                    onChange={(e) => {
+                      const nextVal = Number(e.target.value);
+                      setNewVariation({ ...newVariation, price: nextVal });
+                      if (isVariantNonDefault && useDevaluationRules && currentDeval.totalMult > 0) {
+                        setRefNmEnglishPrice(Number((nextVal / currentDeval.totalMult).toFixed(2)));
+                      }
+                    }}
                   />
                 </div>
                 <div>
@@ -442,6 +567,109 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
                   />
                 </div>
               </div>
+
+              {/* SPEC-009: Asistente de Devaluación por Juego + Referencia NM/English (siempre opcional, nunca bloquea) */}
+              {isVariantNonDefault && (
+                <div className="mb-4 p-3.5 rounded-xl bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-medium)] space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">
+                        <IconSliders className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-xs font-bold text-[var(--tt-text-main)] block">
+                          {t("use_game_devaluations_title")}
+                        </span>
+                        <span className="text-[11px] text-[var(--tt-text-muted)] block leading-snug">
+                          {useDevaluationRules
+                            ? t("use_game_devaluations_on", {
+                                pct: Math.round(currentDeval.totalMult * 100),
+                                condPct: Math.round(currentDeval.condMult * 100),
+                                langPct: Math.round(currentDeval.langMult * 100),
+                              })
+                            : t("use_game_devaluations_off")}
+                        </span>
+                      </div>
+                    </div>
+                    <Switch
+                      checked={useDevaluationRules}
+                      onChange={(e) => setUseDevaluationRules(e.target.checked)}
+                    />
+                  </div>
+
+                  {useDevaluationRules && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-[var(--tt-border-subtle)] items-center">
+                      <div>
+                        <Input
+                          label={t("ref_nm_en_label", { currency: baseCurrency })}
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          placeholder={t("ref_nm_en_placeholder")}
+                          value={refNmEnglishPrice || ""}
+                          onChange={(e) => {
+                            const refVal = Number(e.target.value) || 0;
+                            setRefNmEnglishPrice(refVal);
+                            setNewVariation((prev) => ({
+                              ...prev,
+                              price: Number((refVal * currentDeval.totalMult).toFixed(2)),
+                            }));
+                            // Si el usuario escribe su propia base manual NM/EN, rehabilitar switches por defecto
+                            if (priceSourceInfo.kind === "MANUAL") {
+                              setPassTapTradeFee(true);
+                              setPassMercadoPagoFee(true);
+                            }
+                          }}
+                        />
+                      </div>
+                      <div className="text-[11px] text-[var(--tt-text-muted)] space-y-1">
+                        <div className="flex items-start gap-1.5">
+                          <IconInfo className="w-3.5 h-3.5 text-sky-500 shrink-0 mt-0.5" />
+                          <span>
+                            {priceSourceInfo.kind === "MARKET_PRICE"
+                              ? t("price_source_market", { price: priceSourceInfo.price.toFixed(2), currency: baseCurrency })
+                              : priceSourceInfo.kind === "STORE_NM_EN"
+                              ? t("price_source_store_nm", {
+                                  label: priceSourceInfo.label || "English · NM",
+                                  price: priceSourceInfo.price.toFixed(2),
+                                  currency: baseCurrency,
+                                })
+                              : priceSourceInfo.kind === "STORE_INFERRED"
+                              ? t("price_source_store_inferred", {
+                                  label: priceSourceInfo.label || "N/A",
+                                  price: priceSourceInfo.price.toFixed(2),
+                                  currency: baseCurrency,
+                                })
+                              : t("price_source_manual")}
+                          </span>
+                        </div>
+                        {(priceSourceInfo.kind === "STORE_NM_EN" || priceSourceInfo.kind === "STORE_INFERRED") && (
+                          <p className="text-[11px] text-amber-600 dark:text-amber-400 font-medium pl-5">
+                            {t("derived_grossup_notice")}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Aviso visible también si se añade English+NM inferida desde otra variante existente (INV-4) */}
+              {!isVariantNonDefault && priceSourceInfo.kind === "STORE_INFERRED" && (
+                <div className="mb-4 flex items-start gap-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-700 dark:text-amber-300">
+                  <IconInfo className="w-4 h-4 shrink-0 mt-0.5 text-amber-500" />
+                  <div>
+                    <span className="font-semibold block">
+                      {t("price_source_store_inferred", {
+                        label: priceSourceInfo.label || "N/A",
+                        price: priceSourceInfo.price.toFixed(2),
+                        currency: baseCurrency,
+                      })}
+                    </span>
+                    <span>{t("derived_grossup_notice")}</span>
+                  </div>
+                </div>
+              )}
 
               {/* Ubicación Física (Carpeta / Caja) opcional + Creación Rápida Inline */}
               <div className="mb-4 p-3 rounded-xl bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-medium)] flex flex-col sm:flex-row sm:items-end gap-3">
@@ -737,6 +965,16 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
           </>
         )}
       </Modal>
+
+      {/* Modal de confirmación de recálculo de variantes hermanas (SPEC-009) */}
+      <SiblingRecalculateModal
+        isOpen={siblingProposals.length > 0}
+        items={siblingProposals}
+        currencyLabel={baseCurrency}
+        isSubmitting={isRecalculatingSiblings}
+        onConfirm={handleConfirmSiblingRecalc}
+        onKeepCurrent={() => setSiblingProposals([])}
+      />
 
       {/* Modal de confirmación de eliminación */}
       <Modal isOpen={!!itemToDelete} onClose={() => setItemToDelete(null)} title={t("confirm_delete_title")}>
