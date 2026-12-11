@@ -85,8 +85,15 @@ export class PaymentsController {
    */
   @Get('mp/checkout-session/:orderId')
   @UseGuards(OptionalJwtAuthGuard)
-  getSplitCheckoutSession(@Param('orderId') orderId: string) {
-    return this.mpWebhookService.getCheckoutSession(orderId);
+  getSplitCheckoutSession(
+    @Param('orderId') orderId: string,
+    @Req() req: Request & { user?: { userId?: string; role?: string } },
+  ) {
+    return this.mpWebhookService.getCheckoutSession(
+      orderId,
+      req.user?.userId,
+      req.user?.role,
+    );
   }
 
   /**
@@ -140,18 +147,26 @@ export class PaymentsController {
   /**
    * POST /payments/mp/cancel-pending/:orderId
    * Cancela sub-órdenes aún PENDING y libera su StockReservation al instante.
+   * Protegido contra IDOR: requiere ser el usuario dueño de la orden, SUPERADMIN o presentar sessionToken HMAC válido.
    */
   @Post('mp/cancel-pending/:orderId')
   @UseGuards(OptionalJwtAuthGuard)
   @HttpCode(HttpStatus.OK)
-  cancelPendingSplitOrder(@Param('orderId') orderId: string) {
-    return this.mpWebhookService.cancelPendingVendorOrders(orderId);
+  cancelPendingSplitOrder(
+    @Param('orderId') orderId: string,
+    @Body() body: { sessionToken?: string } = {},
+    @Req() req: Request & { user?: { userId?: string; role?: string } },
+  ) {
+    return this.mpWebhookService.cancelPendingVendorOrders(orderId, {
+      userId: req.user?.userId,
+      role: req.user?.role,
+      sessionToken: body?.sessionToken,
+    });
   }
 
-  /**
-   * POST /payments/create-preference
-   * Inicia una transacción de Checkout Pro con Mercado Pago (legacy / redirección directa)
-   */
+  /* LEGACY_PAYMENT_DISABLED_MVP: Endpoints heredados de cobro centralizado desactivados.
+   * El único flujo oficial en producción es Mercado Pago Split (`POST /payments/mp/split-checkout`).
+   *
   @Post('create-preference')
   @UseGuards(OptionalJwtAuthGuard)
   async createPreference(
@@ -169,9 +184,6 @@ export class PaymentsController {
     );
   }
 
-  /**
-   * POST /payments/process
-   */
   @Post('process')
   @UseGuards(OptionalJwtAuthGuard)
   async processTransaction(
@@ -184,6 +196,7 @@ export class PaymentsController {
     );
     return this.commandBus.execute(new ProcessPaymentCommand(dto, userId));
   }
+  */
 
   /* WEBPAY_DISABLED_MVP: Endpoints de Transbank Webpay Plus comentados temporalmente
    * para lanzamiento exclusivo con Mercado Pago Split (0% fondos de terceros en cuenta TapTrade).

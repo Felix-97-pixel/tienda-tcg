@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import {
+  IsArray,
   IsEmail,
   IsNotEmpty,
   IsNumber,
@@ -85,6 +86,11 @@ export class CreateOrderDto {
   @IsObject()
   @IsNotEmpty()
   storeShippingProviders: Record<string, string>;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  couponCodes?: string[];
 
   // Mercado Pago Fields for Custom Checkout (opcionales para Webpay Plus)
   @IsString()

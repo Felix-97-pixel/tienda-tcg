@@ -49,6 +49,7 @@ interface SplitCheckoutSessionData {
   productsTotal: number;
   shippingTotal: number;
   expiresAt: string | null;
+  sessionToken?: string;
   vendorPayments: VendorPaymentSlot[];
 }
 
@@ -76,6 +77,13 @@ export default function SplitCheckoutSessionPage() {
         throw new Error(t("error_not_found"));
       }
       const data: SplitCheckoutSessionData = await res.json();
+      if (data.sessionToken && typeof window !== "undefined") {
+        try {
+          sessionStorage.setItem(`tt_split_token_${orderId}`, data.sessionToken);
+        } catch {
+          // ignore storage errors
+        }
+      }
       setSession(data);
 
       if (data.expiresAt) {
@@ -135,9 +143,19 @@ export default function SplitCheckoutSessionPage() {
   const handleCancelPending = async () => {
     setCancelling(true);
     try {
+      let storedToken: string | undefined = session?.sessionToken;
+      if (!storedToken && typeof window !== "undefined") {
+        try {
+          storedToken = sessionStorage.getItem(`tt_split_token_${orderId}`) || undefined;
+        } catch {
+          // ignore
+        }
+      }
       await fetch(`${API_URL}/payments/mp/cancel-pending/${orderId}`, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
         credentials: "include",
+        body: JSON.stringify({ sessionToken: storedToken }),
       });
       await loadSession();
     } finally {

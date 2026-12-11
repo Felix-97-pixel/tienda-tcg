@@ -64,25 +64,25 @@ export class ListOrdersHandler implements IQueryHandler<ListOrdersQuery> {
         ? Promise.all([
             this.prisma.order.count({
               where: {
-                status: 'PAID',
+                status: { in: ['PAID', 'PARTIALLY_PAID'] },
                 vendorOrders: {
-                  some: { storeId, deliveryStatus: { not: 'DISPATCHED' } },
+                  some: { storeId, status: 'PAID', deliveryStatus: { not: 'DISPATCHED' } },
                 },
               },
             }),
             this.prisma.order.count({
               where: {
-                status: 'PAID',
+                status: { in: ['PAID', 'PARTIALLY_PAID'] },
                 vendorOrders: {
-                  some: { storeId, deliveryStatus: 'DISPATCHED' },
+                  some: { storeId, status: 'PAID', deliveryStatus: 'DISPATCHED' },
                 },
               },
             }),
             this.prisma.order.count({
               where: {
-                status: 'PAID',
+                status: { in: ['PAID', 'PARTIALLY_PAID'] },
                 vendorOrders: {
-                  some: { storeId },
+                  some: { storeId, status: 'PAID' },
                 },
               },
             }),

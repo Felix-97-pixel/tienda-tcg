@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useDispatch } from "react-redux";
 import { useTranslations } from "next-intl";
 import { removeAllItemsFromCart } from "@/redux/features/cart-slice";
-import { IconBox, IconStore, IconCheck, IconX } from "@/components/ui/Icons";
+import { API_URL } from "@/utils/api";
+import { IconBox, IconStore, IconCheck, IconX, IconClock } from "@/components/ui/Icons";
 
 type OrderDetail = {
   id: string;
@@ -40,9 +41,18 @@ type OrderDetail = {
   } | null;
 };
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+type Status = "success" | "pending" | "failed" | "cancelled" | "timeout" | "error" | "loading";
 
-type Status = "success" | "failed" | "cancelled" | "timeout" | "error" | "loading";
+function normalizeMpStatus(rawStatus: string | null, collectionStatus: string | null): Status | null {
+  const value = (rawStatus || collectionStatus || "").toLowerCase().trim();
+  if (!value) return null;
+  if (value === "approved" || value === "success") return "success";
+  if (value === "pending" || value === "in_process" || value === "authorized") return "pending";
+  if (value === "cancelled") return "cancelled";
+  if (value === "timeout") return "timeout";
+  if (value === "rejected" || value === "failed" || value === "null") return "failed";
+  return null;
+}
 
 const PaymentResultPage = () => {
   const t = useTranslations("checkout.result");
@@ -103,16 +113,7 @@ const PaymentResultPage = () => {
     */
 
     // Caso Mercado Pago Split (Verificación server-side obligatoria contra API MP — INV-3)
-    const effectiveStatus = (
-      statusParam ||
-      (mpStatus === "approved"
-        ? "success"
-        : mpStatus === "rejected"
-        ? "failed"
-        : mpStatus === "pending"
-        ? "failed"
-        : null)
-    ) as Status | null;
+    const effectiveStatus = normalizeMpStatus(mpStatus, mpCollectionStatus);
     const effectiveOrderId = orderId || mpExternalReference;
     const targetVendorOrderId = vendorOrderIdParam || mpExternalReference;
 
@@ -143,8 +144,13 @@ const PaymentResultPage = () => {
       })
         .then((r) => (r.ok ? r.json() : null))
         .then((verifyData) => {
-          const verifiedPaid = verifyData?.status === "PAID";
-          finalizeAndFetchOrder(verifiedPaid ? "success" : effectiveStatus || "failed");
+          if (verifyData?.status === "PAID") {
+            finalizeAndFetchOrder("success");
+          } else if (verifyData?.status === "pending" || verifyData?.status === "in_process") {
+            finalizeAndFetchOrder("pending");
+          } else {
+            finalizeAndFetchOrder(effectiveStatus || "failed");
+          }
         })
         .catch(() => {
           finalizeAndFetchOrder(effectiveStatus || "failed");
@@ -154,6 +160,30 @@ const PaymentResultPage = () => {
 
     if (effectiveStatus) {
       finalizeAndFetchOrder(effectiveStatus);
+      return;
+    }
+
+    if (effectiveOrderId) {
+      // Si llegó orderId desde back_urls sin status explícito, consultar el estado real de la orden en backend
+      fetch(`${API_URL}/payments/order/${effectiveOrderId}`, { credentials: "include" })
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then((ord: OrderDetail) => {
+          setOrder(ord);
+          const resolved: Status =
+            ord.status === "PAID" || ord.status === "PARTIALLY_PAID"
+              ? "success"
+              : ord.status === "PENDING"
+              ? "pending"
+              : "failed";
+          setStatus(resolved);
+          if (resolved === "success") {
+            dispatch(removeAllItemsFromCart());
+          }
+        })
+        .catch(() => {
+          setFetchError(true);
+          setStatus("failed");
+        });
       return;
     }
 
@@ -167,6 +197,7 @@ const PaymentResultPage = () => {
     orderId,
     vendorOrderIdParam,
     mpStatus,
+    mpCollectionStatus,
     mpPaymentId,
     mpExternalReference,
     dispatch,
@@ -186,13 +217,14 @@ const PaymentResultPage = () => {
   }
 
   const isSuccess = status === "success";
+  const isPending = status === "pending";
 
   return (
     <div className="bg-[var(--tt-bg-canvas)] min-h-screen text-[var(--tt-text-main)] pt-28 md:pt-36 pb-24 relative overflow-hidden transition-colors duration-200">
       {/* Ambient background light */}
       <div
         className={`absolute top-20 left-1/3 w-[600px] h-[350px] blur-[150px] pointer-events-none rounded-full ${
-          isSuccess ? "bg-emerald-600/10" : "bg-red-600/10"
+          isSuccess ? "bg-emerald-600/10" : isPending ? "bg-amber-500/10" : "bg-red-600/10"
         }`}
       ></div>
 
@@ -213,6 +245,8 @@ const PaymentResultPage = () => {
             className={`p-8 text-center relative border-b border-[var(--tt-border-medium)] ${
               isSuccess
                 ? "bg-gradient-to-b from-emerald-500/10 to-transparent dark:from-emerald-950/60 dark:to-[#0E121B]"
+                : isPending
+                ? "bg-gradient-to-b from-amber-500/10 to-transparent dark:from-amber-950/50 dark:to-[#0E121B]"
                 : "bg-gradient-to-b from-red-500/10 to-transparent dark:from-red-950/60 dark:to-[#0E121B]"
             }`}
           >
@@ -221,27 +255,43 @@ const PaymentResultPage = () => {
                 className={`w-20 h-20 rounded-2xl flex items-center justify-center text-4xl shadow-xl border ${
                   isSuccess
                     ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-500 dark:text-emerald-400"
+                    : isPending
+                    ? "bg-amber-500/15 border-amber-500/30 text-amber-500 dark:text-amber-400"
                     : "bg-red-500/15 border-red-500/30 text-red"
                 }`}
               >
-                {isSuccess ? <IconCheck className="w-8 h-8 text-emerald-500 dark:text-emerald-400" /> : <IconX className="w-8 h-8 text-red" />}
+                {isSuccess ? (
+                  <IconCheck className="w-8 h-8 text-emerald-500 dark:text-emerald-400" />
+                ) : isPending ? (
+                  <IconClock className="w-8 h-8 text-amber-500 dark:text-amber-400" />
+                ) : (
+                  <IconX className="w-8 h-8 text-red" />
+                )}
               </div>
             </div>
 
             <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-2 border ${
               isSuccess
                 ? "bg-emerald-500/10 text-emerald-500 dark:text-emerald-300 border-emerald-500/30"
+                : isPending
+                ? "bg-amber-500/10 text-amber-600 dark:text-amber-300 border-amber-500/30"
                 : "bg-red-500/10 text-red border-red-500/30"
             }`}>
               <span>●</span>
               <span>
-                {isSuccess ? t("payment_approved") : t("transaction_failed")}
+                {isSuccess
+                  ? t("payment_approved")
+                  : isPending
+                  ? t("payment_pending_badge")
+                  : t("transaction_failed")}
               </span>
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-black text-[var(--tt-text-main)] tracking-tight mb-2">
               {isSuccess
                 ? t("thank_you_title")
+                : isPending
+                ? t("pending_title")
                 : status === "cancelled"
                 ? t("cancelled_title")
                 : status === "timeout"
@@ -251,6 +301,8 @@ const PaymentResultPage = () => {
             <p className="text-[var(--tt-text-muted)] text-sm max-w-md mx-auto">
               {isSuccess
                 ? t("thank_you_desc")
+                : isPending
+                ? t("pending_desc")
                 : status === "cancelled"
                 ? t("cancelled_desc")
                 : status === "timeout"

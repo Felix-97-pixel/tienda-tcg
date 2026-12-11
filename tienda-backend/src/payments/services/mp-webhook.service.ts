@@ -1,6 +1,13 @@
-import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
+import * as crypto from 'crypto';
 import MercadoPagoConfig, { Payment } from 'mercadopago';
 import { PrismaService } from '../../prisma/prisma.service';
+import { MailService } from '../../mail/mail.service';
 import { MpTokenService } from './mp-token.service';
 
 @Injectable()
@@ -10,12 +17,34 @@ export class MpWebhookService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly mpTokenService: MpTokenService,
+    private readonly mailService: MailService,
   ) {}
+
+  /**
+   * Genera un token HMAC-SHA256 efímero por orderId para proteger acciones de sesión
+   * (ej. cancelar reservas pendientes en Guest Checkout) contra IDOR sin requerir columnas extra.
+   */
+  generateSessionToken(orderId: string): string {
+    const secret = process.env.JWT_SECRET || 'taptrade_fallback_split_secret';
+    return crypto
+      .createHmac('sha256', secret)
+      .update(`split-session:${orderId}`)
+      .digest('hex');
+  }
+
+  verifySessionToken(orderId: string, token?: string | null): boolean {
+    if (!token || typeof token !== 'string') return false;
+    const expected = this.generateSessionToken(orderId);
+    const a = Buffer.from(token);
+    const b = Buffer.from(expected);
+    if (a.length !== b.length) return false;
+    return crypto.timingSafeEqual(a, b);
+  }
 
   /**
    * Procesa una notificación de pago de Mercado Pago (Webhook IPN o retorno verificado).
    * INV-3: Verifica server-side consultando la API oficial de Mercado Pago con el token de la tienda.
-   * INV-4: 100% idempotente (si la VendorOrder ya está PAID con el mismo paymentId, responde OK sin efectos secundarios).
+   * INV-4: 100% idempotente (si la VendorOrder ya está PAID, responde OK sin efectos secundarios ni correos duplicados).
    */
   async processPaymentNotification(vendorOrderId: string, mpPaymentId: string) {
     if (!vendorOrderId || !mpPaymentId) {
@@ -26,7 +55,23 @@ export class MpWebhookService {
       where: { id: vendorOrderId },
       include: {
         items: true,
-        order: { select: { id: true, userId: true } },
+        store: {
+          select: {
+            id: true,
+            name: true,
+            owner: { select: { email: true } },
+            company: { select: { dteEmail: true } },
+          },
+        },
+        order: {
+          select: {
+            id: true,
+            buyOrder: true,
+            userId: true,
+            email: true,
+            name: true,
+          },
+        },
       },
     });
 
@@ -73,12 +118,16 @@ export class MpWebhookService {
     }
 
     // Confirmación atómica e idempotente dentro de transacción PostgreSQL
+    let transitionedToPaid = false;
+
     await this.prisma.$transaction(async (tx) => {
       const freshVo = await tx.vendorOrder.findUnique({
         where: { id: vendorOrder.id },
         select: { status: true },
       });
       if (freshVo?.status === 'PAID') return;
+
+      transitionedToPaid = true;
 
       // 1. Marcar VendorOrder como PAID (DIRECT_SPLIT — 0% custodia en banco TapTrade)
       await tx.vendorOrder.update({
@@ -150,7 +199,7 @@ export class MpWebhookService {
         data: { status: nextOrderStatus },
       });
 
-      // 4. Auto-limpieza de Wishlist del comprador autenticado
+      // 4. Auto-limpieza de Wishlist del comprador autenticado (usa Product.id real)
       if (vendorOrder.order.userId) {
         const productIds = vendorOrder.items.map((i) => i.productId).filter(Boolean);
         if (productIds.length > 0) {
@@ -164,6 +213,54 @@ export class MpWebhookService {
       }
     });
 
+    // 5. Correos automáticos idempotentes y NO bloqueantes (solo si transicionó PENDING -> PAID)
+    if (transitionedToPaid) {
+      const subtotalNum = Math.round(Number(vendorOrder.subtotal || 0));
+      const shippingNum = Math.round(Number(vendorOrder.shippingCost || 0));
+      const totalGross = subtotalNum + shippingNum;
+      const storeEmail = vendorOrder.store?.company?.dteEmail || vendorOrder.store?.owner?.email || '';
+      const storeName = vendorOrder.store?.name || 'Tienda TapTrade';
+
+      const mailItems = vendorOrder.items.map((it) => ({
+        productName: it.productName,
+        quantity: it.quantity,
+        unitPrice: Math.round(Number(it.unitPrice || 0)),
+        storageLocationName: it.storageLocationName,
+        storageLocationCode: it.storageLocationCode,
+      }));
+
+      void Promise.allSettled([
+        vendorOrder.order.email
+          ? this.mailService.sendBuyerOrderConfirmationEmail({
+              buyerEmail: vendorOrder.order.email,
+              buyerName: vendorOrder.order.name,
+              buyOrder: vendorOrder.order.buyOrder,
+              storeName,
+              shippingCourier: vendorOrder.shippingCourier,
+              shippingCost: shippingNum,
+              subtotal: subtotalNum,
+              totalPaid: totalGross,
+              items: mailItems,
+            })
+          : Promise.resolve(),
+        storeEmail
+          ? this.mailService.sendStoreNewSaleEmail({
+              storeEmail,
+              storeName,
+              buyOrder: vendorOrder.order.buyOrder,
+              buyerName: vendorOrder.order.name,
+              shippingCourier: vendorOrder.shippingCourier,
+              shippingCost: shippingNum,
+              subtotal: subtotalNum,
+              totalGross,
+              items: mailItems,
+            })
+          : Promise.resolve(),
+      ]).catch((err) => {
+        this.logger.error(`Error no bloqueante enviando correos de orden ${vendorOrder.id}: ${err?.message}`);
+      });
+    }
+
     this.logger.log(
       `Pago MP Split confirmado: VendorOrder=${vendorOrder.id}, mpPaymentId=${mpPayment.id}, monto=$${paidAmount} CLP`,
     );
@@ -174,7 +271,11 @@ export class MpWebhookService {
    * Retorna el estado en vivo de una sesión de Split Checkout Multi-Tienda
    * (countdown de 15 minutos, estado de cada tienda y links de Mercado Pago).
    */
-  async getCheckoutSession(orderId: string) {
+  async getCheckoutSession(
+    orderId: string,
+    requesterUserId?: string,
+    requesterRole?: string,
+  ) {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
       include: {
@@ -210,6 +311,9 @@ export class MpWebhookService {
     }
 
     const earliestReservation = order.reservations[0]?.expiresAt ?? null;
+    const isAuthorizedOwner =
+      (Boolean(requesterUserId) && order.userId === requesterUserId) ||
+      requesterRole === 'SUPERADMIN';
 
     return {
       orderId: order.id,
@@ -219,6 +323,7 @@ export class MpWebhookService {
       productsTotal: Math.round(Number(order.productsTotal || 0)),
       shippingTotal: Math.round(Number(order.shippingTotal || 0)),
       expiresAt: earliestReservation ? earliestReservation.toISOString() : null,
+      ...(isAuthorizedOwner ? { sessionToken: this.generateSessionToken(order.id) } : {}),
       vendorPayments: order.vendorOrders.map((vo) => ({
         vendorOrderId: vo.id,
         storeId: vo.storeId,
@@ -252,8 +357,12 @@ export class MpWebhookService {
   /**
    * Permite cancelar manualmente las sub-órdenes PENDING de una sesión y liberar
    * el stock reservado de inmediato (sin esperar los 15 minutos del cron).
+   * INV-3 (Anti-IDOR): exige dueño autenticado, SUPERADMIN o sessionToken HMAC válido.
    */
-  async cancelPendingVendorOrders(orderId: string) {
+  async cancelPendingVendorOrders(
+    orderId: string,
+    requester: { userId?: string; role?: string; sessionToken?: string } = {},
+  ) {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
       include: { vendorOrders: { select: { id: true, status: true } } },
@@ -261,6 +370,14 @@ export class MpWebhookService {
 
     if (!order) {
       throw new NotFoundException('Orden no encontrada.');
+    }
+
+    const isSuperAdmin = requester.role === 'SUPERADMIN';
+    const isOwner = Boolean(requester.userId && order.userId && order.userId === requester.userId);
+    const hasValidToken = this.verifySessionToken(order.id, requester.sessionToken);
+
+    if (!isSuperAdmin && !isOwner && !hasValidToken) {
+      throw new ForbiddenException('No tienes autorización para cancelar esta sesión de pago.');
     }
 
     const pendingIds = order.vendorOrders

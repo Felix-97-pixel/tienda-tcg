@@ -165,8 +165,14 @@ export class CheckoutPricingService {
       const commissionCalcBase: 'NET' | 'GROSS' =
         profile.commissionCalcBase === 'NET' ? 'NET' : 'GROSS';
 
-      // Base de cálculo de la comisión de TapTrade al vendedor (por defecto GROSS = 10% neto íntegro sobre PVP + 19% IVA)
-      const baseForCommission = commissionCalcBase === 'GROSS' ? totalGross : tax.net;
+      // Base de cálculo de la comisión de TapTrade al vendedor:
+      // Se aplica ESTRICTAMENTE sobre el valor de los productos vendidos (nunca sobre el costo de envío/flete).
+      // Por defecto GROSS = 10% neto íntegro sobre productsGross + 19% IVA (= 11.9% bruto de los productos).
+      const productsNetForCommission = isExemptSeller
+        ? productsGross
+        : breakdownFromGross(productsGross, vatRate).net;
+      const baseForCommission =
+        commissionCalcBase === 'GROSS' ? productsGross : productsNetForCommission;
       const sellerCommNet = Math.round(baseForCommission * commissionRateApplied);
       const sellerCommission = breakdownFromNet(sellerCommNet, vatRate);
 

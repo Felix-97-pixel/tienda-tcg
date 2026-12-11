@@ -7,6 +7,7 @@ import { PricingService } from '../../../tax/pricing.service';
 import { CheckoutPricingService } from '../../../tax/checkout-pricing.service';
 import { STOCK_RESERVATION_TTL_MS } from '../../../tax/platform-fees.constants';
 import { MpTokenService } from '../../services/mp-token.service';
+import { MpWebhookService } from '../../services/mp-webhook.service';
 import { CreateSplitCheckoutCommand } from '../impl/create-split-checkout.command';
 
 /**
@@ -26,6 +27,7 @@ export class CreateSplitCheckoutHandler implements ICommandHandler<CreateSplitCh
   constructor(
     private readonly prisma: PrismaService,
     private readonly mpTokenService: MpTokenService,
+    private readonly mpWebhookService: MpWebhookService,
     private readonly shippingService: ShippingService,
     private readonly pricingService: PricingService,
     private readonly checkoutPricing: CheckoutPricingService,
@@ -42,12 +44,15 @@ export class CreateSplitCheckoutHandler implements ICommandHandler<CreateSplitCh
       throw new BadRequestException('El proveedor de envío es obligatorio para cada tienda.');
     }
 
-    // 1. Resolver datos reales de inventario y precios BRUTOS en servidor (Zero Trust)
+    // 1. Resolver datos reales de inventario, productId real y precios BRUTOS en servidor (Zero Trust)
     const itemsWithRealData = await Promise.all(
       dto.items.map(async (item) => {
         let storeId = 'admin-store';
+        let realProductId = item.productId;
         let realUnitPrice = 0;
         let productName = item.productName;
+        let categoryId: string | null = null;
+        let gameId: string | null = null;
         let categoryCommissionRate: number | null = null;
         let storageLocationName: string | null = null;
         let storageLocationCode: string | null = null;
@@ -56,6 +61,7 @@ export class CreateSplitCheckoutHandler implements ICommandHandler<CreateSplitCh
           const inv = await this.prisma.inventoryItem.findUnique({
             where: { id: item.inventoryItemId },
             select: {
+              productId: true,
               storeId: true,
               stock: true,
               reservedStock: true,
@@ -65,7 +71,9 @@ export class CreateSplitCheckoutHandler implements ICommandHandler<CreateSplitCh
               },
               product: {
                 select: {
+                  id: true,
                   name: true,
+                  categoryId: true,
                   category: { select: { commissionRate: true } },
                   cardDetail: { select: { gameId: true } },
                 },
@@ -77,7 +85,11 @@ export class CreateSplitCheckoutHandler implements ICommandHandler<CreateSplitCh
             throw new BadRequestException('Un producto del carrito ya no existe en el catálogo.');
           }
           if (inv.storeId) storeId = inv.storeId;
+          // INV-2: Sobrescribir siempre con el Product.id real de PostgreSQL (nunca inventoryItemId)
+          realProductId = inv.productId || inv.product.id;
           productName = inv.product.name;
+          categoryId = inv.product.categoryId ?? null;
+          gameId = inv.product.cardDetail?.gameId ?? null;
           storageLocationName = inv.storageLocation?.name ?? null;
           storageLocationCode = inv.storageLocation?.code ?? null;
           if (inv.product.category?.commissionRate !== null && inv.product.category?.commissionRate !== undefined) {
@@ -87,7 +99,7 @@ export class CreateSplitCheckoutHandler implements ICommandHandler<CreateSplitCh
           realUnitPrice = await this.pricingService.resolveUnitGrossCLP({
             price: inv.price,
             storeId: storeId !== 'admin-store' ? storeId : null,
-            gameId: inv.product.cardDetail?.gameId,
+            gameId,
           });
         } else {
           realUnitPrice = Math.round(Number(item.unitPrice));
@@ -95,8 +107,12 @@ export class CreateSplitCheckoutHandler implements ICommandHandler<CreateSplitCh
 
         return {
           ...item,
+          productId: realProductId,
           storeId,
+          categoryId,
+          gameId,
           realUnitPrice,
+          appliedCouponCode: null as string | null,
           productName,
           categoryCommissionRate,
           storageLocationName,
@@ -104,6 +120,61 @@ export class CreateSplitCheckoutHandler implements ICommandHandler<CreateSplitCh
         };
       }),
     );
+
+    // 1.5. Validación Zero-Trust de cupones vigentes en PostgreSQL (INV-1)
+    const normalizedCouponCodes = Array.isArray(dto.couponCodes)
+      ? [...new Set(dto.couponCodes.map((c) => String(c || '').trim().toUpperCase()).filter(Boolean))]
+      : [];
+
+    const appliedCouponCodesSet = new Set<string>();
+    if (normalizedCouponCodes.length > 0) {
+      const now = new Date();
+      const cartStoreIds = [...new Set(itemsWithRealData.map((i) => i.storeId))];
+      const validCoupons = await this.prisma.coupon.findMany({
+        where: {
+          storeId: { in: cartStoreIds },
+          isActive: true,
+          validFrom: { lte: now },
+          validUntil: { gte: now },
+          OR: normalizedCouponCodes.map((code) => ({
+            code: { equals: code, mode: 'insensitive' as const },
+          })),
+        },
+        include: {
+          categories: { select: { id: true } },
+          games: { select: { id: true } },
+        },
+      });
+
+      for (const item of itemsWithRealData) {
+        const storeCoupons = validCoupons.filter((c) => c.storeId === item.storeId);
+        let bestDiscount = 0;
+        let bestCode: string | null = null;
+
+        for (const coupon of storeCoupons) {
+          let applies = false;
+          if (coupon.scope === 'STORE_WIDE') {
+            applies = true;
+          } else if (coupon.scope === 'CATEGORY_SPECIFIC' && item.categoryId) {
+            applies = coupon.categories.some((c) => c.id === item.categoryId);
+          } else if (coupon.scope === 'GAME_SPECIFIC' && item.gameId) {
+            applies = coupon.games.some((g) => g.id === item.gameId);
+          }
+
+          if (applies && Number(coupon.discountPercent) > bestDiscount) {
+            bestDiscount = Number(coupon.discountPercent);
+            bestCode = coupon.code;
+          }
+        }
+
+        if (bestDiscount > 0 && bestCode) {
+          const clampedDiscount = Math.min(99, Math.max(0, bestDiscount));
+          item.realUnitPrice = Math.max(1, Math.round(item.realUnitPrice * (1 - clampedDiscount / 100)));
+          item.appliedCouponCode = bestCode;
+          appliedCouponCodesSet.add(bestCode);
+        }
+      }
+    }
 
     // 2. Agrupar por tienda
     const vendorGroups = itemsWithRealData.reduce((acc, item) => {
@@ -246,7 +317,11 @@ export class CreateSplitCheckoutHandler implements ICommandHandler<CreateSplitCh
     const expiresAt = new Date(Date.now() + STOCK_RESERVATION_TTL_MS);
 
     const commissionPctLabel = Math.round((quote.vendors[0]?.commissionRateApplied ?? 0.10) * 100);
-    const feeDetails = `Mercado Pago Split | Comisión TapTrade (${commissionPctLabel}% + IVA): $${quote.sellerCommissionTotal.gross.toLocaleString('es-CL')}`;
+    const couponsNote =
+      appliedCouponCodesSet.size > 0
+        ? ` | Cupones: ${[...appliedCouponCodesSet].join(', ')}`
+        : '';
+    const feeDetails = `Mercado Pago Split | Comisión TapTrade (${commissionPctLabel}% + IVA): $${quote.sellerCommissionTotal.gross.toLocaleString('es-CL')}${couponsNote}`;
     const orderNotes = dto.notes ? `${dto.notes} | ${feeDetails}` : feeDetails;
 
     // 5. Transacción Atómica PostgreSQL con bloqueo pesimista SELECT ... FOR UPDATE (INV-2)
@@ -327,7 +402,7 @@ export class CreateSplitCheckoutHandler implements ICommandHandler<CreateSplitCh
                 taxableNet: vQuote?.tax.net ?? 0,
                 vatAmount: vQuote?.tax.vat ?? 0,
                 commissionRateApplied: vQuote?.commissionRateApplied ?? 0,
-                commissionCalcBase: vQuote?.commissionCalcBase ?? 'NET',
+                commissionCalcBase: vQuote?.commissionCalcBase ?? 'GROSS',
                 sellerCommissionNet: vQuote?.sellerCommission.net ?? 0,
                 sellerCommissionVat: vQuote?.sellerCommission.vat ?? 0,
                 sellerCommissionGross: vQuote?.sellerCommission.gross ?? 0,
@@ -450,10 +525,12 @@ export class CreateSplitCheckoutHandler implements ICommandHandler<CreateSplitCh
               : {}),
             expires: true,
             expiration_date_to: expiresAt.toISOString(),
+            // Dejamos que Mercado Pago inyecte su propio parámetro nativo `status` (approved / pending / rejected)
+            // sin colisionar con un `status` artificial en nuestras back_urls.
             back_urls: {
-              success: `${backBase}?status=success&orderId=${order.id}&vendorOrderId=${vo.id}`,
-              failure: `${backBase}?status=failed&orderId=${order.id}&vendorOrderId=${vo.id}`,
-              pending: `${backBase}?status=pending&orderId=${order.id}&vendorOrderId=${vo.id}`,
+              success: `${backBase}?orderId=${order.id}&vendorOrderId=${vo.id}`,
+              failure: `${backBase}?orderId=${order.id}&vendorOrderId=${vo.id}`,
+              pending: `${backBase}?orderId=${order.id}&vendorOrderId=${vo.id}`,
             },
             ...(canUseAutoReturn ? { auto_return: 'approved' } : {}),
             statement_descriptor: `TAPTRADE ${vo.store.name}`.slice(0, 22),
@@ -502,6 +579,8 @@ export class CreateSplitCheckoutHandler implements ICommandHandler<CreateSplitCh
       );
     }
 
+    const sessionToken = this.mpWebhookService.generateSessionToken(order.id);
+
     this.logger.log(
       `Split Checkout creado: orderId=${order.id}, tiendas=${vendorPayments.length}, expira=${expiresAt.toISOString()}`,
     );
@@ -510,8 +589,10 @@ export class CreateSplitCheckoutHandler implements ICommandHandler<CreateSplitCh
       orderId: order.id,
       buyOrder: order.buyOrder,
       isMultiStore,
+      sessionToken,
       expiresAt: expiresAt.toISOString(),
       totalAmount: quote.amountToCharge,
+      appliedCoupons: [...appliedCouponCodesSet],
       vendorPayments,
       quote,
     };

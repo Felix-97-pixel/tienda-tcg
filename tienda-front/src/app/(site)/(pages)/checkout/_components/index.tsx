@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useTheme } from "@/app/context/ThemeContext";
-import { selectCartItems, selectTotalPrice } from "@/redux/features/cart-slice";
+import { selectAppliedCoupons, selectCartItems, selectTotalPrice } from "@/redux/features/cart-slice";
 import { RootState } from "@/redux/store";
 import { formatPrice } from "@/utils/currency";
 import { ShippingBadge } from "@/components/ui/ShippingBadge";
@@ -42,6 +42,7 @@ const CheckoutWebpay = () => {
   const t = useTranslations("checkout");
   const { isLight } = useTheme();
   const cartItems = useSelector(selectCartItems);
+  const appliedCoupons = useSelector(selectAppliedCoupons);
   const total = useSelector(selectTotalPrice);
   const { isAuthenticated } = useSelector((s: RootState) => s.authReducer);
   const currency = useSelector((state: any) => state.currencyReducer);
@@ -132,7 +133,7 @@ const CheckoutWebpay = () => {
             destinationCommune: communeCode,
             destinationRegion: regionCode || selectedRegionCode,
             cartItems: cartItems.map((item) => ({
-              productId: String(item.id),
+              productId: String(item.productId || item.id),
               storeId: item.storeId || "unknown",
               quantity: item.quantity,
               productName: item.title,
@@ -316,12 +317,13 @@ const CheckoutWebpay = () => {
         notes: billing.notes,
         currency: currency.code,
         exchangeRate: currency.exchangeRate,
-                storeShippingProviders: storeIds.reduce((acc, sId) => {
+        storeShippingProviders: storeIds.reduce((acc, sId) => {
           acc[sId] = selectedProvidersByStore[sId].id;
           return acc;
         }, {} as Record<string, string>),
+        couponCodes: appliedCoupons.map((c) => c.code),
         items: cartItems.map((item) => ({
-          productId: String(item.id),
+          productId: String(item.productId || item.id),
           inventoryItemId: item.inventoryItemId ?? null,
           productName: item.title,
           quantity: item.quantity,
@@ -394,12 +396,13 @@ const CheckoutWebpay = () => {
         notes: billing.notes,
         currency: currency.code,
         exchangeRate: currency.exchangeRate,
-                storeShippingProviders: storeIds.reduce((acc, sId) => {
+        storeShippingProviders: storeIds.reduce((acc, sId) => {
           acc[sId] = selectedProvidersByStore[sId].id;
           return acc;
         }, {} as Record<string, string>),
+        couponCodes: appliedCoupons.map((c) => c.code),
         items: cartItems.map((item) => ({
-          productId: String(item.id),
+          productId: String(item.productId || item.id),
           inventoryItemId: item.inventoryItemId ?? null,
           productName: item.title,
           quantity: item.quantity,
@@ -420,6 +423,15 @@ const CheckoutWebpay = () => {
       }
 
       const data = await res.json();
+
+      // Persistir sessionToken HMAC en sessionStorage para proteger cancelaciones en Guest Checkout
+      if (data.orderId && data.sessionToken && typeof window !== "undefined") {
+        try {
+          sessionStorage.setItem(`tt_split_token_${data.orderId}`, data.sessionToken);
+        } catch {
+          // ignore storage quota errors
+        }
+      }
 
       // Carrito Multi-Tienda: abrir Hub con reserva atómica de 15 minutos y botones por tienda
       if (data.isMultiStore && data.orderId) {
@@ -473,12 +485,13 @@ const CheckoutWebpay = () => {
         notes: billing.notes,
         currency: currency.code,
         exchangeRate: currency.exchangeRate,
-                storeShippingProviders: storeIds.reduce((acc, sId) => {
+        storeShippingProviders: storeIds.reduce((acc, sId) => {
           acc[sId] = selectedProvidersByStore[sId].id;
           return acc;
         }, {} as Record<string, string>),
+        couponCodes: appliedCoupons.map((c) => c.code),
         items: cartItems.map((item) => ({
-          productId: String(item.id),
+          productId: String(item.productId || item.id),
           inventoryItemId: item.inventoryItemId ?? null,
           productName: item.title,
           quantity: item.quantity,
@@ -998,6 +1011,20 @@ const CheckoutWebpay = () => {
                     </div>
                   </div>
 
+                  {storeIds.length > 1 && (
+                    <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs flex items-start gap-3">
+                      <IconClock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                      <div className="space-y-0.5">
+                        <p className="font-bold text-[var(--tt-text-main)]">
+                          {t("multistore_split_notice_title", { count: storeIds.length })}
+                        </p>
+                        <p className="text-[var(--tt-text-muted)] leading-relaxed">
+                          {t("multistore_split_notice_desc", { count: storeIds.length })}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="p-4 rounded-xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-subtle)] text-xs text-[var(--tt-text-muted)] flex items-center justify-between shadow-sm">
                     <div>
                       <span className="text-[var(--tt-text-muted)] block">{t("total_to_authorize_mp")}</span>
@@ -1024,7 +1051,11 @@ const CheckoutWebpay = () => {
                     ) : (
                       <>
                         <IconLock className="w-4 h-4" />
-                        <span>{t("mercadopago_btn")}</span>
+                        <span>
+                          {storeIds.length > 1
+                            ? t("mercadopago_multistore_btn", { count: storeIds.length })
+                            : t("mercadopago_btn")}
+                        </span>
                         <span className="font-mono font-bold ml-1">
                           (${Math.round(finalAmount).toLocaleString("es-CL")} CLP)
                         </span>

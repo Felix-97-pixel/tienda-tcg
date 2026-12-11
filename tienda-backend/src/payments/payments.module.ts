@@ -13,9 +13,10 @@ import { MpWebhookService } from './services/mp-webhook.service';
 
 import { ShippingModule } from '../shipping/shipping.module';
 import { TaxModule } from '../tax/tax.module';
+import { MailModule } from '../mail/mail.module';
 
 @Module({
-  imports: [PrismaModule, CqrsModule, ShippingModule, TaxModule],
+  imports: [PrismaModule, CqrsModule, ShippingModule, TaxModule, MailModule],
   controllers: [PaymentsController, MpOAuthController],
   providers: [
     MercadoPagoProvider,

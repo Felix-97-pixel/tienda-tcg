@@ -259,7 +259,7 @@
     "badge_buyer_protection": "Garantia de Proteção ao Comprador TapTrade SpA",
     "tbk_recommended": "Recomendado no Chile",
     "mp_installments": "Até 12 parcelas",
-    "commission_rate": "Taxa: 3% + IVA",
+    "commission_rate": "$0 taxa no checkout",
     "webpay_btn": "Pagar com Webpay Plus",
     "mercadopago_btn": "Pagar com Mercado Pago",
     "connecting_transbank_short": "Conectando ao Transbank...",
@@ -268,7 +268,7 @@
     "mercadopago_official_encrypted": "Transação segura e criptografada por Mercado Pago Chile",
     "total_to_authorize_tbk": "Total a autorizar no Transbank:",
     "total_to_authorize_mp": "Total a autorizar no Mercado Pago:",
-    "store_surcharge_zero": "0% ágio da loja • Comissão TapTrade 3% + IVA",
+    "store_surcharge_zero": "Preço final transparente • $0 taxas extras no checkout",
     "webpay_redirect_notice": "Ao clicar no botão você será redirecionado para a plataforma oficial do Transbank para inserir seus dados com total privacidade.",
     "mercadopago_redirect_notice": "Ao clicar no botão você será redirecionado para o Mercado Pago para pagar com cartão de crédito (até 12 parcelas), débito ou saldo.",
     "split_session": {
@@ -323,7 +323,10 @@
       "receipt_breadcrumb": "Comprovante de Pagamento",
       "back_store_breadcrumb": "← Voltar à Loja",
       "verifying_payment": "Verificando e confirmando seu pagamento seguro...",
-      "service_fee": "Taxa TapTrade (3% + IVA)"
+      "service_fee": "Taxa TapTrade (3% + IVA)",
+      "payment_pending_badge": "Pagamento em Validação",
+      "pending_title": "Seu pagamento está sendo validado",
+      "pending_desc": "O Mercado Pago está confirmando sua transação. Avisaremos assim que for aprovado e seu pedido entrará em preparação."
     },
     "locations": {
       "region_label": "Região de Destino",
@@ -332,9 +335,12 @@
       "commune_placeholder": "Selecione ou busque sua comuna..."
     },
     "meta_title": "Checkout | TapTrade TCG",
-    "meta_description": "Complete sua compra com segurança via Webpay Plus",
+    "meta_description": "Conclua sua compra com segurança pelo Mercado Pago",
     "meta_result_title": "Resultado do Pagamento | TapTrade TCG",
-    "meta_result_description": "Status da sua transação Webpay"
+    "meta_result_description": "Status da sua transação no Mercado Pago",
+    "multistore_split_notice_title": "Compra multi-loja ({count} lojas)",
+    "multistore_split_notice_desc": "Ao continuar, reservaremos suas cartas por 15 minutos e abriremos o painel de pagamento direto por loja no Mercado Pago para concluir cada uma sem perder o estoque.",
+    "mercadopago_multistore_btn": "Reservar e Pagar {count} Lojas"
   },
   "product_details": {
     "breadcrumb_catalog": "← Catálogo do Marketplace",
@@ -718,7 +724,8 @@
     "no_checkout_address_yet": "Você ainda não configurou seu endereço para o Checkout.",
     "manage_in_addresses_btn": "Gerenciar {count} em Endereços",
     "meta_title": "Minha Conta | TapTrade",
-    "meta_description": "Gerencie seus pedidos, endereços e dados da conta"
+    "meta_description": "Gerencie seus pedidos, endereços e dados da conta",
+    "status_partially_paid": "Parcialmente Pago"
   },
   "carrier_timeline": {
     "toggle_theme_title": "Alternar entre tema original Chilexpress e modo escuro",

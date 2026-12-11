@@ -103,11 +103,12 @@ type Order = {
 };
 
 const STATUS_MAP_STYLES: Record<string, { key: string; cls: string; dot: string }> = {
-  PENDING:   { key: "status_pending",   cls: "bg-amber-500/15 text-amber-400 border border-amber-500/30", dot: "bg-amber-400" },
-  PAID:      { key: "status_paid",      cls: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30", dot: "bg-emerald-400" },
-  FAILED:    { key: "status_failed",    cls: "bg-red/15 text-red border border-red/30", dot: "bg-red" },
-  CANCELLED: { key: "status_cancelled", cls: "bg-white/10 text-gray-400 border border-white/15", dot: "bg-gray-400" },
-  REFUNDED:  { key: "status_refunded",  cls: "bg-purple-500/15 text-purple-400 border border-purple-500/30", dot: "bg-purple-400" },
+  PENDING:        { key: "status_pending",        cls: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30", dot: "bg-amber-400" },
+  PAID:           { key: "status_paid",           cls: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30", dot: "bg-emerald-400" },
+  PARTIALLY_PAID: { key: "status_partially_paid", cls: "bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30", dot: "bg-sky-400" },
+  FAILED:         { key: "status_failed",         cls: "bg-red/15 text-red border border-red/30", dot: "bg-red" },
+  CANCELLED:      { key: "status_cancelled",      cls: "bg-[var(--tt-bg-subtle)] text-[var(--tt-text-muted)] border border-[var(--tt-border-medium)]", dot: "bg-gray-400" },
+  REFUNDED:       { key: "status_refunded",       cls: "bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/30", dot: "bg-purple-400" },
 };
 
 type StoreCreditItem = {
@@ -773,7 +774,7 @@ const MyAccount = () => {
                                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                                         <span>{t("dispatched_status")}</span>
                                       </span>
-                                    ) : order.status === "PAID" ? (
+                                    ) : order.status === "PAID" || order.status === "PARTIALLY_PAID" ? (
                                       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">
                                         <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                                         <span>{t("preparing_status")}</span>
@@ -909,7 +910,7 @@ const MyAccount = () => {
                                   )}
 
                                   {/* Aviso si está pendiente de entrega */}
-                                  {order.status === "PAID" && vo.deliveryStatus !== "DISPATCHED" && (
+                                  {(order.status === "PAID" || order.status === "PARTIALLY_PAID") && vo.deliveryStatus !== "DISPATCHED" && (
                                     <div className="p-3 rounded-xl bg-amber-500/5 border border-amber-500/15 text-xs text-amber-600 dark:text-amber-300/80 leading-relaxed flex items-center gap-2.5">
                                       <IconClock className="w-4 h-4 text-amber-400 shrink-0" />
                                       <span>

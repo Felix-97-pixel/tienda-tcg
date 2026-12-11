@@ -366,6 +366,205 @@ export class MailService {
     });
   }
 
+  private escapeHtml(value: string): string {
+    return String(value || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  /**
+   * Comprobante automático al comprador tras confirmación de pago Mercado Pago Split.
+   */
+  async sendBuyerOrderConfirmationEmail(params: {
+    buyerEmail: string;
+    buyerName: string;
+    buyOrder: string;
+    storeName: string;
+    shippingCourier: string | null;
+    shippingCost: number;
+    subtotal: number;
+    totalPaid: number;
+    items: Array<{ productName: string; quantity: number; unitPrice: number }>;
+  }): Promise<void> {
+    if (!params.buyerEmail) return;
+    const frontendUrl = (this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3000').replace(/\/$/, '');
+    const ordersUrl = `${frontendUrl}/my-account`;
+    const deliveryLabel =
+      params.shippingCourier === 'RETIRO_TIENDA'
+        ? 'Retiro presencial en tienda ($0)'
+        : `${params.shippingCourier || 'Despacho'} ($${Math.round(params.shippingCost).toLocaleString('es-CL')} CLP)`;
+
+    const itemsRowsHtml = params.items
+      .map(
+        (it) => `
+          <tr>
+            <td style="padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.08);color:#e2e8f0;font-size:13px;">
+              <strong>${it.quantity}x</strong> ${this.escapeHtml(it.productName)}
+            </td>
+            <td style="padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.08);color:#ffffff;font-family:monospace;font-size:13px;text-align:right;">
+              $${Math.round(it.unitPrice * it.quantity).toLocaleString('es-CL')} CLP
+            </td>
+          </tr>`,
+      )
+      .join('');
+
+    const htmlContent = `
+      <!DOCTYPE html>
+      <html>
+      <head><meta charset="utf-8"><title>Compra Confirmada ${this.escapeHtml(params.buyOrder)} | TapTrade</title></head>
+      <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background-color:#07090E;color:#ffffff;margin:0;padding:24px;">
+        <div style="max-width:600px;margin:0 auto;background-color:#0E121B;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,0.1);border-top:4px solid #10B981;">
+          <div style="background-color:#07090E;padding:24px 28px;text-align:center;border-bottom:1px solid rgba(255,255,255,0.06);">
+            <h2 style="margin:0;font-size:24px;font-weight:900;color:#ffffff;">Tap<span style="color:#E10E0E;">Trade</span></h2>
+            <p style="margin:6px 0 0;font-size:11px;font-family:monospace;color:#34D399;text-transform:uppercase;letter-spacing:2px;">Pago Confirmado vía Mercado Pago</p>
+          </div>
+          <div style="padding:28px;">
+            <h1 style="margin:0 0 10px;font-size:20px;color:#ffffff;">¡Gracias por tu compra, ${this.escapeHtml(params.buyerName || 'Coleccionista')}!</h1>
+            <p style="margin:0 0 20px;font-size:14px;color:#94a3b8;line-height:1.6;">
+              Tu pago para la tienda <strong style="color:#ffffff;">${this.escapeHtml(params.storeName)}</strong> (Orden <strong style="font-family:monospace;color:#ffffff;">${this.escapeHtml(params.buyOrder)}</strong>) fue confirmado con éxito. La tienda comenzará a preparar tu pedido.
+            </p>
+            <table style="width:100%;border-collapse:collapse;background-color:rgba(255,255,255,0.02);border-radius:10px;overflow:hidden;margin-bottom:20px;">
+              <thead>
+                <tr>
+                  <th style="padding:10px 12px;text-align:left;font-size:11px;color:#94a3b8;text-transform:uppercase;border-bottom:1px solid rgba(255,255,255,0.1);">Producto</th>
+                  <th style="padding:10px 12px;text-align:right;font-size:11px;color:#94a3b8;text-transform:uppercase;border-bottom:1px solid rgba(255,255,255,0.1);">Subtotal</th>
+                </tr>
+              </thead>
+              <tbody>${itemsRowsHtml}</tbody>
+            </table>
+            <div style="background-color:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:14px 16px;font-size:13px;color:#cbd5e1;margin-bottom:24px;">
+              <div style="margin-bottom:6px;"><strong>Entrega:</strong> ${this.escapeHtml(deliveryLabel)}</div>
+              <div style="font-size:15px;color:#ffffff;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">
+                <strong>Total Pagado:</strong> <span style="font-family:monospace;color:#34D399;">$${Math.round(params.totalPaid).toLocaleString('es-CL')} CLP</span>
+              </div>
+            </div>
+            <div style="text-align:center;">
+              <a href="${ordersUrl}" style="display:inline-block;background-color:#E10E0E;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 28px;border-radius:10px;">Ver Mis Pedidos</a>
+            </div>
+          </div>
+          <div style="background-color:#07090E;padding:16px 24px;text-align:center;font-size:11px;color:#64748b;border-top:1px solid rgba(255,255,255,0.06);">
+            © ${new Date().getFullYear()} TapTrade SpA • Santiago, Chile
+          </div>
+        </div>
+      </body>
+      </html>
+    `;
+
+    const itemsText = params.items
+      .map((i) => `- ${i.quantity}x ${i.productName}: $${Math.round(i.unitPrice * i.quantity).toLocaleString('es-CL')} CLP`)
+      .join('\n');
+
+    await this.dispatchEmail({
+      to: params.buyerEmail,
+      subject: `Comprobante de compra ${params.buyOrder} — ${params.storeName} | TapTrade`,
+      text: `Hola ${params.buyerName},\n\nTu pago en ${params.storeName} (Orden ${params.buyOrder}) fue confirmado.\n\nDetalle:\n${itemsText}\n\nEntrega: ${deliveryLabel}\nTotal pagado: $${Math.round(params.totalPaid).toLocaleString('es-CL')} CLP\n\nRevisa tus pedidos en: ${ordersUrl}`,
+      html: htmlContent,
+    });
+  }
+
+  /**
+   * Alerta inmediata a la tienda vendedora tras confirmarse una nueva venta online,
+   * incluyendo ubicación física de carpeta/caja para picking rápido.
+   */
+  async sendStoreNewSaleEmail(params: {
+    storeEmail: string;
+    storeName: string;
+    buyOrder: string;
+    buyerName: string;
+    shippingCourier: string | null;
+    shippingCost: number;
+    subtotal: number;
+    totalGross: number;
+    items: Array<{
+      productName: string;
+      quantity: number;
+      unitPrice: number;
+      storageLocationName?: string | null;
+      storageLocationCode?: string | null;
+    }>;
+  }): Promise<void> {
+    if (!params.storeEmail) return;
+    const frontendUrl = (this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3000').replace(/\/$/, '');
+    const adminOrdersUrl = `${frontendUrl}/admin/orders`;
+    const deliveryLabel =
+      params.shippingCourier === 'RETIRO_TIENDA'
+        ? 'Retiro presencial en tienda'
+        : `${params.shippingCourier || 'Despacho'} ($${Math.round(params.shippingCost).toLocaleString('es-CL')} CLP)`;
+
+    const itemsRowsHtml = params.items
+      .map((it) => {
+        const locLabel = it.storageLocationName
+          ? `${it.storageLocationCode ? `[${it.storageLocationCode}] ` : ''}${it.storageLocationName}`
+          : 'Sin carpeta asignada';
+        return `
+          <tr>
+            <td style="padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.08);color:#e2e8f0;font-size:13px;">
+              <strong>${it.quantity}x</strong> ${this.escapeHtml(it.productName)}
+            </td>
+            <td style="padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.08);color:#fbbf24;font-family:monospace;font-size:12px;">
+              ${this.escapeHtml(locLabel)}
+            </td>
+            <td style="padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.08);color:#ffffff;font-family:monospace;font-size:13px;text-align:right;">
+              $${Math.round(it.unitPrice * it.quantity).toLocaleString('es-CL')}
+            </td>
+          </tr>`;
+      })
+      .join('');
+
+    const htmlContent = `
+      <!DOCTYPE html>
+      <html>
+      <head><meta charset="utf-8"><title>Nueva Venta ${this.escapeHtml(params.buyOrder)} | TapTrade</title></head>
+      <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background-color:#07090E;color:#ffffff;margin:0;padding:24px;">
+        <div style="max-width:640px;margin:0 auto;background-color:#0E121B;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,0.1);border-top:4px solid #E10E0E;">
+          <div style="background-color:#07090E;padding:24px 28px;text-align:center;border-bottom:1px solid rgba(255,255,255,0.06);">
+            <h2 style="margin:0;font-size:24px;font-weight:900;color:#ffffff;">Tap<span style="color:#E10E0E;">Trade</span></h2>
+            <p style="margin:6px 0 0;font-size:11px;font-family:monospace;color:#fbbf24;text-transform:uppercase;letter-spacing:2px;">Nueva Venta Confirmada • Pago Directo MP Split</p>
+          </div>
+          <div style="padding:28px;">
+            <h1 style="margin:0 0 10px;font-size:20px;color:#ffffff;">¡Vendiste en ${this.escapeHtml(params.storeName)}!</h1>
+            <p style="margin:0 0 20px;font-size:14px;color:#94a3b8;line-height:1.6;">
+              Orden <strong style="font-family:monospace;color:#ffffff;">${this.escapeHtml(params.buyOrder)}</strong> de <strong style="color:#ffffff;">${this.escapeHtml(params.buyerName)}</strong>. El pago ya fue procesado vía Mercado Pago Split.
+            </p>
+            <table style="width:100%;border-collapse:collapse;background-color:rgba(255,255,255,0.02);border-radius:10px;overflow:hidden;margin-bottom:20px;">
+              <thead>
+                <tr>
+                  <th style="padding:10px 12px;text-align:left;font-size:11px;color:#94a3b8;text-transform:uppercase;border-bottom:1px solid rgba(255,255,255,0.1);">Carta / Producto</th>
+                  <th style="padding:10px 12px;text-align:left;font-size:11px;color:#fbbf24;text-transform:uppercase;border-bottom:1px solid rgba(255,255,255,0.1);">Carpeta / Ubicación</th>
+                  <th style="padding:10px 12px;text-align:right;font-size:11px;color:#94a3b8;text-transform:uppercase;border-bottom:1px solid rgba(255,255,255,0.1);">Monto</th>
+                </tr>
+              </thead>
+              <tbody>${itemsRowsHtml}</tbody>
+            </table>
+            <div style="background-color:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:14px 16px;font-size:13px;color:#cbd5e1;margin-bottom:24px;">
+              <div style="margin-bottom:6px;"><strong>Entrega:</strong> ${this.escapeHtml(deliveryLabel)}</div>
+              <div style="font-size:15px;color:#ffffff;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">
+                <strong>Total Orden Tienda:</strong> <span style="font-family:monospace;color:#34D399;">$${Math.round(params.totalGross).toLocaleString('es-CL')} CLP</span>
+              </div>
+            </div>
+            <div style="text-align:center;">
+              <a href="${adminOrdersUrl}" style="display:inline-block;background-color:#E10E0E;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 28px;border-radius:10px;">Ir a Despachos y Pedidos</a>
+            </div>
+          </div>
+          <div style="background-color:#07090E;padding:16px 24px;text-align:center;font-size:11px;color:#64748b;border-top:1px solid rgba(255,255,255,0.06);">
+            © ${new Date().getFullYear()} TapTrade SpA • Panel de Tiendas
+          </div>
+        </div>
+      </body>
+      </html>
+    `;
+
+    await this.dispatchEmail({
+      to: params.storeEmail,
+      subject: `Nueva venta confirmada ${params.buyOrder} ($${Math.round(params.totalGross).toLocaleString('es-CL')} CLP) | TapTrade`,
+      text: `Nueva venta en ${params.storeName} (Orden ${params.buyOrder}) de ${params.buyerName}. Total: $${Math.round(params.totalGross).toLocaleString('es-CL')} CLP. Entrega: ${deliveryLabel}. Gestiona el despacho en: ${adminOrdersUrl}`,
+      html: htmlContent,
+    });
+  }
+
   private async dispatchEmail(options: {
     to: string;
     subject: string;

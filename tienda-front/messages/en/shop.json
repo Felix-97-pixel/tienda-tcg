@@ -259,7 +259,7 @@
     "badge_buyer_protection": "TapTrade SpA Buyer Protection Guarantee",
     "tbk_recommended": "Recommended in Chile",
     "mp_installments": "Up to 12 installments",
-    "commission_rate": "Fee: 3% + VAT",
+    "commission_rate": "$0 checkout fee",
     "webpay_btn": "Pay with Webpay Plus",
     "mercadopago_btn": "Pay with Mercado Pago",
     "connecting_transbank_short": "Connecting to Transbank...",
@@ -268,7 +268,7 @@
     "mercadopago_official_encrypted": "Secure encrypted transaction by Mercado Pago Chile",
     "total_to_authorize_tbk": "Total to authorize on Transbank:",
     "total_to_authorize_mp": "Total to authorize on Mercado Pago:",
-    "store_surcharge_zero": "0% store markup • TapTrade Fee 3% + VAT",
+    "store_surcharge_zero": "Transparent final price • $0 extra checkout fees",
     "webpay_redirect_notice": "When clicking the button, you will be securely redirected to Transbank to enter your card details with complete privacy.",
     "mercadopago_redirect_notice": "When clicking the button, you will be securely redirected to Mercado Pago to pay with credit card (up to 12 installments), debit or account balance.",
     "split_session": {
@@ -323,7 +323,10 @@
       "receipt_breadcrumb": "Payment Receipt",
       "back_store_breadcrumb": "← Back to Store",
       "verifying_payment": "Verifying and confirming your secure payment...",
-      "service_fee": "TapTrade Fee (3% + VAT)"
+      "service_fee": "TapTrade Fee (3% + VAT)",
+      "payment_pending_badge": "Payment Pending",
+      "pending_title": "Your payment is being verified",
+      "pending_desc": "Mercado Pago is confirming your transaction. We will notify you as soon as it clears and your order moves into preparation."
     },
     "locations": {
       "region_label": "Destination Region",
@@ -332,9 +335,12 @@
       "commune_placeholder": "Select or search your commune..."
     },
     "meta_title": "Checkout | TapTrade TCG",
-    "meta_description": "Complete your purchase securely with Webpay Plus",
+    "meta_description": "Complete your purchase securely with Mercado Pago",
     "meta_result_title": "Payment Result | TapTrade TCG",
-    "meta_result_description": "Status of your Webpay transaction"
+    "meta_result_description": "Status of your Mercado Pago transaction",
+    "multistore_split_notice_title": "Multi-store checkout ({count} stores)",
+    "multistore_split_notice_desc": "Continuing will reserve your cards for 15 minutes and open the per-store Mercado Pago checkout hub so you can pay each store directly without losing stock.",
+    "mercadopago_multistore_btn": "Reserve & Pay {count} Stores"
   },
   "product_details": {
     "breadcrumb_catalog": "← Marketplace Catalog",
@@ -718,7 +724,8 @@
     "no_checkout_address_yet": "You have not configured your Checkout address yet.",
     "manage_in_addresses_btn": "Manage {count} in Addresses",
     "meta_title": "My Account | TapTrade",
-    "meta_description": "Manage your orders, addresses, and account details"
+    "meta_description": "Manage your orders, addresses, and account details",
+    "status_partially_paid": "Partially Paid"
   },
   "carrier_timeline": {
     "toggle_theme_title": "Toggle between original Chilexpress theme and dark mode",

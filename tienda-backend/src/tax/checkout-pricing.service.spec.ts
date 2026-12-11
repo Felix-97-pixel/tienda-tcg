@@ -43,13 +43,13 @@ describe('CheckoutPricingService (Comisión 10% Neto Íntegro + IVA = 11.9% Brut
     service = new CheckoutPricingService(mockPrisma, mockSellerTaxProfile);
   });
 
-  it('debe cobrar 10% neto íntegro + 19% IVA (11.9% bruto = $1.190) en una venta de $10.000 ignorando planCommissionRate legacy 0%', async () => {
+  it('debe cobrar 10% neto íntegro + 19% IVA ($1.190) SOLO sobre productos ($10.000) y $0 comisión sobre el envío ($3.690), ignorando planCommissionRate legacy 0%', async () => {
     const quote = await service.buildQuote(
       [
         {
           storeId: 'store-1',
           productsGross: 10000,
-          shippingGross: 0,
+          shippingGross: 3690,
         },
       ],
       'MERCADOPAGO',
@@ -57,23 +57,25 @@ describe('CheckoutPricingService (Comisión 10% Neto Íntegro + IVA = 11.9% Brut
 
     const v = quote.vendors[0];
     expect(quote.productsTotal).toBe(10000);
-    expect(quote.shippingTotal).toBe(0);
-    expect(quote.baseTotal).toBe(10000);
+    expect(quote.shippingTotal).toBe(3690);
+    expect(quote.baseTotal).toBe(13690);
 
-    // 10% neto íntegro sobre PVP ($10.000) = $1.000 netos + $190 IVA = $1.190 marketplace_fee
+    // 10% neto íntegro SOLO sobre productsGross ($10.000), NUNCA sobre shippingGross ($3.690):
+    // $1.000 netos + $190 IVA = $1.190 marketplace_fee
     expect(v.commissionRateApplied).toBe(0.1);
     expect(v.commissionCalcBase).toBe('GROSS');
     expect(v.sellerCommission.net).toBe(1000);
     expect(v.sellerCommission.vat).toBe(190);
     expect(v.sellerCommission.gross).toBe(1190);
-    expect(v.sellerNetPayout).toBe(8810);
+    // La tienda recibe ($10.000 - $1.190) + $3.690 íntegros de envío = $12.500
+    expect(v.sellerNetPayout).toBe(12500);
 
     // Al comprador final se le cobra $0 recargos sorpresa en checkout
     expect(quote.serviceFee.net).toBe(0);
     expect(quote.serviceFee.vat).toBe(0);
     expect(quote.serviceFee.gross).toBe(0);
     expect(quote.gatewayFee).toBe(0);
-    expect(quote.amountToCharge).toBe(10000);
+    expect(quote.amountToCharge).toBe(13690);
   });
 
   it('debe respetar customCommissionRate explícita (ej: 0%) cuando el SuperAdmin la configura', async () => {

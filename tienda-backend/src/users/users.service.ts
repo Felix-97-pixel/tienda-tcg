@@ -245,11 +245,12 @@ export class UsersService {
     return this.prisma.order.findMany({
       where: {
         userId,
-        status: { in: ['PAID', 'REFUNDED'] },
+        status: { in: ['PAID', 'PARTIALLY_PAID', 'REFUNDED'] },
       },
       orderBy: { createdAt: 'desc' },
       include: {
         vendorOrders: {
+          where: { status: { in: ['PAID', 'REFUNDED'] } },
           include: { items: true, store: true },
         },
         payment: {
