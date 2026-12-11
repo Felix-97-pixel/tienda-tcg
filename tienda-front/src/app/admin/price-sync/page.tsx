@@ -9,13 +9,18 @@ import SearchableSelect from "@/components/ui/SearchableSelect";
 import MultiSearchableSelect from "@/components/ui/MultiSearchableSelect";
 import { Switch } from "@/components/ui/Switch";
 import { Button } from "@/components/ui/Button";
-import { PLATFORM_SELLER_COMMISSION_NET, PLATFORM_SELLER_COMMISSION_PERCENT } from "@/utils/paymentFees";
+import {
+  MERCADOPAGO_RATE_PERCENT_TEXT,
+  PLATFORM_SELLER_COMMISSION_NET,
+  PLATFORM_SELLER_COMMISSION_PERCENT,
+} from "@/utils/paymentFees";
 import { getCommissionTransferMultiplier } from "@/utils/tcgPrices";
 import {
   IconRefresh,
   IconGamepad,
   IconCard,
   IconSliders,
+  IconCreditCard,
   IconCheckCircle,
   IconAlertTriangle,
   IconShieldCheck,
@@ -89,7 +94,9 @@ export default function AdminPriceSyncPage() {
   const [selectedExpansions, setSelectedExpansions] = useState<string[]>([]);
   const [targetScope, setTargetScope] = useState<TargetScope>("ONLY_IN_STOCK");
   const [applyDevaluations, setApplyDevaluations] = useState<boolean>(true);
-  const [storeAbsorbsCommission, setStoreAbsorbsCommission] = useState<boolean>(true);
+  // 2 switches independientes ON por defecto (traspasar TapTrade y/o Mercado Pago al PVP)
+  const [passTapTradeFee, setPassTapTradeFee] = useState<boolean>(true);
+  const [passMercadoPagoFee, setPassMercadoPagoFee] = useState<boolean>(true);
   const [sourcePriceBasis, setSourcePriceBasis] = useState<"GROSS" | "NET">("GROSS");
   const [priceBenchmarkSource, setPriceBenchmarkSource] = useState<"USA_MARKET" | "LOCAL_MARKET">("USA_MARKET");
   const [priceDateMode, setPriceDateMode] = useState<"LATEST" | "CUSTOM">("LATEST");
@@ -225,7 +232,18 @@ export default function AdminPriceSyncPage() {
     return preview.totalMatching;
   }, [preview, targetScope]);
 
-  // Calcular precio simulado para una fila de muestra tomando en cuenta Estado + Idioma y Comisión (+3%)
+  // Calcular multiplicador exacto según los 2 switches independientes
+  const activeCommissionMultiplier = useMemo(
+    () =>
+      getCommissionTransferMultiplier({
+        passTapTradeFee,
+        passMercadoPagoFee,
+        commissionRate: PLATFORM_SELLER_COMMISSION_NET,
+      }),
+    [passTapTradeFee, passMercadoPagoFee]
+  );
+
+  // Calcular precio simulado para una fila de muestra tomando en cuenta Estado + Idioma y los 2 switches
   const computeSimulatedPrice = useCallback(
     (sample: PreviewSample) => {
       const base =
@@ -235,13 +253,10 @@ export default function AdminPriceSyncPage() {
       const condMult = applyDevaluations ? sample.conditionMultiplier : 1.0;
       const langMult = applyDevaluations ? sample.languageMultiplier : 1.0;
       const vatMult = sourcePriceBasis === "NET" ? 1.19 : 1.0;
-      const commMult = !storeAbsorbsCommission
-        ? getCommissionTransferMultiplier(PLATFORM_SELLER_COMMISSION_NET)
-        : 1.0;
-      const raw = base * condMult * langMult * vatMult * commMult;
+      const raw = base * condMult * langMult * vatMult * activeCommissionMultiplier;
       return Number(Math.max(0.01, raw).toFixed(2));
     },
-    [applyDevaluations, storeAbsorbsCommission, sourcePriceBasis, priceBenchmarkSource]
+    [applyDevaluations, activeCommissionMultiplier, sourcePriceBasis, priceBenchmarkSource]
   );
 
   // Ejecutar sincronización
@@ -263,9 +278,10 @@ export default function AdminPriceSyncPage() {
           expansions: selectedExpansions,
           targetScope,
           applyDevaluations,
-          marginPercent: !storeAbsorbsCommission
-            ? Number(((getCommissionTransferMultiplier(PLATFORM_SELLER_COMMISSION_NET) - 1) * 100).toFixed(2))
-            : 0,
+          marginPercent:
+            passTapTradeFee || passMercadoPagoFee
+              ? Number(((activeCommissionMultiplier - 1) * 100).toFixed(2))
+              : 0,
           sourcePriceBasis,
           priceBenchmarkSource,
           priceDate: priceDateMode === "CUSTOM" && customPriceDate ? customPriceDate : "LATEST",
@@ -784,41 +800,85 @@ export default function AdminPriceSyncPage() {
               </div>
             </div>
           </div>
-          {/* PASO 4: INTERRUPTOR DE TRASLADO DE COMISIÓN TAPTRADE (+3%) */}
-          <div className="bg-[#0E121B] border border-white/10 rounded-2xl p-6 shadow-xl">
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-start gap-3.5">
-                <div className="w-10 h-10 rounded-xl bg-red-500/10 border border-red-500/25 flex items-center justify-center text-red shrink-0 mt-0.5">
-                  <IconSliders className="w-5 h-5" />
+          {/* PASO 4: DOBLE SWITCH INDEPENDIENTE (COMISIÓN TAPTRADE 10%+IVA Y MERCADO PAGO 3.19%+IVA) */}
+          <div className="bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] rounded-2xl p-6 shadow-xl space-y-4">
+            <div className="border-b border-[var(--tt-border-subtle)] pb-3">
+              <span className="text-[10px] font-black uppercase tracking-widest text-red block">
+                {t("step4_badge", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}
+              </span>
+              <h2 className="text-base font-bold text-[var(--tt-text-main)] mt-0.5">
+                {t("step4_dual_title")}
+              </h2>
+              <p className="text-xs text-[var(--tt-text-muted)] mt-1 leading-relaxed">
+                {t("step4_dual_subtitle")}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Switch 1: Comisión TapTrade + IVA */}
+              <div className="flex items-center justify-between gap-3 p-4 rounded-xl bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-medium)]">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-red/10 border border-red/25 flex items-center justify-center text-red shrink-0 mt-0.5">
+                    <IconSliders className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-xs font-bold text-[var(--tt-text-main)]">
+                      {t("step4_tt_title", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}
+                    </h3>
+                    <p className="text-[11px] text-[var(--tt-text-muted)] mt-1 leading-relaxed">
+                      {passTapTradeFee
+                        ? t("step4_tt_on_desc", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })
+                        : t("step4_tt_off_desc", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <span className="text-[10px] font-black uppercase tracking-widest text-red-400 block">
-                    {t("step4_badge", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}
+                <div className="flex flex-col items-end gap-1.5 shrink-0">
+                  <span
+                    className={`text-[10px] font-black uppercase tracking-wider ${
+                      passTapTradeFee ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"
+                    }`}
+                  >
+                    {passTapTradeFee ? t("switch_pass_buyer") : t("switch_absorb_store")}
                   </span>
-                  <h2 className="text-base font-bold text-[var(--tt-text-main)] mt-0.5">
-                    {t("step4_title", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}
-                  </h2>
-                  <p className="text-xs text-[var(--tt-text-muted)] mt-1 leading-relaxed max-w-xl">
-                    {storeAbsorbsCommission
-                      ? t("step4_desc_active", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })
-                      : t("step4_desc_inactive", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}
-                  </p>
+                  <Switch
+                    checked={passTapTradeFee}
+                    onChange={(e) => setPassTapTradeFee(e.target.checked)}
+                    wrapperClassName="!p-0 !border-0 !bg-transparent shrink-0"
+                  />
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 shrink-0">
-                <span
-                  className={`text-xs font-black uppercase tracking-wider ${
-                    storeAbsorbsCommission ? "text-emerald-400" : "text-amber-400"
-                  }`}
-                >
-                  {storeAbsorbsCommission ? t("switch_absorb_store") : t("switch_pass_buyer")}
-                </span>
-                <Switch
-                  checked={storeAbsorbsCommission}
-                  onChange={(e) => setStoreAbsorbsCommission(e.target.checked)}
-                  wrapperClassName="!p-0 !border-0 !bg-transparent shrink-0"
-                />
+              {/* Switch 2: Comisión Mercado Pago + IVA */}
+              <div className="flex items-center justify-between gap-3 p-4 rounded-xl bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-medium)]">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-sky-500/10 border border-sky-500/25 flex items-center justify-center text-sky-600 dark:text-sky-400 shrink-0 mt-0.5">
+                    <IconCreditCard className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-xs font-bold text-[var(--tt-text-main)]">
+                      {t("step4_mp_title", { pct: MERCADOPAGO_RATE_PERCENT_TEXT })}
+                    </h3>
+                    <p className="text-[11px] text-[var(--tt-text-muted)] mt-1 leading-relaxed">
+                      {passMercadoPagoFee
+                        ? t("step4_mp_on_desc", { pct: MERCADOPAGO_RATE_PERCENT_TEXT })
+                        : t("step4_mp_off_desc", { pct: MERCADOPAGO_RATE_PERCENT_TEXT })}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-col items-end gap-1.5 shrink-0">
+                  <span
+                    className={`text-[10px] font-black uppercase tracking-wider ${
+                      passMercadoPagoFee ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"
+                    }`}
+                  >
+                    {passMercadoPagoFee ? t("switch_pass_buyer") : t("switch_absorb_store")}
+                  </span>
+                  <Switch
+                    checked={passMercadoPagoFee}
+                    onChange={(e) => setPassMercadoPagoFee(e.target.checked)}
+                    wrapperClassName="!p-0 !border-0 !bg-transparent shrink-0"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -856,11 +916,23 @@ export default function AdminPriceSyncPage() {
               <div className="flex items-center justify-between">
                 <span className="text-white/40">{t("summary_commission_label")}</span>
                 <span
-                  className={`font-mono font-bold ${
-                    storeAbsorbsCommission ? "text-emerald-400" : "text-amber-400"
+                  className={`font-mono font-bold text-right ${
+                    passTapTradeFee || passMercadoPagoFee ? "text-emerald-400" : "text-amber-400"
                   }`}
                 >
-                  {storeAbsorbsCommission ? t("summary_commission_absorbed") : t("summary_commission_passed")}
+                  {passTapTradeFee && passMercadoPagoFee
+                    ? t("summary_dual_both", {
+                        markup: ((activeCommissionMultiplier - 1) * 100).toFixed(1),
+                      })
+                    : passTapTradeFee
+                    ? t("summary_dual_tt", {
+                        markup: ((activeCommissionMultiplier - 1) * 100).toFixed(1),
+                      })
+                    : passMercadoPagoFee
+                    ? t("summary_dual_mp", {
+                        markup: ((activeCommissionMultiplier - 1) * 100).toFixed(1),
+                      })
+                    : t("summary_commission_absorbed")}
                 </span>
               </div>
               <div className="flex items-center justify-between">

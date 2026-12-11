@@ -121,7 +121,7 @@ export class CheckoutPricingService {
         verificationStatus: 'ENABLED',
         customCommissionRate: null,
         planCommissionRate: null,
-        commissionCalcBase: 'NET' as const,
+        commissionCalcBase: 'GROSS' as const,
         bankProfile: {
           bankName: null,
           bankAccountType: null,
@@ -148,20 +148,24 @@ export class CheckoutPricingService {
         : breakdownFromGross(totalGross, vatRate);
 
       // Resolver tasa de comisión al vendedor según jerarquía comercial:
-      // 1. Excepción comercial de la empresa/tienda -> 2. Categoría -> 3. Plan SaaS -> 4. Plataforma general
+      // 1. Excepción comercial explícita de la empresa -> 2. Categoría -> 3. Tasa General Plataforma (constante única)
+      // SUBSCRIPTION_DISABLED_MVP: planCommissionRate desactivado para que antiguos planes SaaS 0% no anulen la comisión.
       let commissionRateApplied = defaultSellerCommissionRate;
       if (profile.customCommissionRate !== undefined && profile.customCommissionRate !== null) {
         commissionRateApplied = Number(profile.customCommissionRate);
       } else if (group.categoryCommissionRate !== undefined && group.categoryCommissionRate !== null) {
         commissionRateApplied = Number(group.categoryCommissionRate);
-      } else if (profile.planCommissionRate !== undefined && profile.planCommissionRate !== null) {
+      }
+      /* SUBSCRIPTION_DISABLED_MVP:
+      else if (profile.planCommissionRate !== undefined && profile.planCommissionRate !== null) {
         commissionRateApplied = Number(profile.planCommissionRate);
       }
+      */
 
       const commissionCalcBase: 'NET' | 'GROSS' =
-        profile.commissionCalcBase === 'GROSS' ? 'GROSS' : 'NET';
+        profile.commissionCalcBase === 'NET' ? 'NET' : 'GROSS';
 
-      // Base de cálculo de la comisión de TapTrade al vendedor (Neto o Bruto de la operación)
+      // Base de cálculo de la comisión de TapTrade al vendedor (por defecto GROSS = 10% neto íntegro sobre PVP + 19% IVA)
       const baseForCommission = commissionCalcBase === 'GROSS' ? totalGross : tax.net;
       const sellerCommNet = Math.round(baseForCommission * commissionRateApplied);
       const sellerCommission = breakdownFromNet(sellerCommNet, vatRate);

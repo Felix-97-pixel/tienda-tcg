@@ -47,6 +47,8 @@ export const TAPTRADE_COMMISSION_NET = PLATFORM_SELLER_COMMISSION_NET;
 
 export const TRANSBANK_CREDIT_RATE_NET = 0.0229; // 2.29% crédito peor caso (referencia)
 export const MERCADOPAGO_RATE_NET = 0.0319; // 3.19% + IVA crédito/débito Mercado Pago Chile
+/** Porcentaje formateado para etiquetas UI (ej: "3.19"). */
+export const MERCADOPAGO_RATE_PERCENT_TEXT = (MERCADOPAGO_RATE_NET * 100).toFixed(2);
 
 export interface DetailedFeeBreakdown {
   /** Monto base imponible (subtotal productos + despachos consolidados) */

@@ -63,6 +63,14 @@ export class BulkUploadDto {
   transferCommission?: boolean;
 
   @IsOptional()
+  @IsBoolean()
+  passTapTradeFee?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  passMercadoPagoFee?: boolean;
+
+  @IsOptional()
   @IsString()
   defaultStorageLocationId?: string;
 

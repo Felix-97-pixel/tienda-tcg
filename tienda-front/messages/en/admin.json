@@ -264,7 +264,15 @@
       "delete_request_confirm_desc": "Are you sure you want to permanently delete this buy request?",
       "cancel_btn": "Cancel",
       "yes_delete_btn": "Yes, delete"
-    }
+    },
+    "switch_tt_title": "Pass TapTrade Commission ({pct}% + VAT)",
+    "switch_tt_on_hint": "ON: Adds {pct}% net + 19% VAT into the final public price (PVP).",
+    "switch_tt_off_hint": "OFF: Your store absorbs the {pct}% + VAT TapTrade fee from the base price.",
+    "switch_mp_title": "Pass Mercado Pago Fee ({pct}% + VAT)",
+    "switch_mp_on_hint": "ON: Adds the estimated Mercado Pago fee ({pct}% + VAT) into the final public price (PVP).",
+    "switch_mp_off_hint": "OFF: Your store absorbs the Mercado Pago fee ({pct}% + VAT) from the base price.",
+    "switch_state_pass": "In PVP",
+    "switch_state_absorb": "Store Absorbs"
   },
   "categories": {
     "title": "Category Management",
@@ -1794,7 +1802,18 @@
     "switch_pass_buyer": "ADD TO BUYER (+3%)",
     "summary_commission_label": "Platform Commission:",
     "summary_commission_absorbed": "Absorbed by Store",
-    "summary_commission_passed": "+3% Added to Buyer"
+    "summary_commission_passed": "+3% Added to Buyer",
+    "step4_dual_title": "Independent Fee Pass-Through to Final Price (PVP)",
+    "step4_dual_subtitle": "Buyers always see the final price upfront in the catalog ($0 surprise checkout fees). Choose which fees to include in PVP:",
+    "step4_tt_title": "TapTrade Commission ({pct}% + VAT)",
+    "step4_tt_on_desc": "Adds {pct}% full net + 19% VAT to the final price so your store keeps its full margin.",
+    "step4_tt_off_desc": "Your store absorbs the {pct}% + VAT TapTrade commission from the synced price.",
+    "step4_mp_title": "Mercado Pago Fee ({pct}% + VAT)",
+    "step4_mp_on_desc": "Adds the estimated Mercado Pago fee ({pct}% + VAT) into the final public price (PVP).",
+    "step4_mp_off_desc": "Your store absorbs the Mercado Pago processing fee ({pct}% + VAT).",
+    "summary_dual_both": "TapTrade + MP in PVP (+{markup}%)",
+    "summary_dual_tt": "TapTrade only in PVP (+{markup}%)",
+    "summary_dual_mp": "Mercado Pago only in PVP (+{markup}%)"
   },
   "profile_page": {
     "title": "My Store",

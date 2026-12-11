@@ -6,25 +6,52 @@ import {
 } from '../tax/platform-fees.constants';
 
 describe('F29 Tax Summary (MP Direct Split) & Gross-Up Commission Formula', () => {
-  it('computes exact Gross-Up multiplier so store receives >= 100% of base price after TapTrade + MP fees', () => {
+  it('computes exact GROSS Gross-Up multiplier across all 4 dual-switch combinations for $10.000 base', () => {
     const base = 10000;
-    const multiplier = getCommissionTransferMultiplier(
-      DEFAULT_SELLER_COMMISSION_RATE,
-      DEFAULT_MERCADOPAGO_NET_RATE,
-      0.19,
-    );
 
-    // PVP redondeado hacia arriba a la decena (Ley 20.956)
-    const pvp = Math.ceil((base * multiplier) / 10) * 10;
-    const netSale = Math.round(pvp / 1.19);
-    const taptradeNet = Math.round(netSale * DEFAULT_SELLER_COMMISSION_RATE);
-    const taptradeVat = Math.round(taptradeNet * 0.19);
-    const taptradeGross = taptradeNet + taptradeVat;
-    const mpGross = Math.round(pvp * DEFAULT_MERCADOPAGO_NET_RATE * 1.19);
+    // 1. Ambos OFF -> sin recargo ($10.000)
+    expect(
+      getCommissionTransferMultiplier({ passTapTradeFee: false, passMercadoPagoFee: false }),
+    ).toBe(1);
 
-    const netReceivedInMp = pvp - taptradeGross - mpGross;
-    expect(netReceivedInMp).toBeGreaterThanOrEqual(base);
-    expect(netReceivedInMp - base).toBeLessThanOrEqual(20);
+    // 2. Ambos ON -> $11.870 PVP; tienda recibe >= $10.000 íntegros tras TapTrade (11.9%) y MP (3.80%)
+    const multBoth = getCommissionTransferMultiplier({
+      passTapTradeFee: true,
+      passMercadoPagoFee: true,
+      commissionRate: DEFAULT_SELLER_COMMISSION_RATE,
+      mpNetRate: DEFAULT_MERCADOPAGO_NET_RATE,
+      vatRate: 0.19,
+    });
+    const pvpBoth = Math.ceil((base * multBoth) / 10) * 10;
+    expect(pvpBoth).toBe(11870);
+    const ttNetBoth = Math.round(pvpBoth * DEFAULT_SELLER_COMMISSION_RATE);
+    const ttGrossBoth = ttNetBoth + Math.round(ttNetBoth * 0.19);
+    const mpGrossBoth = Math.round(pvpBoth * DEFAULT_MERCADOPAGO_NET_RATE * 1.19);
+    expect(pvpBoth - ttGrossBoth - mpGrossBoth).toBeGreaterThanOrEqual(base);
+    expect(pvpBoth - ttGrossBoth - mpGrossBoth - base).toBeLessThanOrEqual(20);
+
+    // 3. Solo TapTrade ON -> $11.360 PVP; cubre 100% TapTrade (11.9%) antes de MP
+    const multTT = getCommissionTransferMultiplier({
+      passTapTradeFee: true,
+      passMercadoPagoFee: false,
+      commissionRate: DEFAULT_SELLER_COMMISSION_RATE,
+    });
+    const pvpTT = Math.ceil((base * multTT) / 10) * 10;
+    expect(pvpTT).toBe(11360);
+    const ttNetOnly = Math.round(pvpTT * DEFAULT_SELLER_COMMISSION_RATE);
+    const ttGrossOnly = ttNetOnly + Math.round(ttNetOnly * 0.19);
+    expect(pvpTT - ttGrossOnly).toBeGreaterThanOrEqual(base);
+
+    // 4. Solo Mercado Pago ON -> $10.400 PVP; cubre 100% MP (3.80%) antes de TapTrade
+    const multMP = getCommissionTransferMultiplier({
+      passTapTradeFee: false,
+      passMercadoPagoFee: true,
+      mpNetRate: DEFAULT_MERCADOPAGO_NET_RATE,
+    });
+    const pvpMP = Math.ceil((base * multMP) / 10) * 10;
+    expect(pvpMP).toBe(10400);
+    const mpGrossOnly = Math.round(pvpMP * DEFAULT_MERCADOPAGO_NET_RATE * 1.19);
+    expect(pvpMP - mpGrossOnly).toBeGreaterThanOrEqual(base);
   });
 
   it('computes F29 summary accurately for DIRECT_SPLIT online order + POS order including MP VAT credit and PPM', async () => {

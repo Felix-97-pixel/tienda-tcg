@@ -71,41 +71,70 @@ export interface StorePricingBreakdown {
   storePayout: number;
 }
 
+export interface CommissionTransferOptions {
+  passTapTradeFee?: boolean;
+  passMercadoPagoFee?: boolean;
+  commissionRate?: number;
+  mpNetRate?: number;
+  vatRate?: number;
+}
+
 /**
- * Calcula el factor multiplicador exacto de Gross-Up cuando la tienda decide trasladar
- * las comisiones de TapTrade (constante única + IVA) y Mercado Pago (~3.19% + IVA) al
- * precio final del comprador, de modo que la tienda reciba el 100% íntegro de su precio base.
+ * Calcula el factor multiplicador exacto de Gross-Up (base GROSS: 10% neto íntegro + 19% IVA = 11.9% bruto)
+ * cuando la tienda decide trasladar de forma independiente la comisión de TapTrade y/o la tarifa
+ * de Mercado Pago (~3.19% + IVA ≈ 3.80% bruto) al precio final del comprador (PVP).
  *
- * Fórmula: PVP = Base / (1 - tasaTapTrade - tasaMP * (1 + IVA))
+ * Fórmula:
+ *   rTT = passTapTradeFee ? commissionRate * (1 + vatRate) : 0
+ *   rMP = passMercadoPagoFee ? mpNetRate * (1 + vatRate) : 0
+ *   PVP = Base / (1 - rTT - rMP)
  */
 export function getCommissionTransferMultiplier(
-  commissionRate: number = PLATFORM_SELLER_COMMISSION_NET,
-  mpNetRate: number = MERCADOPAGO_RATE_NET,
-  vatRate: number = VAT_RATE
+  optionsOrRate: CommissionTransferOptions | number = {},
+  mpNetRateArg: number = MERCADOPAGO_RATE_NET,
+  vatRateArg: number = VAT_RATE
 ): number {
-  const effectiveDeductionRate = commissionRate + mpNetRate * (1 + vatRate);
-  const denominator = Math.max(0.05, 1 - effectiveDeductionRate);
+  const isLegacyNumber = typeof optionsOrRate === 'number';
+  const passTapTradeFee = isLegacyNumber ? true : Boolean(optionsOrRate.passTapTradeFee);
+  const passMercadoPagoFee = isLegacyNumber ? true : Boolean(optionsOrRate.passMercadoPagoFee);
+  const commissionRate = isLegacyNumber
+    ? optionsOrRate
+    : (optionsOrRate.commissionRate ?? PLATFORM_SELLER_COMMISSION_NET);
+  const mpNetRate = isLegacyNumber
+    ? mpNetRateArg
+    : (optionsOrRate.mpNetRate ?? MERCADOPAGO_RATE_NET);
+  const vatRate = isLegacyNumber ? vatRateArg : (optionsOrRate.vatRate ?? VAT_RATE);
+
+  if (!passTapTradeFee && !passMercadoPagoFee) {
+    return 1;
+  }
+
+  const tapTradeGrossRate = passTapTradeFee ? commissionRate * (1 + vatRate) : 0;
+  const mpGrossRate = passMercadoPagoFee ? mpNetRate * (1 + vatRate) : 0;
+  const denominator = Math.max(0.05, 1 - tapTradeGrossRate - mpGrossRate);
   return 1 / denominator;
 }
 
-/** Porcentaje de recargo efectivo equivalente al Gross-Up (ej: ~16.0 para 10% + 3.19% MP + IVA). */
+/** Porcentaje de recargo efectivo equivalente al Gross-Up completo (TapTrade 11.9% + MP 3.80% ≈ +18.6%). */
 export const COMMISSION_TRANSFER_MARKUP_PERCENT: number = Number(
-  ((getCommissionTransferMultiplier() - 1) * 100).toFixed(1)
+  (
+    (getCommissionTransferMultiplier({ passTapTradeFee: true, passMercadoPagoFee: true }) - 1) *
+    100
+  ).toFixed(1)
 );
 
 /**
  * Calcula el desglose transparente de precios, IVA y comisiones para la tienda (Mercado Pago Split):
- * - Precio Final al Usuario (PVP): lo que paga exactamente el comprador (0% recargos sorpresa en checkout).
- * - Si storeAbsorbsCommission es true: el PVP se mantiene en el precio base redondeado a la decena.
- * - Si storeAbsorbsCommission es false: aplica Gross-Up exacto (TapTrade + MP) redondeando hacia arriba
- *   para que la tienda reciba el 100% íntegro de su precio base en su cuenta de Mercado Pago.
- * - Comisión TapTrade: leída desde PLATFORM_SELLER_COMMISSION_NET (constante única) + IVA 19% sobre base neta.
- * - Tarifa Estimada Mercado Pago: ~3.19% + IVA sobre el bruto cobrado.
+ * - Precio Final al Usuario (PVP): lo que paga exactamente el comprador ($0 recargos sorpresa en checkout).
+ * - Switch 1 (passTapTradeFee): traslada 10% neto + 19% IVA (11.9% bruto) al PVP.
+ * - Switch 2 (passMercadoPagoFee): traslada ~3.19% + 19% IVA (~3.80% bruto) de Mercado Pago al PVP.
+ * - Comisión TapTrade (base GROSS): 10% neto íntegro sobre el PVP + 19% IVA = 11.9% bruto (marketplace_fee).
+ * - Tarifa Estimada Mercado Pago: ~3.19% + IVA sobre el PVP cobrado.
  * - Saldo líquido estimado en cuenta MP de la tienda: PVP - Comisión TapTrade - Tarifa estimada MP.
  */
 export function calculateStorePricingBreakdown(
   rawPriceCLP: number,
-  storeAbsorbsCommission: boolean = true,
+  storeAbsorbsOrOptions: boolean | { passTapTradeFee?: boolean; passMercadoPagoFee?: boolean } = true,
   commissionRate: number = PLATFORM_SELLER_COMMISSION_NET,
   mpNetRate: number = MERCADOPAGO_RATE_NET
 ): StorePricingBreakdown {
@@ -126,20 +155,36 @@ export function calculateStorePricingBreakdown(
     };
   }
 
-  const pvp = storeAbsorbsCommission
-    ? roundToCLP(base)
-    : roundUpToCLP(base * getCommissionTransferMultiplier(commissionRate, mpNetRate, VAT_RATE));
+  const passTapTradeFee =
+    typeof storeAbsorbsOrOptions === 'boolean'
+      ? !storeAbsorbsOrOptions
+      : Boolean(storeAbsorbsOrOptions.passTapTradeFee);
+  const passMercadoPagoFee =
+    typeof storeAbsorbsOrOptions === 'boolean'
+      ? !storeAbsorbsOrOptions
+      : Boolean(storeAbsorbsOrOptions.passMercadoPagoFee);
 
-  // Venta neta e IVA Débito (19%) de la tienda
+  const mult = getCommissionTransferMultiplier({
+    passTapTradeFee,
+    passMercadoPagoFee,
+    commissionRate,
+    mpNetRate,
+    vatRate: VAT_RATE,
+  });
+
+  const pvp =
+    !passTapTradeFee && !passMercadoPagoFee ? roundToCLP(base) : roundUpToCLP(base * mult);
+
+  // Venta neta e IVA Débito (19%) de la tienda (referencial F29 sobre el PVP)
   const netSale = Math.round(pvp / (1 + VAT_RATE));
   const vatSale = pvp - netSale;
 
-  // Comisión TapTrade sobre base neta (alineado 1:1 con CheckoutPricingService) + IVA 19%
-  const commissionNet = Math.round(netSale * commissionRate);
+  // Comisión TapTrade sobre PVP (base GROSS: 10% neto íntegro para TapTrade + 19% IVA = 11.9% bruto)
+  const commissionNet = Math.round(pvp * commissionRate);
   const commissionVat = Math.round(commissionNet * VAT_RATE);
   const commissionGross = commissionNet + commissionVat;
 
-  // Tarifa estimada de procesamiento Mercado Pago Chile (~3.19% + IVA)
+  // Tarifa estimada de procesamiento Mercado Pago Chile (~3.19% + IVA ≈ 3.80% bruto)
   const mpFeeEstimateGross = Math.round(pvp * mpNetRate * (1 + VAT_RATE));
 
   const storePayoutBeforeMp = Math.max(0, pvp - commissionGross);

@@ -97,7 +97,7 @@ export class SellerTaxProfileService {
         verificationStatus: 'ENABLED',
         customCommissionRate: null,
         planCommissionRate: null,
-        commissionCalcBase: 'NET',
+        commissionCalcBase: 'GROSS',
         bankProfile: {
           bankName: null,
           bankAccountType: null,
@@ -186,7 +186,7 @@ export class SellerTaxProfileService {
             ? Number(c.customCommissionRate)
             : null,
         planCommissionRate: planRate,
-        commissionCalcBase: c?.commissionCalcBase === 'GROSS' ? 'GROSS' : 'NET',
+        commissionCalcBase: c?.commissionCalcBase === 'NET' ? 'NET' : 'GROSS',
         bankProfile: {
           bankName: c?.bankName ?? null,
           bankAccountType: c?.bankAccountType ?? null,

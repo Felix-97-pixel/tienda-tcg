@@ -114,9 +114,13 @@ export class ProductsService {
     userId: string,
     applyDevaluations: boolean = true,
     targetStoreId?: string,
-    transferCommission: boolean = false,
+    transferOptions: boolean | { passTapTradeFee?: boolean; passMercadoPagoFee?: boolean } = false,
     defaultStorageLocationId?: string,
   ) {
+    const passTapTradeFee =
+      typeof transferOptions === 'boolean' ? transferOptions : Boolean(transferOptions?.passTapTradeFee);
+    const passMercadoPagoFee =
+      typeof transferOptions === 'boolean' ? transferOptions : Boolean(transferOptions?.passMercadoPagoFee);
     let whereCondition: any = {
       OR: [
         { ownerId: userId },
@@ -391,9 +395,18 @@ export class ProductsService {
               finalPrice = Number(basePrice.toFixed(2));
             }
 
-            // Aplicar factor Gross-Up exacto (TapTrade + Mercado Pago) si la tienda decide trasladar comisiones al comprador
-            if (transferCommission && finalPrice > 0) {
-              const grossUpMult = getCommissionTransferMultiplier(DEFAULT_SELLER_COMMISSION_RATE);
+            // Aplicar factor Gross-Up exacto independiente (TapTrade y/o Mercado Pago) según switches de la tienda
+            if ((passTapTradeFee || passMercadoPagoFee) && finalPrice > 0) {
+              const storeRate =
+                store?.company?.customCommissionRate !== null &&
+                store?.company?.customCommissionRate !== undefined
+                  ? Number(store.company.customCommissionRate)
+                  : DEFAULT_SELLER_COMMISSION_RATE;
+              const grossUpMult = getCommissionTransferMultiplier({
+                passTapTradeFee,
+                passMercadoPagoFee,
+                commissionRate: storeRate,
+              });
               finalPrice = Number((finalPrice * grossUpMult).toFixed(2));
             }
 

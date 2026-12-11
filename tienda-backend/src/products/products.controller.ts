@@ -63,13 +63,19 @@ export class ProductsController {
   @Roles(Role.ADMIN)
   bulkUpload(@Req() req: any, @Body() bulkUploadDto: BulkUploadDto) {
     const targetStoreId = (req.headers['x-store-id'] as string) || req.user.activeStoreId;
+    const legacyTransfer = bulkUploadDto.transferCommission !== undefined ? bulkUploadDto.transferCommission : false;
+    const passTapTradeFee =
+      bulkUploadDto.passTapTradeFee !== undefined ? bulkUploadDto.passTapTradeFee : legacyTransfer;
+    const passMercadoPagoFee =
+      bulkUploadDto.passMercadoPagoFee !== undefined ? bulkUploadDto.passMercadoPagoFee : legacyTransfer;
+
     return this.productsService.bulkUpload(
       bulkUploadDto.categoryId,
       bulkUploadDto.items,
       req.user.userId,
       bulkUploadDto.applyDevaluations !== undefined ? bulkUploadDto.applyDevaluations : true,
       targetStoreId,
-      bulkUploadDto.transferCommission !== undefined ? bulkUploadDto.transferCommission : false,
+      { passTapTradeFee, passMercadoPagoFee },
       bulkUploadDto.defaultStorageLocationId || undefined,
     );
   }

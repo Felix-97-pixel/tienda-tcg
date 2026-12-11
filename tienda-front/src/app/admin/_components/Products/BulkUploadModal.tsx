@@ -8,9 +8,9 @@ import Papa from "papaparse";
 import { Button } from "@/components/ui/Button";
 import { FileInput } from "@/components/ui/FileInput";
 import { Modal } from "@/components/ui/Modal";
-import { IconInfo, IconSliders, IconStore, IconFolder } from "@/components/ui/Icons";
+import { IconInfo, IconSliders, IconStore, IconFolder, IconCreditCard } from "@/components/ui/Icons";
 import { useActiveBranch } from "@/hooks/useActiveBranch";
-import { PLATFORM_SELLER_COMMISSION_PERCENT } from "@/utils/paymentFees";
+import { MERCADOPAGO_RATE_PERCENT_TEXT, PLATFORM_SELLER_COMMISSION_PERCENT } from "@/utils/paymentFees";
 
 export interface BulkUploadModalProps {
   isOpen: boolean;
@@ -30,7 +30,9 @@ export default function BulkUploadModal({ isOpen, onClose, categories, onSuccess
   const [bulkCategory, setBulkCategory] = useState("");
   const [bulkFile, setBulkFile] = useState<File | null>(null);
   const [applyDevaluations, setApplyDevaluations] = useState(true);
-  const [storeAbsorbsCommission, setStoreAbsorbsCommission] = useState(true);
+  // 2 switches independientes ON por defecto (traspasar al PVP final al comprador)
+  const [passTapTradeFee, setPassTapTradeFee] = useState(true);
+  const [passMercadoPagoFee, setPassMercadoPagoFee] = useState(true);
   const [csvPriceBasis, setCsvPriceBasis] = useState<"GROSS" | "NET">("GROSS");
   const [storageLocations, setStorageLocations] = useState<{ id: string; name: string; code?: string | null }[]>([]);
   const [defaultStorageLocationId, setDefaultStorageLocationId] = useState<string>("");
@@ -150,7 +152,8 @@ export default function BulkUploadModal({ isOpen, onClose, categories, onSuccess
             body: JSON.stringify({
               categoryId: bulkCategory,
               applyDevaluations,
-              transferCommission: !storeAbsorbsCommission,
+              passTapTradeFee,
+              passMercadoPagoFee,
               defaultStorageLocationId: defaultStorageLocationId || undefined,
               items: parsedItems
             }),
@@ -306,19 +309,20 @@ export default function BulkUploadModal({ isOpen, onClose, categories, onSuccess
                 </div>
               </label>
 
-              <label className="flex items-center justify-between gap-4 p-4 rounded-xl bg-white/[0.03] border border-white/10 cursor-pointer hover:border-white/20 transition-all mt-3">
+              {/* Switch 1: Traspasar Comisión TapTrade (10% + IVA) */}
+              <label className="flex items-center justify-between gap-4 p-4 rounded-xl bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-medium)] cursor-pointer hover:border-red/40 transition-all mt-3">
                 <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
+                  <div className="w-8 h-8 rounded-lg bg-red/10 border border-red/20 flex items-center justify-center text-red shrink-0 mt-0.5">
                     <IconSliders className="w-4 h-4" />
                   </div>
                   <div>
                     <p className="text-xs font-bold text-[var(--tt-text-main)] uppercase tracking-wide">
-                      {t("transfer_commission_label", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}
+                      {t("switch_tt_title", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}
                     </p>
                     <p className="text-[11px] text-[var(--tt-text-muted)] mt-1 leading-relaxed">
-                      {storeAbsorbsCommission
-                        ? t("transfer_commission_active_hint", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })
-                        : t("transfer_commission_inactive_hint", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}
+                      {passTapTradeFee
+                        ? t("switch_tt_on_hint", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })
+                        : t("switch_tt_off_hint", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}
                     </p>
                   </div>
                 </div>
@@ -326,10 +330,38 @@ export default function BulkUploadModal({ isOpen, onClose, categories, onSuccess
                   <input
                     type="checkbox"
                     className="sr-only peer"
-                    checked={storeAbsorbsCommission}
-                    onChange={(e) => setStoreAbsorbsCommission(e.target.checked)}
+                    checked={passTapTradeFee}
+                    onChange={(e) => setPassTapTradeFee(e.target.checked)}
                   />
-                  <div className="w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                  <div className="w-11 h-6 bg-gray-400/30 dark:bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                </div>
+              </label>
+
+              {/* Switch 2: Traspasar Comisión Mercado Pago (3.19% + IVA) */}
+              <label className="flex items-center justify-between gap-4 p-4 rounded-xl bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-medium)] cursor-pointer hover:border-sky-500/40 transition-all mt-3">
+                <div className="flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-600 dark:text-sky-400 shrink-0 mt-0.5">
+                    <IconCreditCard className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-[var(--tt-text-main)] uppercase tracking-wide">
+                      {t("switch_mp_title", { pct: MERCADOPAGO_RATE_PERCENT_TEXT })}
+                    </p>
+                    <p className="text-[11px] text-[var(--tt-text-muted)] mt-1 leading-relaxed">
+                      {passMercadoPagoFee
+                        ? t("switch_mp_on_hint", { pct: MERCADOPAGO_RATE_PERCENT_TEXT })
+                        : t("switch_mp_off_hint", { pct: MERCADOPAGO_RATE_PERCENT_TEXT })}
+                    </p>
+                  </div>
+                </div>
+                <div className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    className="sr-only peer"
+                    checked={passMercadoPagoFee}
+                    onChange={(e) => setPassMercadoPagoFee(e.target.checked)}
+                  />
+                  <div className="w-11 h-6 bg-gray-400/30 dark:bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
                 </div>
               </label>
 

@@ -299,7 +299,7 @@ model Company {
   mandateAcceptedAt  DateTime?
   mandateContractUrl String?
   customCommissionRate Decimal? @db.Decimal(5, 4) // Excepción comercial de comisión al vendedor (ej: 0.0500 = 5%)
-  commissionCalcBase String   @default("NET") // "NET" | "GROSS"
+  commissionCalcBase String   @default("GROSS") // "GROSS" (10% neto sobre PVP + IVA = 11.9% bruto) | "NET"
   bankName           String?
   bankAccountType    String?  // "CUENTA_CORRIENTE" | "CUENTA_VISTA" | "CUENTA_RUT"
   bankAccountNumber  String?
@@ -538,7 +538,7 @@ model VendorOrder {
   taxableNet            Decimal            @default(0) @db.Decimal(10, 2)
   vatAmount             Decimal            @default(0) @db.Decimal(10, 2)
   commissionRateApplied Decimal            @default(0) @db.Decimal(5, 4)
-  commissionCalcBase    String             @default("NET") // "NET" | "GROSS"
+  commissionCalcBase    String             @default("GROSS") // "GROSS" | "NET"
   sellerCommissionNet   Decimal            @default(0) @db.Decimal(10, 2)
   sellerCommissionVat   Decimal            @default(0) @db.Decimal(10, 2)
   sellerCommissionGross Decimal            @default(0) @db.Decimal(10, 2)

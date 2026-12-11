@@ -264,7 +264,15 @@
       "delete_request_confirm_desc": "Tem certeza que deseja excluir esta solicitação de compra permanentemente?",
       "cancel_btn": "Cancelar",
       "yes_delete_btn": "Sim, excluir"
-    }
+    },
+    "switch_tt_title": "Repassar Comissão TapTrade ({pct}% + IVA)",
+    "switch_tt_on_hint": "ON: Soma {pct}% líquido + 19% IVA ao preço final ao público (PVP).",
+    "switch_tt_off_hint": "OFF: Sua loja absorve a comissão de {pct}% + IVA a partir do preço base.",
+    "switch_mp_title": "Repassar Tarifa Mercado Pago ({pct}% + IVA)",
+    "switch_mp_on_hint": "ON: Soma a tarifa estimada do Mercado Pago ({pct}% + IVA) ao preço final (PVP).",
+    "switch_mp_off_hint": "OFF: Sua loja absorve a tarifa do Mercado Pago ({pct}% + IVA) a partir do preço base.",
+    "switch_state_pass": "No PVP",
+    "switch_state_absorb": "Loja Absorve"
   },
   "categories": {
     "title": "Gestão de Categorias",
@@ -1783,7 +1791,18 @@
     "switch_pass_buyer": "ADICIONAR AO COMPRADOR (+3%)",
     "summary_commission_label": "Comissão da Plataforma:",
     "summary_commission_absorbed": "Absorvido na Loja",
-    "summary_commission_passed": "+3% Adicionado ao Comprador"
+    "summary_commission_passed": "+3% Adicionado ao Comprador",
+    "step4_dual_title": "Repasse Independente de Comissões ao Preço Final (PVP)",
+    "step4_dual_subtitle": "O comprador sempre vê o preço final pronto no catálogo ($0 taxas surpresa no checkout). Escolha o que incluir no PVP:",
+    "step4_tt_title": "Comissão TapTrade ({pct}% + IVA)",
+    "step4_tt_on_desc": "Soma {pct}% líquido integral + 19% IVA ao preço final para manter sua margem intacta.",
+    "step4_tt_off_desc": "Sua loja absorve a comissão de {pct}% + IVA da TapTrade no preço sincronizado.",
+    "step4_mp_title": "Tarifa Mercado Pago ({pct}% + IVA)",
+    "step4_mp_on_desc": "Soma a tarifa estimada do Mercado Pago ({pct}% + IVA) ao preço final (PVP).",
+    "step4_mp_off_desc": "Sua loja absorve a tarifa de processamento do Mercado Pago ({pct}% + IVA).",
+    "summary_dual_both": "TapTrade + MP no PVP (+{markup}%)",
+    "summary_dual_tt": "Apenas TapTrade no PVP (+{markup}%)",
+    "summary_dual_mp": "Apenas Mercado Pago no PVP (+{markup}%)"
   },
   "profile_page": {
     "title": "Minha Loja",

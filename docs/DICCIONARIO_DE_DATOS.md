@@ -233,7 +233,7 @@ Entidad jurídica matriz (Empresa) que agrupa una o más sucursales físicas (`S
 * `verifiedAt` (`DateTime?`) / `verifiedByUserId` (`String?`): Auditoría de verificación por Superadministrador.
 * `mandateAcceptedAt` (`DateTime?`) / `mandateContractUrl` (`String?`): Aceptación y respaldo del Mandato Mercantil de Recaudación.
 * `customCommissionRate` (`Decimal(5,4)?`): Excepción comercial de comisión al vendedor para esta empresa (si es `null`, aplica la tasa del plan o plataforma).
-* `commissionCalcBase` (`String`, default: `"NET"`): Base de cálculo de la comisión al vendedor (`"NET"` | `"GROSS"`).
+* `commissionCalcBase` (`String`, default: `"GROSS"`): Base de cálculo de la comisión al vendedor (`"GROSS"` = porcentaje neto íntegro sobre PVP + 19% IVA | `"NET"`).
 * `bankName` (`String?`): Banco comercial de destino para liquidaciones.
 * `bankAccountType` (`String?`): Tipo de cuenta (`"CUENTA_CORRIENTE"` | `"CUENTA_VISTA"` | `"CUENTA_RUT"`).
 * `bankAccountNumber` (`String?`): Número de cuenta bancaria.
@@ -547,7 +547,7 @@ Carpeta digital de cartas para venta e intercambio de los jugadores (máx 50 car
 * `vatAmount` (`Decimal(10,2)`, default: 0): Monto del débito fiscal IVA (19%) correspondiente a la tienda.
 * `vatRate` (`Decimal(5,4)`, default: 0.19): Tasa de IVA aplicada por la tienda.
 * `commissionRateApplied` (`Decimal(5,4)`, default: 0): Tasa de comisión al vendedor aplicada a esta sub-orden según jerarquía comercial.
-* `commissionCalcBase` (`String`, default: `"NET"`): Base de cálculo utilizada (`"NET"` | `"GROSS"`).
+* `commissionCalcBase` (`String`, default: `"GROSS"`): Base de cálculo utilizada (`"GROSS"` | `"NET"`).
 * `sellerCommissionNet` (`Decimal(10,2)`, default: 0): Comisión neta descontada al vendedor (ingreso propio de TapTrade).
 * `sellerCommissionVat` (`Decimal(10,2)`, default: 0): IVA débito sobre la comisión al vendedor.
 * `sellerCommissionGross` (`Decimal(10,2)`, default: 0): Comisión total con IVA retenida al vendedor.

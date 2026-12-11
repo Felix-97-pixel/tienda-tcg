@@ -12,14 +12,17 @@ import { Input } from "@/components/ui/Input";
 import { Switch } from "@/components/ui/Switch";
 import { Product } from "@/types/product";
 import { useActiveBranch } from "@/hooks/useActiveBranch";
-import { IconStore, IconCheck, IconTrash, IconAlertTriangle, IconInfo, IconChevronUp, IconChevronDown, IconSliders, IconFolder, IconPlus } from "@/components/ui/Icons";
+import { IconStore, IconCheck, IconTrash, IconAlertTriangle, IconInfo, IconChevronUp, IconChevronDown, IconSliders, IconFolder, IconPlus, IconCreditCard } from "@/components/ui/Icons";
 import {
   calculateStorePricingBreakdown,
-  calculateVatBreakdownCLP,
   getCommissionTransferMultiplier,
   resolveGameExchangeRate,
 } from "@/utils/tcgPrices";
-import { PLATFORM_SELLER_COMMISSION_NET, PLATFORM_SELLER_COMMISSION_PERCENT } from "@/utils/paymentFees";
+import {
+  MERCADOPAGO_RATE_PERCENT_TEXT,
+  PLATFORM_SELLER_COMMISSION_NET,
+  PLATFORM_SELLER_COMMISSION_PERCENT,
+} from "@/utils/paymentFees";
 
 export interface InventoryModalProps {
   isOpen: boolean;
@@ -113,19 +116,20 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
     stock: 0
   });
 
-  // Estado del interruptor: true = La tienda asume la comisión ("réstame esos 3"); false = Trasladar al comprador ("súmale los 3")
-  const [storeAbsorbsCommission, setStoreAbsorbsCommission] = useState<boolean>(true);
+  // 2 switches independientes ON por defecto (traspasar al precio final para que la tienda reciba su precio base íntegro)
+  const [passTapTradeFee, setPassTapTradeFee] = useState<boolean>(true);
+  const [passMercadoPagoFee, setPassMercadoPagoFee] = useState<boolean>(true);
 
   const formatPriceVal = (val: number) => {
     if (!val) return "0";
     return val.toLocaleString("es-CL", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   };
 
-  // Desglose transparente de PVP Final al Usuario, IVA 19%, Comisión TapTrade, Tarifa Est. MP y Líquido Real en cuenta MP
+  // Desglose transparente de PVP Final al Usuario, IVA 19%, Comisión TapTrade (10% neto + IVA), Tarifa Est. MP y Líquido Real en cuenta MP
   const rawBaseCLP = (newVariation.price || 0) * exchangeRate;
   const storePricing = calculateStorePricingBreakdown(
     rawBaseCLP,
-    storeAbsorbsCommission,
+    { passTapTradeFee, passMercadoPagoFee },
     PLATFORM_SELLER_COMMISSION_NET
   );
 
@@ -212,10 +216,16 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
     }
 
     try {
-      // Si la tienda NO asume la comisión (!storeAbsorbsCommission), aplica Gross-Up exacto (TapTrade + MP) para recibir 100% íntegro su precio base
-      const finalSavedPrice = !storeAbsorbsCommission && newVariation.price > 0
-        ? Number((newVariation.price * getCommissionTransferMultiplier(PLATFORM_SELLER_COMMISSION_NET)).toFixed(2))
-        : newVariation.price;
+      // Aplica Gross-Up exacto independiente según los 2 switches (TapTrade 10%+IVA y/o Mercado Pago 3.19%+IVA)
+      const transferMult = getCommissionTransferMultiplier({
+        passTapTradeFee,
+        passMercadoPagoFee,
+        commissionRate: PLATFORM_SELLER_COMMISSION_NET,
+      });
+      const finalSavedPrice =
+        (passTapTradeFee || passMercadoPagoFee) && newVariation.price > 0
+          ? Number((newVariation.price * transferMult).toFixed(2))
+          : newVariation.price;
 
       const res = await adminFetch(`/products/${product!.id}/inventory`, {
         method: "POST",
@@ -492,33 +502,62 @@ export default function InventoryModal({ isOpen, onClose, product: initialProduc
                 </div>
               </div>
 
-              {/* Interruptor de Traslado de Comisión TapTrade (constante única) */}
-              <div className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-medium)] mb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-red/10 border border-red/20 flex items-center justify-center text-red shrink-0">
-                    <IconSliders className="w-4 h-4" />
+              {/* Doble Switch Independiente: Comisión TapTrade (10% + IVA) y Comisión Mercado Pago (3.19% + IVA) */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-4">
+                {/* Switch 1: Comisión TapTrade + IVA */}
+                <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-medium)]">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-red/10 border border-red/20 flex items-center justify-center text-red shrink-0">
+                      <IconSliders className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-xs font-bold text-[var(--tt-text-main)] block">
+                        {t("switch_tt_title", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}
+                      </span>
+                      <span className="text-[11px] text-[var(--tt-text-muted)] block leading-snug">
+                        {passTapTradeFee
+                          ? t("switch_tt_on_hint", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })
+                          : t("switch_tt_off_hint", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}
+                      </span>
+                    </div>
                   </div>
-                  <div>
-                    <span className="text-xs font-bold text-[var(--tt-text-main)] block">
-                      {t("transfer_commission_label", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <span className={`text-[11px] font-mono font-bold ${passTapTradeFee ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}`}>
+                      {passTapTradeFee ? t("switch_state_pass") : t("switch_state_absorb")}
                     </span>
-                    <span className="text-[11px] text-[var(--tt-text-muted)] block">
-                      {storeAbsorbsCommission
-                        ? t("transfer_commission_active_hint", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })
-                        : t("transfer_commission_inactive_hint", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}
-                    </span>
+                    <Switch
+                      checked={passTapTradeFee}
+                      onChange={(e) => setPassTapTradeFee(e.target.checked)}
+                    />
                   </div>
                 </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className={`text-xs font-mono font-bold ${storeAbsorbsCommission ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}`}>
-                    {storeAbsorbsCommission
-                      ? t("transfer_commission_store")
-                      : t("transfer_commission_buyer", { pct: PLATFORM_SELLER_COMMISSION_PERCENT })}
-                  </span>
-                  <Switch
-                    checked={storeAbsorbsCommission}
-                    onChange={(e) => setStoreAbsorbsCommission(e.target.checked)}
-                  />
+
+                {/* Switch 2: Comisión Mercado Pago + IVA */}
+                <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-medium)]">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-600 dark:text-sky-400 shrink-0">
+                      <IconCreditCard className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-xs font-bold text-[var(--tt-text-main)] block">
+                        {t("switch_mp_title", { pct: MERCADOPAGO_RATE_PERCENT_TEXT })}
+                      </span>
+                      <span className="text-[11px] text-[var(--tt-text-muted)] block leading-snug">
+                        {passMercadoPagoFee
+                          ? t("switch_mp_on_hint", { pct: MERCADOPAGO_RATE_PERCENT_TEXT })
+                          : t("switch_mp_off_hint", { pct: MERCADOPAGO_RATE_PERCENT_TEXT })}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <span className={`text-[11px] font-mono font-bold ${passMercadoPagoFee ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}`}>
+                      {passMercadoPagoFee ? t("switch_state_pass") : t("switch_state_absorb")}
+                    </span>
+                    <Switch
+                      checked={passMercadoPagoFee}
+                      onChange={(e) => setPassMercadoPagoFee(e.target.checked)}
+                    />
+                  </div>
                 </div>
               </div>
 
