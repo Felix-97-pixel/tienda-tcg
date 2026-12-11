@@ -170,8 +170,10 @@ const MyAccount = () => {
   const [ordersPage, setOrdersPage] = useState(1);
   const ORDERS_PER_PAGE = 5;
 
-  // Filtrado estricto: En la vista de comprador sólo se listan compras efectivas (PAID / REFUNDED)
-  const visibleOrders = orders.filter((o) => o.status === "PAID" || o.status === "REFUNDED");
+  // Filtrado estricto: En la vista de comprador se listan compras efectivas (PAID / PARTIALLY_PAID / REFUNDED)
+  const visibleOrders = orders.filter(
+    (o) => o.status === "PAID" || o.status === "PARTIALLY_PAID" || o.status === "REFUNDED"
+  );
   const totalOrderPages = Math.max(1, Math.ceil(visibleOrders.length / ORDERS_PER_PAGE));
   const paginatedOrders = visibleOrders.slice((ordersPage - 1) * ORDERS_PER_PAGE, ordersPage * ORDERS_PER_PAGE);
 

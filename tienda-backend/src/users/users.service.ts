@@ -260,6 +260,85 @@ export class UsersService {
     });
   }
 
+  /**
+   * SPEC-008: Notificaciones in-app de pedidos derivadas directamente de VendorOrder
+   * (fuente única de verdad, cero tablas duplicadas).
+   */
+  async getOrderNotifications(userId: string) {
+    const since = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000);
+
+    const vendorOrders = await this.prisma.vendorOrder.findMany({
+      where: {
+        status: { in: ['PAID', 'REFUNDED'] },
+        updatedAt: { gte: since },
+        order: {
+          userId,
+          status: { in: ['PAID', 'PARTIALLY_PAID', 'REFUNDED'] },
+        },
+      },
+      orderBy: { updatedAt: 'desc' },
+      take: 12,
+      select: {
+        id: true,
+        orderId: true,
+        status: true,
+        settlementStatus: true,
+        deliveryStatus: true,
+        shippingCourier: true,
+        trackingNumber: true,
+        trackingUrl: true,
+        dispatchedAt: true,
+        paidAt: true,
+        updatedAt: true,
+        store: {
+          select: {
+            id: true,
+            name: true,
+            address: true,
+          },
+        },
+        order: {
+          select: {
+            buyOrder: true,
+          },
+        },
+        items: {
+          select: {
+            quantity: true,
+          },
+        },
+      },
+    });
+
+    const notifications = vendorOrders.map((vo) => {
+      const courierUpper = (vo.shippingCourier || '').toUpperCase();
+      const isLocalPickup =
+        courierUpper.includes('RETIRO') || vo.deliveryStatus === 'PENDING_PICKUP';
+      const itemsCount = vo.items.reduce((sum, item) => sum + item.quantity, 0);
+      const eventKey = `${vo.id}:${vo.status}:${vo.deliveryStatus || 'NONE'}:${vo.trackingNumber || 'NONE'}`;
+
+      return {
+        eventKey,
+        vendorOrderId: vo.id,
+        orderId: vo.orderId,
+        buyOrder: vo.order.buyOrder,
+        storeName: vo.store.name,
+        storeAddress: vo.store.address || null,
+        status: vo.status,
+        settlementStatus: vo.settlementStatus,
+        deliveryStatus: vo.deliveryStatus,
+        shippingCourier: vo.shippingCourier,
+        trackingNumber: vo.trackingNumber,
+        trackingUrl: vo.trackingUrl,
+        isLocalPickup,
+        itemsCount,
+        updatedAt: (vo.dispatchedAt || vo.updatedAt || vo.paidAt || new Date()).toISOString(),
+      };
+    });
+
+    return { notifications };
+  }
+
   async getUserAddresses(userId: string) {
     return this.prisma.address.findMany({
       where: { userId },

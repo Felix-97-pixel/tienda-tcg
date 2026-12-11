@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpCode,
   HttpStatus,
   Param,
@@ -10,6 +11,7 @@ import {
   Post,
   Query,
   Req,
+  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { Request } from 'express';
@@ -117,7 +119,7 @@ export class PaymentsController {
 
   /**
    * POST /payments/mp/webhook
-   * Receptor oficial de Webhooks/IPN de Mercado Pago (idempotente y verificado server-side).
+   * Receptor oficial de Webhooks/IPN de Mercado Pago (idempotente, firma x-signature HMAC y verificación server-side).
    */
   @Post('mp/webhook')
   @HttpCode(HttpStatus.OK)
@@ -126,6 +128,8 @@ export class PaymentsController {
     @Query('data.id') queryDataId: string | undefined,
     @Query('id') queryId: string | undefined,
     @Query('topic') topic: string | undefined,
+    @Headers('x-signature') xSignature: string | undefined,
+    @Headers('x-request-id') xRequestId: string | undefined,
     @Body() body: any,
   ) {
     const eventType = body?.type || topic;
@@ -136,6 +140,16 @@ export class PaymentsController {
     }
     if (!vendorOrderId || !paymentId) {
       return { received: true, ignored: true };
+    }
+
+    const validSignature = this.mpWebhookService.verifyWebhookSignature({
+      xSignature,
+      xRequestId,
+      dataId: String(paymentId),
+    });
+
+    if (!validSignature) {
+      throw new UnauthorizedException('Firma x-signature de Mercado Pago inválida.');
     }
 
     return this.mpWebhookService.processPaymentNotification(

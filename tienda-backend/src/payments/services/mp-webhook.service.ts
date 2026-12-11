@@ -13,6 +13,7 @@ import { MpTokenService } from './mp-token.service';
 @Injectable()
 export class MpWebhookService {
   private readonly logger = new Logger(MpWebhookService.name);
+  private warnedMissingWebhookSecret = false;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -39,6 +40,74 @@ export class MpWebhookService {
     const b = Buffer.from(expected);
     if (a.length !== b.length) return false;
     return crypto.timingSafeEqual(a, b);
+  }
+
+  /**
+   * SPEC-008 (INV-5): Verifica la firma criptográfica HMAC-SHA256 `x-signature` enviada por Mercado Pago.
+   * Manifiesto oficial MP: `id:<data.id_lowercase>;request-id:<x-request-id>;ts:<ts>;` (omitiendo partes ausentes).
+   * Retrocompatible: si MERCADOPAGO_WEBHOOK_SECRET no está configurado, registra warning y delega la seguridad
+   * a la verificación server-side obligatoria contra la API oficial de Mercado Pago.
+   */
+  verifyWebhookSignature(params: {
+    xSignature?: string;
+    xRequestId?: string;
+    dataId?: string;
+  }): boolean {
+    const secret = process.env.MERCADOPAGO_WEBHOOK_SECRET?.trim();
+    if (!secret) {
+      if (!this.warnedMissingWebhookSecret) {
+        this.warnedMissingWebhookSecret = true;
+        this.logger.warn(
+          'MERCADOPAGO_WEBHOOK_SECRET no configurado; omitiendo validación HMAC x-signature (se mantiene verificación server-side API MP).',
+        );
+      }
+      return true;
+    }
+
+    if (!params.xSignature || typeof params.xSignature !== 'string') {
+      this.logger.warn('Webhook MP rechazado: falta header x-signature.');
+      return false;
+    }
+
+    let ts = '';
+    let v1 = '';
+    for (const part of params.xSignature.split(',')) {
+      const eqIdx = part.indexOf('=');
+      if (eqIdx === -1) continue;
+      const key = part.slice(0, eqIdx).trim();
+      const val = part.slice(eqIdx + 1).trim();
+      if (key === 'ts') ts = val;
+      if (key === 'v1') v1 = val;
+    }
+
+    if (!ts || !v1) {
+      this.logger.warn('Webhook MP rechazado: formato x-signature inválido (faltan ts o v1).');
+      return false;
+    }
+
+    let manifest = '';
+    if (params.dataId) {
+      manifest += `id:${String(params.dataId).toLowerCase()};`;
+    }
+    if (params.xRequestId) {
+      manifest += `request-id:${params.xRequestId};`;
+    }
+    manifest += `ts:${ts};`;
+
+    const expectedHash = crypto
+      .createHmac('sha256', secret)
+      .update(manifest)
+      .digest('hex');
+
+    const a = Buffer.from(v1, 'utf8');
+    const b = Buffer.from(expectedHash, 'utf8');
+    if (a.length !== b.length) return false;
+
+    const valid = crypto.timingSafeEqual(a, b);
+    if (!valid) {
+      this.logger.warn(`Webhook MP rechazado: firma x-signature no coincide para data.id=${params.dataId}.`);
+    }
+    return valid;
   }
 
   /**
@@ -80,9 +149,10 @@ export class MpWebhookService {
       return { processed: false, reason: 'vendor_order_not_found' };
     }
 
-    // Idempotencia rápida
-    if (vendorOrder.status === 'PAID' && vendorOrder.mpPaymentId === String(mpPaymentId)) {
-      return { processed: true, idempotent: true, status: 'PAID' };
+    // Idempotencia rápida solo para estado terminal REFUNDED (si está PAID debemos consultar MP
+    // por si el pago transicionó posteriormente a refunded o charged_back — SPEC-008).
+    if (vendorOrder.status === 'REFUNDED') {
+      return { processed: true, idempotent: true, status: 'REFUNDED' };
     }
 
     // Consultar estado real del pago en Mercado Pago usando el access_token de la tienda vendedora
@@ -95,6 +165,84 @@ export class MpWebhookService {
         `Alerta seguridad Webhook MP: external_reference=${mpPayment.external_reference} != ${vendorOrder.id}`,
       );
       return { processed: false, reason: 'external_reference_mismatch' };
+    }
+
+    // SPEC-008: Manejo atómico e idempotente de reembolsos y contracargos (Opción A: SIN restaurar stock físico)
+    if (mpPayment.status === 'refunded' || mpPayment.status === 'charged_back') {
+      const nextSettlement =
+        mpPayment.status === 'charged_back' ? 'DISPUTED' : 'REFUNDED';
+
+      if (vendorOrder.status !== 'PAID') {
+        await this.prisma.vendorOrder.update({
+          where: { id: vendorOrder.id },
+          data: { mpPaymentStatus: mpPayment.status },
+        });
+        return { processed: true, status: mpPayment.status };
+      }
+
+      let transitionedToRefunded = false;
+      await this.prisma.$transaction(async (tx) => {
+        const freshVo = await tx.vendorOrder.findUnique({
+          where: { id: vendorOrder.id },
+          select: { status: true },
+        });
+        if (freshVo?.status === 'REFUNDED') return;
+
+        transitionedToRefunded = true;
+
+        await tx.vendorOrder.update({
+          where: { id: vendorOrder.id },
+          data: {
+            status: 'REFUNDED',
+            settlementStatus: nextSettlement,
+            mpPaymentId: String(mpPayment.id),
+            mpPaymentStatus: mpPayment.status,
+          },
+        });
+
+        const siblings = await tx.vendorOrder.findMany({
+          where: { orderId: vendorOrder.orderId },
+          select: { status: true },
+        });
+
+        const allRefunded = siblings.every((s) => s.status === 'REFUNDED');
+        const somePaid = siblings.some((s) => s.status === 'PAID');
+        const somePending = siblings.some((s) => s.status === 'PENDING');
+        const nextOrderStatus = allRefunded
+          ? 'REFUNDED'
+          : somePaid
+          ? 'PARTIALLY_PAID'
+          : somePending
+          ? 'PENDING'
+          : 'REFUNDED';
+
+        await tx.order.update({
+          where: { id: vendorOrder.orderId },
+          data: { status: nextOrderStatus },
+        });
+      });
+
+      if (transitionedToRefunded) {
+        this.logger.warn(
+          `Reembolso/Contracargo MP aplicado (sin restaurar stock): VendorOrder=${vendorOrder.id}, mpStatus=${mpPayment.status}`,
+        );
+      }
+
+      return {
+        processed: true,
+        idempotent: !transitionedToRefunded,
+        status: 'REFUNDED',
+        settlementStatus: nextSettlement,
+      };
+    }
+
+    // Idempotencia rápida si ya estaba PAID y MP confirma que sigue approved
+    if (
+      vendorOrder.status === 'PAID' &&
+      mpPayment.status === 'approved' &&
+      vendorOrder.mpPaymentId === String(mpPaymentId)
+    ) {
+      return { processed: true, idempotent: true, status: 'PAID' };
     }
 
     const expectedAmount = Math.round(Number(vendorOrder.subtotal) + Number(vendorOrder.shippingCost));

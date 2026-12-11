@@ -12,5 +12,9 @@
   "breadcrumb_title": "Error 404",
   "breadcrumb_page": "Página no encontrada",
   "meta_title": "Página no encontrada (404) | TapTrade TCG Marketplace",
-  "meta_description": "La página que buscas no existe o ha sido movida en TapTrade."
+  "meta_description": "La página que buscas no existe o ha sido movida en TapTrade.",
+  "runtime_title": "Algo salió mal al cargar esta sección",
+  "runtime_desc": "Ocurrió un error inesperado. Puedes intentar nuevamente o volver al inicio.",
+  "retry_button": "Intentar de nuevo",
+  "go_home_button": "Volver al Inicio"
 }

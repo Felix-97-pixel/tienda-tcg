@@ -9,6 +9,13 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  // Confiar en el primer proxy reverso (Render, Railway, Cloudflare, Vercel)
+  // para que ThrottlerGuard identifique la IP real de cada cliente (SPEC-008).
+  const expressApp = app.getHttpAdapter().getInstance();
+  if (typeof expressApp?.set === 'function') {
+    expressApp.set('trust proxy', 1);
+  }
   
   // Set global API prefix
   app.setGlobalPrefix('api/v1');

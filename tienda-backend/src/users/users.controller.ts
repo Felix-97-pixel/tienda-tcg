@@ -54,6 +54,12 @@ export class UsersController {
     return this.usersService.getUserOrders(req.user.userId);
   }
 
+  /** GET /users/me/order-notifications — Notificaciones derivadas de cambios de estado de pedidos (SPEC-008) */
+  @Get('me/order-notifications')
+  getMyOrderNotifications(@Req() req: Request & { user: { userId: string } }) {
+    return this.usersService.getOrderNotifications(req.user.userId);
+  }
+
   /** ─── ENDPOINTS DE DIRECCIONES MÚLTIPLES ─── */
 
   /** GET /users/me/addresses — Listado de direcciones del usuario */

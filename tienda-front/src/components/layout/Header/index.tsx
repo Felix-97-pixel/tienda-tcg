@@ -7,6 +7,7 @@ import HeaderSearchDropdown from "./HeaderSearchDropdown";
 import { menuData } from "./menuData";
 import Dropdown from "./Dropdown";
 import UserDropdown from "./UserDropdown";
+import OrderNotificationsBell from "./OrderNotificationsBell";
 import { useAppSelector } from "@/redux/store";
 import { useDispatch } from "react-redux";
 import { logout } from "@/redux/features/auth-slice";
@@ -146,7 +147,10 @@ const Header = () => {
 
             {/* Account Dropdown or Login Icon Button */}
             {isMounted && isAuthenticated ? (
-              <UserDropdown user={user} />
+              <>
+                {user?.id && <OrderNotificationsBell userId={user.id} />}
+                <UserDropdown user={user} />
+              </>
             ) : (
               <Link
                 href="/login"
