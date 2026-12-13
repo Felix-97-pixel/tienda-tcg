@@ -137,6 +137,56 @@ export const cart = createSlice({
       }
       saveCartToStorage(state);
     },
+    addItemsToCartBulk: (state, action: PayloadAction<CartItem[]>) => {
+      const incoming = Array.isArray(action.payload) ? action.payload : [];
+      for (const payload of incoming) {
+        const {
+          id,
+          title,
+          price,
+          quantity,
+          discountedPrice,
+          imgs,
+          stock,
+          productId,
+          language,
+          condition,
+          finish,
+        } = payload;
+        const existingItem = state.items.find((item) => item.id === id);
+        const actualStock = stock !== undefined ? stock : 999;
+        const numPrice = typeof price === "number" ? price : parseFloat(String(price || 0)) || 0;
+        const numDiscountedPrice =
+          typeof discountedPrice === "number"
+            ? discountedPrice
+            : parseFloat(String(discountedPrice ?? numPrice ?? 0)) || 0;
+
+        if (existingItem) {
+          existingItem.quantity = Math.min(actualStock, existingItem.quantity + quantity);
+        } else {
+          state.items.push({
+            id,
+            productId,
+            slug: payload.slug,
+            title,
+            price: numPrice,
+            quantity: quantity > actualStock ? actualStock : quantity,
+            discountedPrice: numDiscountedPrice,
+            inventoryItemId: payload.inventoryItemId,
+            stock: actualStock,
+            storeId: payload.storeId,
+            storeName: payload.storeName,
+            language,
+            condition,
+            finish,
+            imgs,
+            categoryId: payload.categoryId,
+            gameId: payload.gameId,
+          });
+        }
+      }
+      saveCartToStorage(state);
+    },
     removeItemFromCart: (state, action: PayloadAction<number | string>) => {
       const itemId = action.payload;
       state.items = state.items.filter((item) => item.id !== itemId);
@@ -259,6 +309,7 @@ export const selectTotalDiscount = createSelector([selectCartItemsWithDiscounts]
 
 export const {
   addItemToCart,
+  addItemsToCartBulk,
   removeItemFromCart,
   updateCartItemQuantity,
   removeAllItemsFromCart,

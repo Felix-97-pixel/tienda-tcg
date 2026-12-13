@@ -4,6 +4,7 @@ import React, { useEffect } from "react";
 import { ThemeProvider } from "../context/ThemeContext";
 import { ModalProvider } from "../context/QuickViewModalContext";
 import { CartModalProvider } from "../context/CartSidebarModalContext";
+import { DeckImportProvider } from "../context/DeckImportContext";
 import { ReduxProvider } from "@/redux/provider";
 import { PreviewSliderProvider } from "../context/PreviewSliderContext";
 import QuickViewModal from "@/app/(site)/(pages)/shop/_components/widgets/QuickViewModal";
@@ -22,15 +23,17 @@ export default function ClientProviders({ children }: { children: React.ReactNod
     <ReduxProvider>
       <ThemeProvider>
         <CartModalProvider>
-          <ModalProvider>
-            <PreviewSliderProvider>
-              {children}
-              <QuickViewModal />
-              <CartSidebarModal />
-              <PreviewSliderModal />
-              <ToastContainer />
-            </PreviewSliderProvider>
-          </ModalProvider>
+          <DeckImportProvider>
+            <ModalProvider>
+              <PreviewSliderProvider>
+                {children}
+                <QuickViewModal />
+                <CartSidebarModal />
+                <PreviewSliderModal />
+                <ToastContainer />
+              </PreviewSliderProvider>
+            </ModalProvider>
+          </DeckImportProvider>
         </CartModalProvider>
       </ThemeProvider>
     </ReduxProvider>

@@ -1,7 +1,7 @@
 "use client";
-import React, { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
+import React, { useEffect } from "react";
 import { useCartModalContext } from "@/app/context/CartSidebarModalContext";
+import { useDeckImportContext } from "@/app/context/DeckImportContext";
 import {
   removeItemFromCart,
   selectTotalPrice,
@@ -15,23 +15,18 @@ import EmptyCart from "./EmptyCart";
 import { IconTruck, IconX, IconArrowRight, IconUpload } from "@/components/ui/Icons";
 import { useTranslations } from "next-intl";
 
-const MoxfieldImportModal = dynamic(
-  () => import("@/app/(site)/(pages)/cart/_components/MoxfieldImportModal"),
-  { ssr: false }
-);
-
 const CartSidebarModal = () => {
   const t = useTranslations("cart");
   const { isCartModalOpen, closeCartModal } = useCartModalContext();
+  const { isModalOpen: isDeckImportOpen, openDeckImportModal } = useDeckImportContext();
   const cartItems = useAppSelector(selectCartItems);
   const totalPrice = useSelector(selectTotalPrice);
-  const [isMoxfieldOpen, setIsMoxfieldOpen] = useState(false);
 
   const totalCount = cartItems.reduce((acc, item) => acc + (item.quantity || 1), 0);
 
   useEffect(() => {
     function handleClickOutside(event: any) {
-      if (isMoxfieldOpen) return;
+      if (isDeckImportOpen) return;
       if (!event.target.closest(".modal-content")) {
         closeCartModal();
       }
@@ -44,7 +39,7 @@ const CartSidebarModal = () => {
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, [isCartModalOpen, isMoxfieldOpen, closeCartModal]);
+  }, [isCartModalOpen, isDeckImportOpen, closeCartModal]);
 
   return (
     <div
@@ -92,7 +87,7 @@ const CartSidebarModal = () => {
           <div className="px-6 py-2.5 border-b border-[var(--tt-border-subtle)] bg-[var(--tt-bg-surface)] shrink-0">
             <button
               type="button"
-              onClick={() => setIsMoxfieldOpen(true)}
+              onClick={openDeckImportModal}
               className="w-full py-2 px-3 rounded-xl bg-[var(--tt-bg-subtle)] hover:bg-red-600/10 border border-[var(--tt-border-medium)] hover:border-red-500/40 text-xs font-bold text-[var(--tt-text-main)] hover:text-red-600 dark:hover:text-red-400 flex items-center justify-center gap-2 transition-all cursor-pointer"
             >
               <IconUpload className="w-3.5 h-3.5 text-red-500" />
@@ -159,13 +154,6 @@ const CartSidebarModal = () => {
           )}
         </div>
       </div>
-
-      {isMoxfieldOpen && (
-        <MoxfieldImportModal
-          isOpen={isMoxfieldOpen}
-          onClose={() => setIsMoxfieldOpen(false)}
-        />
-      )}
     </div>
   );
 };

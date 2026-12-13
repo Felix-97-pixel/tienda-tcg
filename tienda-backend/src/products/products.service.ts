@@ -23,11 +23,13 @@ import {
   CandidateInventoryRow,
   allocateCheapestCopies,
   extractFrontFaceName,
+  normalizeCardCodeForMatch,
   normalizeCardNameForMatch,
   resolveRateForGame,
   roundToClpTen,
 } from './utils/deck-import.util';
 import { DeckImportMatchDto } from './dto/deck-import.dto';
+import { resolveDeckMatchStrategyByGame } from './deck-import/deck-match.registry';
 
 @Injectable()
 export class ProductsService {
@@ -1983,6 +1985,7 @@ export class ProductsService {
   async matchDeckImport(dto: DeckImportMatchDto) {
     const entries = (dto.entries || []).slice(0, 150);
     const preferExactPrinting = Boolean(dto.preferExactPrinting);
+    const filterGameId = dto.gameId?.trim() || undefined;
 
     if (entries.length === 0) {
       return {
@@ -2000,26 +2003,28 @@ export class ProductsService {
       };
     }
 
-    // Construir condiciones OR únicas (nombre exacto case-insensitive + cara frontal para cartas doble cara)
+    // SPEC-012: Resolver estrategia por juego TCG (Patrón Strategy) antes de construir cláusulas Prisma
+    const selectedGameMeta = filterGameId
+      ? await this.prisma.game.findUnique({
+          where: { id: filterGameId },
+          select: { slug: true, name: true },
+        })
+      : null;
+    const matchStrategy = resolveDeckMatchStrategyByGame(
+      selectedGameMeta?.slug || selectedGameMeta?.name,
+    );
+
+    // Construir condiciones OR únicas delegando a la estrategia del juego (1 sola consulta batch SQL)
     const orConditions: any[] = [];
-    const seenExact = new Set<string>();
-    const seenFront = new Set<string>();
+    const seenClauses = new Set<string>();
 
     for (const entry of entries) {
-      const cleanName = entry.name.trim().replace(/\s+/g, ' ');
-      if (!cleanName) continue;
-      const norm = normalizeCardNameForMatch(cleanName);
-      if (!seenExact.has(norm)) {
-        seenExact.add(norm);
-        orConditions.push({ name: { equals: cleanName, mode: 'insensitive' } });
-      }
-      const front = extractFrontFaceName(cleanName);
-      if (front && !seenFront.has(front)) {
-        seenFront.add(front);
-        orConditions.push({ name: { startsWith: `${front} //`, mode: 'insensitive' } });
-        if (front !== norm && !seenExact.has(front)) {
-          seenExact.add(front);
-          orConditions.push({ name: { equals: front, mode: 'insensitive' } });
+      const entryClauses = matchStrategy.buildProductOrConditions(entry);
+      for (const clause of entryClauses) {
+        const key = JSON.stringify(clause);
+        if (!seenClauses.has(key)) {
+          seenClauses.add(key);
+          orConditions.push(clause);
         }
       }
     }
@@ -2029,6 +2034,7 @@ export class ProductsService {
         ? this.prisma.product.findMany({
             where: {
               isDeleted: false,
+              ...(filterGameId ? { cardDetail: { gameId: filterGameId } } : {}),
               OR: orConditions,
             },
             include: {
@@ -2073,23 +2079,34 @@ export class ProductsService {
       }
     }
 
-    // Indexar productos coincidentes por nombre exacto y por cara frontal
+    // Indexar productos coincidentes por nombre exacto, cara frontal y cardCode (externalId / collectorNum)
     const productsByName = new Map<string, typeof matchingProducts>();
-    const addToIndex = (key: string, prod: (typeof matchingProducts)[number]) => {
+    const productsByCode = new Map<string, typeof matchingProducts>();
+    const addToIndex = (
+      map: Map<string, typeof matchingProducts>,
+      key: string,
+      prod: (typeof matchingProducts)[number],
+    ) => {
       if (!key) return;
-      const list = productsByName.get(key) || [];
+      const list = map.get(key) || [];
       if (!list.some((p) => p.id === prod.id)) {
         list.push(prod);
-        productsByName.set(key, list);
+        map.set(key, list);
       }
     };
 
     for (const prod of matchingProducts) {
       const exactKey = normalizeCardNameForMatch(prod.name);
       const frontKey = extractFrontFaceName(prod.name);
-      addToIndex(exactKey, prod);
+      addToIndex(productsByName, exactKey, prod);
       if (frontKey !== exactKey) {
-        addToIndex(frontKey, prod);
+        addToIndex(productsByName, frontKey, prod);
+      }
+      if (prod.externalId) {
+        addToIndex(productsByCode, normalizeCardCodeForMatch(prod.externalId), prod);
+      }
+      if (prod.cardDetail?.collectorNum) {
+        addToIndex(productsByCode, normalizeCardCodeForMatch(prod.cardDetail.collectorNum), prod);
       }
     }
 
@@ -2137,20 +2154,21 @@ export class ProductsService {
     let totalFoundCopies = 0;
     let totalMissingCopies = 0;
 
+    const productIndexes = {
+      byName: productsByName,
+      byCode: productsByCode,
+    };
+
     for (const entry of entries) {
       const requestedQty = Math.min(99, Math.max(1, Number(entry.quantity) || 1));
       totalRequestedCopies += requestedQty;
 
-      const normExact = normalizeCardNameForMatch(entry.name);
-      const normFront = extractFrontFaceName(entry.name);
-      const matchedProds =
-        productsByName.get(normExact) ||
-        productsByName.get(normFront) ||
-        [];
+      const matchedProds = matchStrategy.resolveMatchingProducts(entry, productIndexes);
 
       if (matchedProds.length === 0) {
         totalMissingCopies += requestedQty;
-        notFoundInCatalog.push({ name: entry.name.trim(), quantity: requestedQty });
+        const displayLabel = [entry.cardCode, entry.name].filter(Boolean).join(' ').trim() || 'Unknown';
+        notFoundInCatalog.push({ name: displayLabel, quantity: requestedQty });
         continue;
       }
 
@@ -2206,6 +2224,7 @@ export class ProductsService {
       const { allocations, foundQty, missingQty } = allocateCheapestCopies({
         requested: {
           name: entry.name,
+          cardCode: entry.cardCode,
           quantity: requestedQty,
           setCode: entry.setCode,
           collectorNum: entry.collectorNum,
@@ -2214,6 +2233,7 @@ export class ProductsService {
         candidates,
         preferExactPrinting,
         remainingStockByItemId,
+        scoreExactness: (req, cand) => matchStrategy.scoreExactness(req, cand),
       });
 
       totalFoundCopies += foundQty;

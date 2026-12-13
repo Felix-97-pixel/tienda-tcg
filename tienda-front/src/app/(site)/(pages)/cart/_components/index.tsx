@@ -1,10 +1,10 @@
 "use client";
-import React, { useState } from "react";
-import dynamic from "next/dynamic";
+import React from "react";
 import Discount from "./Discount";
 import OrderSummary from "./OrderSummary";
 import { useAppSelector } from "@/redux/store";
 import { selectCartItemsWithDiscounts, removeAllItemsFromCart } from "@/redux/features/cart-slice";
+import { useDeckImportContext } from "@/app/context/DeckImportContext";
 import { useDispatch } from "react-redux";
 import SingleItem from "./SingleItem";
 import Link from "next/link";
@@ -12,16 +12,12 @@ import { useToast } from "@/hooks/useToast";
 import { useTranslations } from "next-intl";
 import { IconCart, IconCard, IconTrash, IconUpload } from "@/components/ui/Icons";
 
-const MoxfieldImportModal = dynamic(() => import("./MoxfieldImportModal"), {
-  ssr: false,
-});
-
 const Cart = () => {
   const t = useTranslations("cart");
   const cartItems = useAppSelector(selectCartItemsWithDiscounts);
+  const { openDeckImportModal } = useDeckImportContext();
   const dispatch = useDispatch();
   const { showToast } = useToast();
-  const [isMoxfieldOpen, setIsMoxfieldOpen] = useState(false);
 
   const handleClearCart = () => {
     if (window.confirm(t("clear_cart_confirm"))) {
@@ -67,7 +63,7 @@ const Cart = () => {
               <div className="flex items-center gap-2.5 self-start sm:self-auto">
                 <button
                   type="button"
-                  onClick={() => setIsMoxfieldOpen(true)}
+                  onClick={openDeckImportModal}
                   className="text-xs font-bold text-[var(--tt-text-main)] hover:text-red-500 transition-colors flex items-center gap-1.5 py-2 px-3.5 rounded-xl border border-red-500/30 bg-red-600/10 hover:bg-red-600/15 cursor-pointer shadow-sm"
                 >
                   <IconUpload className="w-3.5 h-3.5 text-red-500" />
@@ -124,7 +120,7 @@ const Cart = () => {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <button
                 type="button"
-                onClick={() => setIsMoxfieldOpen(true)}
+                onClick={openDeckImportModal}
                 className="px-6 py-3.5 rounded-xl bg-[var(--tt-bg-subtle)] hover:bg-red-600/10 border border-[var(--tt-border-medium)] hover:border-red-500/40 text-[var(--tt-text-main)] hover:text-red-600 dark:hover:text-red-400 font-bold text-sm transition-all active:scale-95 flex items-center gap-2 cursor-pointer"
               >
                 <IconUpload className="w-4 h-4 text-red-500" />
@@ -141,13 +137,6 @@ const Cart = () => {
           </div>
         )}
       </div>
-
-      {isMoxfieldOpen && (
-        <MoxfieldImportModal
-          isOpen={isMoxfieldOpen}
-          onClose={() => setIsMoxfieldOpen(false)}
-        />
-      )}
     </div>
   );
 };

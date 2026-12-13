@@ -1,13 +1,15 @@
 "use client";
-import React, { useState } from "react";
-import { useDispatch } from "react-redux";
+import React, { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { API_URL } from "@/utils/api";
 import { useAppSelector } from "@/redux/store";
-import { addItemToCart } from "@/redux/features/cart-slice";
-import { addItemToWishlist } from "@/redux/features/wishlist-slice";
-import { useToast } from "@/hooks/useToast";
-import { parseMoxfieldDeckText } from "@/utils/moxfieldParser";
+import { useDeckImportContext } from "@/app/context/DeckImportContext";
+import { fetchCachedGames } from "@/utils/metadataCache";
+import SearchableSelect from "@/components/ui/SearchableSelect";
+import {
+  getDeckParserStrategy,
+  detectGameProfile,
+  type DeckGameProfile,
+} from "@/utils/moxfieldParser";
 import {
   IconX,
   IconUpload,
@@ -19,210 +21,100 @@ import {
   IconArrowLeft,
   IconSearch,
   IconSparkles,
+  IconGamepad,
+  IconChevronDown,
+  IconChevronUp,
+  IconRefresh,
 } from "@/components/ui/Icons";
 
-interface MatchedCartItem {
+interface CachedGame {
   id: string;
-  inventoryItemId: string;
-  productId: string;
-  slug?: string | null;
-  title: string;
-  price: number;
-  discountedPrice: number;
-  quantity: number;
-  stock: number;
-  storeId: string;
-  storeName: string;
-  language: string;
-  condition: string;
-  finish: string;
-  categoryId?: string;
-  gameId?: string;
-  expansion?: string;
-  imgs: { thumbnails: string[]; previews: string[] };
+  name: string;
+  slug?: string;
 }
 
-interface WishlistCandidate {
-  productId: string;
-  slug?: string | null;
-  title: string;
-  expansion?: string;
-  categoryName?: string;
-  imageUrl?: string | null;
-  requestedQuantity: number;
-  foundQuantity: number;
-  missingQuantity: number;
-}
-
-interface MatchResponse {
-  summary: {
-    totalRequestedCopies: number;
-    totalFoundCopies: number;
-    totalMissingCopies: number;
-    estimatedCartTotalCLP: number;
-    distinctWishlistCards: number;
-    notFoundCount: number;
-  };
-  matchedCartItems: MatchedCartItem[];
-  wishlistCandidates: WishlistCandidate[];
-  notFoundInCatalog: Array<{ name: string; quantity: number }>;
-}
-
-export interface MoxfieldImportModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-}
-
-export default function MoxfieldImportModal({ isOpen, onClose }: MoxfieldImportModalProps) {
+export default function MoxfieldImportModal() {
   const t = useTranslations("cart");
-  const dispatch = useDispatch();
-  const { showToast } = useToast();
   const isAuthenticated = useAppSelector((state) => state.authReducer?.isAuthenticated);
+  const {
+    isModalOpen,
+    status,
+    progressPercent,
+    searchingCardCount,
+    isApplying,
+    matchResult,
+    deckText,
+    setDeckText,
+    selectedGameId,
+    setSelectedGameId,
+    includeSideboard,
+    setIncludeSideboard,
+    preferExactPrinting,
+    setPreferExactPrinting,
+    closeDeckImportModal,
+    startDeckSearch,
+    applyDeckMatchResult,
+    editDeckListAgain,
+  } = useDeckImportContext();
 
-  const [deckText, setDeckText] = useState("");
-  const [includeSideboard, setIncludeSideboard] = useState(true);
-  const [preferExactPrinting, setPreferExactPrinting] = useState(false);
-  const [isSearching, setIsSearching] = useState(false);
-  const [isApplying, setIsApplying] = useState(false);
-  const [matchResult, setMatchResult] = useState<MatchResponse | null>(null);
+  const [games, setGames] = useState<CachedGame[]>([]);
+  const [showExamples, setShowExamples] = useState(false);
   const [activeTab, setActiveTab] = useState<"cart" | "wishlist" | "not_found">("cart");
 
-  if (!isOpen) return null;
-
-  const handleClose = () => {
-    setMatchResult(null);
-    setActiveTab("cart");
-    onClose();
-  };
-
-  const handleSearch = async () => {
-    const parsed = parseMoxfieldDeckText(deckText, { includeSideboard });
-    if (parsed.entries.length === 0) {
-      showToast(t("moxfield_empty_text_error"), "error");
-      return;
-    }
-
-    setIsSearching(true);
-    try {
-      const res = await fetch(`${API_URL}/products/deck-import/match`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          entries: parsed.entries.map((e) => ({
-            name: e.name,
-            quantity: e.quantity,
-            ...(e.setCode ? { setCode: e.setCode } : {}),
-            ...(e.collectorNum ? { collectorNum: e.collectorNum } : {}),
-            ...(e.isFoil !== undefined ? { isFoil: e.isFoil } : {}),
-          })),
-          preferExactPrinting,
-        }),
-      });
-
-      if (!res.ok) {
-        showToast(t("moxfield_network_error"), "error");
-        return;
+  // Regla #6: Cargar juegos desde caché de metadatos (sin fetch directo)
+  useEffect(() => {
+    if (!isModalOpen) return;
+    let active = true;
+    fetchCachedGames().then((data) => {
+      if (active && Array.isArray(data)) {
+        setGames(data.filter((g: any) => g && g.id && g.name));
       }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isModalOpen]);
 
-      const data: MatchResponse = await res.json();
-      setMatchResult(data);
-      if (data.matchedCartItems.length > 0) {
-        setActiveTab("cart");
-      } else if (data.wishlistCandidates.length > 0) {
-        setActiveTab("wishlist");
-      } else {
-        setActiveTab("not_found");
-      }
-    } catch {
-      showToast(t("moxfield_network_error"), "error");
-    } finally {
-      setIsSearching(false);
-    }
-  };
-
-  const handleApply = async () => {
+  // Seleccionar automáticamente la primera pestaña con contenido al recibir resultados
+  useEffect(() => {
     if (!matchResult) return;
-    const { matchedCartItems, wishlistCandidates } = matchResult;
-    if (matchedCartItems.length === 0 && wishlistCandidates.length === 0) {
-      showToast(t("moxfield_nothing_to_apply"), "warning");
-      return;
+    if (matchResult.matchedCartItems.length > 0) {
+      setActiveTab("cart");
+    } else if (matchResult.wishlistCandidates.length > 0) {
+      setActiveTab("wishlist");
+    } else {
+      setActiveTab("not_found");
     }
+  }, [matchResult]);
 
-    setIsApplying(true);
-    try {
-      // 1. Agregar todas las copias más baratas encontradas al Carrito (Redux + localStorage)
-      for (const item of matchedCartItems) {
-        dispatch(
-          addItemToCart({
-            id: item.inventoryItemId,
-            inventoryItemId: item.inventoryItemId,
-            productId: item.productId,
-            slug: item.slug || undefined,
-            title: item.title,
-            price: item.price,
-            discountedPrice: item.discountedPrice,
-            quantity: item.quantity,
-            stock: item.stock,
-            storeId: item.storeId,
-            storeName: item.storeName,
-            language: item.language,
-            condition: item.condition,
-            finish: item.finish,
-            categoryId: item.categoryId,
-            gameId: item.gameId,
-            imgs: item.imgs,
-          })
-        );
-      }
+  const selectedGameObj = useMemo(
+    () => games.find((g) => g.id === selectedGameId) || null,
+    [games, selectedGameId]
+  );
 
-      // 2. Enviar cartas faltantes/sin stock a Wishlist (1 sola llamada batch en BD si logueado + Redux)
-      if (wishlistCandidates.length > 0) {
-        for (const cand of wishlistCandidates) {
-          const img = cand.imageUrl || "/images/products/product-1-bg-1.png";
-          dispatch(
-            addItemToWishlist({
-              id: cand.productId,
-              productId: cand.productId,
-              slug: cand.slug || undefined,
-              title: cand.title,
-              price: 0,
-              discountedPrice: 0,
-              quantity: cand.missingQuantity,
-              stock: 0,
-              status: "Out of Stock",
-              cardSet: cand.expansion,
-              categoryName: cand.categoryName,
-              imgs: { thumbnails: [img], previews: [img] },
-            })
-          );
-        }
+  const activeProfile: DeckGameProfile = useMemo(
+    () => detectGameProfile(selectedGameObj?.slug || selectedGameObj?.name),
+    [selectedGameObj]
+  );
 
-        if (isAuthenticated) {
-          await fetch(`${API_URL}/wishlist/bulk`, {
-            method: "POST",
-            credentials: "include",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              productIds: wishlistCandidates.map((c) => c.productId),
-            }),
-          }).catch(() => {});
-        }
-      }
+  const activeStrategy = useMemo(
+    () => getDeckParserStrategy(activeProfile),
+    [activeProfile]
+  );
 
-      const addedCopies = matchedCartItems.reduce((sum, i) => sum + i.quantity, 0);
-      showToast(
-        t("moxfield_success_toast", {
-          cartCount: addedCopies,
-          wishCount: wishlistCandidates.length,
-        }),
-        "success"
-      );
-      setDeckText("");
-      handleClose();
-    } finally {
-      setIsApplying(false);
-    }
-  };
+  const gameOptions = useMemo(
+    () => [
+      { value: "", label: t("moxfield_game_auto") },
+      ...games.map((game) => ({ value: game.id, label: game.name })),
+    ],
+    [games, t]
+  );
+
+  const activeGameLabel = selectedGameObj?.name || t("moxfield_game_auto");
+
+  if (!isModalOpen) return null;
+
+  const isSearching = status === "searching";
 
   const applyButtonLabel = (() => {
     if (!matchResult) return "";
@@ -241,7 +133,7 @@ export default function MoxfieldImportModal({ isOpen, onClose }: MoxfieldImportM
     <div
       className="fixed inset-0 z-[100000] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm modal-content"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) handleClose();
+        if (e.target === e.currentTarget) closeDeckImportModal();
       }}
     >
       <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] shadow-2xl overflow-hidden modal-content">
@@ -263,7 +155,7 @@ export default function MoxfieldImportModal({ isOpen, onClose }: MoxfieldImportM
 
           <button
             type="button"
-            onClick={handleClose}
+            onClick={closeDeckImportModal}
             aria-label={t("close_cart_aria")}
             className="w-8 h-8 rounded-full bg-[var(--tt-bg-surface)] hover:bg-[var(--tt-bg-canvas)] border border-[var(--tt-border-medium)] flex items-center justify-center text-[var(--tt-text-muted)] hover:text-[var(--tt-text-main)] transition-colors shrink-0 cursor-pointer"
           >
@@ -273,7 +165,7 @@ export default function MoxfieldImportModal({ isOpen, onClose }: MoxfieldImportM
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-4">
-          {/* Disclaimer transparente solicitado por el usuario */}
+          {/* Aviso transparente sobre margen de error */}
           <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs">
             <IconAlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
             <div className="space-y-0.5">
@@ -286,34 +178,118 @@ export default function MoxfieldImportModal({ isOpen, onClose }: MoxfieldImportM
             </div>
           </div>
 
-          {!matchResult ? (
-            /* PASO 1: Pegar lista de Moxfield */
-            <>
-              <div className="flex items-start gap-2.5 p-3 rounded-xl bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-subtle)] text-xs">
-                <IconSparkles className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
-                <div>
-                  <span className="font-bold text-[var(--tt-text-main)] block">
-                    {t("moxfield_how_to_title")}
-                  </span>
-                  <span className="text-[11px] text-[var(--tt-text-muted)]">
-                    {t("moxfield_how_to_desc")}
-                  </span>
-                </div>
+          {isSearching ? (
+            /* ESTADO BUSCANDO EN SEGUNDO PLANO CON BARRA DE PROGRESO */
+            <div className="py-10 px-4 text-center space-y-5 rounded-2xl bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-medium)]">
+              <div className="w-14 h-14 rounded-2xl bg-red-600/15 border border-red-500/30 flex items-center justify-center text-red-500 mx-auto">
+                <IconRefresh className="w-7 h-7 animate-spin" />
               </div>
 
+              <div className="space-y-1.5 max-w-md mx-auto">
+                <h3 className="text-base font-black text-[var(--tt-text-main)]">
+                  {t("moxfield_searching_progress_title", { count: searchingCardCount })}
+                </h3>
+                <p className="text-xs text-[var(--tt-text-muted)] leading-relaxed">
+                  {t("moxfield_searching_progress_desc")}
+                </p>
+              </div>
+
+              <div className="max-w-md mx-auto space-y-1.5">
+                <div className="w-full h-2.5 rounded-full bg-[var(--tt-bg-canvas)] border border-[var(--tt-border-subtle)] overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 rounded-full transition-all duration-200"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+                <span className="block text-[11px] font-mono font-bold text-[var(--tt-text-muted)]">
+                  {progressPercent}%
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={closeDeckImportModal}
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--tt-bg-surface)] hover:bg-[var(--tt-bg-canvas)] border border-[var(--tt-border-medium)] text-xs font-bold text-[var(--tt-text-main)] transition-colors cursor-pointer"
+              >
+                <span>{t("moxfield_minimize_btn")}</span>
+              </button>
+            </div>
+          ) : !matchResult ? (
+            /* PASO 1: Dropdown de Juego + Acordeón de Ejemplos + Pegar Lista */
+            <>
+              {/* Selector de Juego (SearchableSelect oficial de UI — SPEC-012) */}
+              <div className="space-y-1.5">
+                <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--tt-text-muted)]">
+                  <IconGamepad className="w-3.5 h-3.5 text-red-500" />
+                  <span>{t("moxfield_game_label")}</span>
+                </label>
+                <SearchableSelect
+                  options={gameOptions}
+                  value={selectedGameId}
+                  onChange={setSelectedGameId}
+                  placeholder={t("moxfield_game_auto")}
+                  direction="down"
+                  inputClassName="!py-2.5 !text-xs font-semibold"
+                />
+              </div>
+
+              {/* Acordeón Desplegable de Ejemplos por Juego */}
+              <div className="rounded-xl bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-medium)] overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setShowExamples((prev) => !prev)}
+                  className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[var(--tt-bg-canvas)]/50 transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center gap-2 text-xs font-bold text-[var(--tt-text-main)]">
+                    <IconSparkles className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                    <span>{t("moxfield_examples_toggle", { game: activeGameLabel })}</span>
+                  </span>
+                  {showExamples ? (
+                    <IconChevronUp className="w-4 h-4 text-[var(--tt-text-muted)] shrink-0" />
+                  ) : (
+                    <IconChevronDown className="w-4 h-4 text-[var(--tt-text-muted)] shrink-0" />
+                  )}
+                </button>
+
+                {showExamples && (
+                  <div className="px-3.5 pb-3.5 pt-2 border-t border-[var(--tt-border-subtle)] space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <span className="text-[var(--tt-text-muted)]">
+                        <strong className="text-[var(--tt-text-main)]">
+                          {t("moxfield_examples_sources")}
+                        </strong>{" "}
+                        {activeStrategy.sources}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setDeckText(activeStrategy.sample)}
+                        className="px-2.5 py-1 rounded-lg bg-red-600/15 hover:bg-red-600/25 border border-red-500/30 text-red-600 dark:text-red-400 font-bold transition-colors cursor-pointer"
+                      >
+                        {t("moxfield_load_example_btn")}
+                      </button>
+                    </div>
+                    <pre className="p-3 rounded-lg bg-[var(--tt-bg-canvas)] border border-[var(--tt-border-subtle)] text-[11px] font-mono text-[var(--tt-text-main)] overflow-x-auto whitespace-pre-wrap leading-relaxed">
+                      {activeStrategy.sample}
+                    </pre>
+                  </div>
+                )}
+              </div>
+
+              {/* Textarea */}
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-[var(--tt-text-muted)] mb-1.5">
                   {t("moxfield_textarea_label")}
                 </label>
                 <textarea
-                  rows={8}
+                  rows={7}
                   value={deckText}
                   onChange={(e) => setDeckText(e.target.value)}
-                  placeholder={t("moxfield_textarea_placeholder")}
+                  placeholder={activeStrategy.sample}
                   className="w-full rounded-xl bg-[var(--tt-bg-canvas)] border border-[var(--tt-border-medium)] focus:border-red-500 p-3.5 text-xs font-mono text-[var(--tt-text-main)] placeholder:text-[var(--tt-text-muted)]/60 outline-none resize-y"
                 />
               </div>
 
+              {/* Opciones */}
               <div className="space-y-2.5 pt-1">
                 <label className="flex items-center gap-2.5 text-xs text-[var(--tt-text-main)] cursor-pointer select-none">
                   <input
@@ -339,7 +315,6 @@ export default function MoxfieldImportModal({ isOpen, onClose }: MoxfieldImportM
           ) : (
             /* PASO 2: Vista Previa de Resultados */
             <>
-              {/* KPI Summary */}
               <div className="grid grid-cols-3 gap-3">
                 <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
                   <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
@@ -511,53 +486,55 @@ export default function MoxfieldImportModal({ isOpen, onClose }: MoxfieldImportM
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-[var(--tt-border-medium)] bg-[var(--tt-bg-subtle)] flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
-          {!matchResult ? (
-            <>
-              <button
-                type="button"
-                onClick={handleClose}
-                className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[var(--tt-bg-surface)] hover:bg-[var(--tt-bg-canvas)] border border-[var(--tt-border-medium)] text-xs font-bold text-[var(--tt-text-main)] transition-colors cursor-pointer"
-              >
-                {t("close_cart_aria")}
-              </button>
-              <button
-                type="button"
-                disabled={isSearching || !deckText.trim()}
-                onClick={handleSearch}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-xs font-bold shadow-lg shadow-red-600/25 transition-all cursor-pointer"
-              >
-                <IconSearch className="w-4 h-4" />
-                <span>{isSearching ? t("moxfield_searching_btn") : t("moxfield_search_btn")}</span>
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                disabled={isApplying}
-                onClick={() => setMatchResult(null)}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[var(--tt-bg-surface)] hover:bg-[var(--tt-bg-canvas)] border border-[var(--tt-border-medium)] text-xs font-bold text-[var(--tt-text-main)] transition-colors cursor-pointer"
-              >
-                <IconArrowLeft className="w-3.5 h-3.5" />
-                <span>{t("moxfield_back_btn")}</span>
-              </button>
-              <button
-                type="button"
-                disabled={
-                  isApplying ||
-                  (matchResult.matchedCartItems.length === 0 &&
-                    matchResult.wishlistCandidates.length === 0)
-                }
-                onClick={handleApply}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold shadow-lg shadow-emerald-600/25 transition-all cursor-pointer"
-              >
-                <IconCheckCircle className="w-4 h-4" />
-                <span>{isApplying ? t("moxfield_applying_btn") : applyButtonLabel}</span>
-              </button>
-            </>
-          )}
-        </div>
+        {!isSearching && (
+          <div className="px-6 py-4 border-t border-[var(--tt-border-medium)] bg-[var(--tt-bg-subtle)] flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+            {!matchResult ? (
+              <>
+                <button
+                  type="button"
+                  onClick={closeDeckImportModal}
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[var(--tt-bg-surface)] hover:bg-[var(--tt-bg-canvas)] border border-[var(--tt-border-medium)] text-xs font-bold text-[var(--tt-text-main)] transition-colors cursor-pointer"
+                >
+                  {t("close_cart_aria")}
+                </button>
+                <button
+                  type="button"
+                  disabled={!deckText.trim()}
+                  onClick={() => startDeckSearch(activeProfile)}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-xs font-bold shadow-lg shadow-red-600/25 transition-all cursor-pointer"
+                >
+                  <IconSearch className="w-4 h-4" />
+                  <span>{t("moxfield_search_btn")}</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  disabled={isApplying}
+                  onClick={editDeckListAgain}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[var(--tt-bg-surface)] hover:bg-[var(--tt-bg-canvas)] border border-[var(--tt-border-medium)] text-xs font-bold text-[var(--tt-text-main)] transition-colors cursor-pointer"
+                >
+                  <IconArrowLeft className="w-3.5 h-3.5" />
+                  <span>{t("moxfield_back_btn")}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={
+                    isApplying ||
+                    (matchResult.matchedCartItems.length === 0 &&
+                      matchResult.wishlistCandidates.length === 0)
+                  }
+                  onClick={applyDeckMatchResult}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold shadow-lg shadow-emerald-600/25 transition-all cursor-pointer"
+                >
+                  <IconCheckCircle className="w-4 h-4" />
+                  <span>{isApplying ? t("moxfield_applying_btn") : applyButtonLabel}</span>
+                </button>
+              </>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

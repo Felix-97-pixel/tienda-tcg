@@ -2,6 +2,7 @@ import {
   CandidateInventoryRow,
   allocateCheapestCopies,
   extractFrontFaceName,
+  normalizeCardCodeForMatch,
   normalizeCardNameForMatch,
   resolveRateForGame,
   roundToClpTen,
@@ -96,8 +97,41 @@ describe('SPEC-010: Deck Import Matcher (CLP real, stock disponible, reparto mul
     expect(res.allocations[0].candidate.inventoryItemId).toBe('inv-exact');
   });
 
-  it('normaliza cartas doble cara y espacios', () => {
+  it('normaliza cartas doble cara, códigos de carta y espacios', () => {
     expect(normalizeCardNameForMatch('  Qarsi   Revenant ')).toBe('qarsi revenant');
     expect(extractFrontFaceName('Delver of Secrets // Insectile Aberration')).toBe('delver of secrets');
+    expect(normalizeCardCodeForMatch(' OP05-060 ')).toBe('op05-060');
+  });
+
+  it('asigna copias más baratas para cartas solicitadas solo por cardCode (One Piece / Gundam, SPEC-011)', () => {
+    const remMap = new Map<string, number>();
+    const res = allocateCheapestCopies({
+      requested: { cardCode: 'OP05-060', setCode: 'OP05', collectorNum: 'OP05-060', quantity: 2 },
+      candidates: [
+        makeCandidate({
+          inventoryItemId: 'inv-op-1',
+          title: 'Monkey.D.Luffy',
+          expansionCode: 'op05',
+          collectorNum: 'OP05-060',
+          priceCLP: 3500,
+          availableStock: 4,
+        }),
+        makeCandidate({
+          inventoryItemId: 'inv-op-2',
+          title: 'Monkey.D.Luffy',
+          expansionCode: 'op05',
+          collectorNum: 'OP05-060',
+          priceCLP: 2990,
+          availableStock: 2,
+        }),
+      ],
+      preferExactPrinting: false,
+      remainingStockByItemId: remMap,
+    });
+
+    expect(res.foundQty).toBe(2);
+    expect(res.missingQty).toBe(0);
+    expect(res.allocations[0].candidate.inventoryItemId).toBe('inv-op-2');
+    expect(res.allocations[0].candidate.priceCLP).toBe(2990);
   });
 });

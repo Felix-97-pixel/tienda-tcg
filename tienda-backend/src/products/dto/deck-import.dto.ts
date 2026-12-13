@@ -10,15 +10,19 @@ import {
   Max,
   MaxLength,
   Min,
-  MinLength,
   ValidateNested,
 } from 'class-validator';
 
 export class DeckImportEntryDto {
+  @IsOptional()
   @IsString()
-  @MinLength(1)
   @MaxLength(200)
-  name: string;
+  name?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  cardCode?: string;
 
   @Type(() => Number)
   @IsInt()
@@ -52,4 +56,9 @@ export class DeckImportMatchDto {
   @IsOptional()
   @IsBoolean()
   preferExactPrinting?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  gameId?: string;
 }

@@ -26,7 +26,8 @@ export interface CandidateInventoryRow {
 }
 
 export interface RequestedDeckCard {
-  name: string;
+  name?: string;
+  cardCode?: string;
   quantity: number;
   setCode?: string;
   collectorNum?: string;
@@ -49,6 +50,10 @@ export function normalizeCardNameForMatch(name?: string | null): string {
     .trim()
     .toLowerCase()
     .replace(/\s+/g, ' ');
+}
+
+export function normalizeCardCodeForMatch(code?: string | null): string {
+  return (code || '').trim().toLowerCase();
 }
 
 export function extractFrontFaceName(name?: string | null): string {
@@ -89,14 +94,21 @@ export function allocateCheapestCopies(params: {
   candidates: CandidateInventoryRow[];
   preferExactPrinting?: boolean;
   remainingStockByItemId: Map<string, number>;
+  scoreExactness?: (requested: RequestedDeckCard, candidate: CandidateInventoryRow) => number;
 }): { allocations: AllocatedDeckItem[]; foundQty: number; missingQty: number } {
-  const { requested, candidates, preferExactPrinting = false, remainingStockByItemId } = params;
+  const {
+    requested,
+    candidates,
+    preferExactPrinting = false,
+    remainingStockByItemId,
+    scoreExactness: customScoreExactness,
+  } = params;
 
   const targetSet = requested.setCode?.trim().toLowerCase() || '';
   const targetCol = requested.collectorNum?.trim().toLowerCase() || '';
   const targetFoil = requested.isFoil;
 
-  const scoreExactness = (c: CandidateInventoryRow): number => {
+  const defaultScoreExactness = (c: CandidateInventoryRow): number => {
     let score = 0;
     if (targetSet) {
       const codeMatch = (c.expansionCode || '').trim().toLowerCase() === targetSet;
@@ -111,6 +123,9 @@ export function allocateCheapestCopies(params: {
     }
     return score;
   };
+
+  const scoreExactness = (c: CandidateInventoryRow): number =>
+    customScoreExactness ? customScoreExactness(requested, c) : defaultScoreExactness(c);
 
   const eligible = candidates
     .filter((c) => {

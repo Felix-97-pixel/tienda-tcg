@@ -49,6 +49,21 @@ export const wishlist = createSlice({
         });
       }
     },
+    addItemsToWishlistBulk: (state, action: PayloadAction<WishListItem[]>) => {
+      const incoming = Array.isArray(action.payload) ? action.payload : [];
+      for (const payload of incoming) {
+        const existingItem = state.items.find(
+          (item) =>
+            item.id === payload.id ||
+            (payload.productId && item.productId === payload.productId)
+        );
+        if (existingItem) {
+          existingItem.quantity = (existingItem.quantity || 1) + (payload.quantity || 1);
+        } else {
+          state.items.push({ ...payload });
+        }
+      }
+    },
     removeItemFromWishlist: (state, action: PayloadAction<number | string>) => {
       const itemId = action.payload;
       state.items = state.items.filter((item) => item.id !== itemId);
@@ -62,6 +77,7 @@ export const wishlist = createSlice({
 
 export const {
   addItemToWishlist,
+  addItemsToWishlistBulk,
   removeItemFromWishlist,
   removeAllItemsFromWishlist,
 } = wishlist.actions;
