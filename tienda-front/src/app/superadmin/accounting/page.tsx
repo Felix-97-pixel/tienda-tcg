@@ -432,14 +432,8 @@ export default function SuperAdminAccountingPage() {
         </div>
       </div>
 
-      {/* Tarjetas de Resumen Tributario y Financiero */}
-      {(() => {
-        const hasLegacyEscrow =
-          (kpis?.thirdPartyFunds || 0) > 0 ||
-          (kpis?.escrow?.held || 0) > 0 ||
-          (kpis?.escrow?.available || 0) > 0;
-        return (
-      <div className={`grid grid-cols-1 md:grid-cols-2 ${hasLegacyEscrow ? "lg:grid-cols-4" : "lg:grid-cols-3"} gap-6`}>
+      {/* Tarjetas de Resumen Tributario y Financiero (Modelo Mercado Pago Split — Sin Custodia) */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Card 1: Ingresos Propios TapTrade */}
         <div className="bg-[#0E121B] border border-red/20 rounded-2xl p-6 shadow-xl relative overflow-hidden flex flex-col justify-between">
           <div className="absolute top-0 right-0 w-28 h-28 bg-red/10 rounded-full blur-2xl pointer-events-none" />
@@ -480,49 +474,7 @@ export default function SuperAdminAccountingPage() {
           </div>
         </div>
 
-        {/* ESCROW_DISABLED_MVP: Card 2 (Fondos en Custodia de Terceros) solo se muestra si existen saldos históricos > $0 */}
-        {hasLegacyEscrow && (
-        <div className="bg-[#0E121B] border border-blue-500/20 rounded-2xl p-6 shadow-xl relative overflow-hidden flex flex-col justify-between">
-          <div className="absolute top-0 right-0 w-28 h-28 bg-blue-500/10 rounded-full blur-2xl pointer-events-none" />
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-xs font-black uppercase tracking-wider text-blue-400">
-                {t("store_funds_custody")}
-              </span>
-              <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400">
-                <IconWallet className="w-5 h-5" />
-              </div>
-            </div>
-            <div className="text-3xl font-black text-white tracking-tight">
-              {formatCLP(kpis?.thirdPartyFunds || 0)}
-            </div>
-            <p className="text-xs text-white/50 mt-1">
-              {t("store_funds_custody_desc")}
-            </p>
-          </div>
-
-          <div className="mt-5 pt-4 border-t border-white/10 space-y-2 text-xs">
-            <div className="flex justify-between items-center">
-              <span className="text-white/60">{t("escrow_held")}</span>
-              <span className="font-bold text-amber-400 font-mono">
-                {formatCLP(kpis?.escrow.held || 0)}
-              </span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-white/60">{t("escrow_available")}</span>
-              <span className="font-bold text-emerald-400 font-mono">
-                {formatCLP(kpis?.escrow.available || 0)}
-              </span>
-            </div>
-            <div className="p-2 rounded-lg bg-blue-500/5 border border-blue-500/20 text-[11px] text-white/70 flex items-start gap-1.5 mt-2">
-              <IconShieldCheck className="w-3.5 h-3.5 text-blue-400 shrink-0 mt-0.5" />
-              <span>{t("mandate_mercantile_note")}</span>
-            </div>
-          </div>
-        </div>
-        )}
-
-        {/* Card 3: Pasarela de Pagos & Margen */}
+        {/* Card 2: Pasarela de Pagos & Margen */}
         <div className="bg-[#0E121B] border border-amber-500/20 rounded-2xl p-6 shadow-xl relative overflow-hidden flex flex-col justify-between">
           <div className="absolute top-0 right-0 w-28 h-28 bg-amber-500/10 rounded-full blur-2xl pointer-events-none" />
           <div>
@@ -606,8 +558,6 @@ export default function SuperAdminAccountingPage() {
           </div>
         </div>
       </div>
-        );
-      })()}
 
       {/* ========================================================= */}
       {/* PANEL DE LIQUIDACIÓN TRIBUTARIA F29 (TAPTRADE SpA)        */}
