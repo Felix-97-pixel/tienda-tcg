@@ -8,6 +8,7 @@ import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
 import { BulkUploadDto } from './dto/bulk-upload.dto';
 import { BulkUpdatePricesDto } from './dto/bulk-update-prices.dto';
+import { DeckImportMatchDto } from './dto/deck-import.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -60,6 +61,16 @@ export class ProductsController {
   @Roles(Role.SUPERADMIN, Role.ADMIN)
   create(@Body() createProductDto: CreateProductDto) {
     return this.productsService.create(createProductDto);
+  }
+
+  /**
+   * POST /products/deck-import/match
+   * SPEC-010: Empareja un mazo exportado (Moxfield/Arena/MTGO) en lote eligiendo la copia más barata en CLP real
+   * y clasificando las cartas sin stock como candidatas a Wishlist.
+   */
+  @Post('deck-import/match')
+  matchDeckImport(@Body() dto: DeckImportMatchDto) {
+    return this.productsService.matchDeckImport(dto);
   }
 
   @Post('bulk-upload')

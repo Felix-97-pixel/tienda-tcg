@@ -1,5 +1,6 @@
-import { Controller, Get, Post, Delete, Param, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Delete, Param, Body, UseGuards, Req } from '@nestjs/common';
 import { WishlistService } from './wishlist.service';
+import { BulkWishlistDto } from './dto/bulk-wishlist.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -32,6 +33,15 @@ export class WishlistController {
   ) {
     const targetStoreId = (req.headers?.['x-store-id'] as string) || req.user?.activeStoreId;
     return this.wishlistService.getProductWishlistLeads(req.user.userId, productId, targetStoreId);
+  }
+
+  /**
+   * POST /wishlist/bulk
+   * SPEC-010: Agrega múltiples cartas faltantes a la Wishlist en 1 sola consulta idempotente.
+   */
+  @Post('bulk')
+  addProductsBulk(@Req() req: any, @Body() dto: BulkWishlistDto) {
+    return this.wishlistService.addProductsBulk(req.user.userId, dto.productIds);
   }
 
   @Post(':productId')

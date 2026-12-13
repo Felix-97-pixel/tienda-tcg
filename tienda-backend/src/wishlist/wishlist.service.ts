@@ -258,6 +258,45 @@ export class WishlistService {
     }
   }
 
+  /**
+   * SPEC-010: Inserción idempotente en lote de cartas faltantes en Wishlist (1 sola query SQL).
+   */
+  async addProductsBulk(userId: string, productIds: string[]) {
+    const uniqueIds = Array.from(
+      new Set((productIds || []).map((id) => String(id).trim()).filter(Boolean)),
+    ).slice(0, 150);
+
+    if (uniqueIds.length === 0) {
+      return { success: true, addedCount: 0, requestedCount: 0 };
+    }
+
+    const validProducts = await this.prisma.product.findMany({
+      where: {
+        id: { in: uniqueIds },
+        isDeleted: false,
+      },
+      select: { id: true },
+    });
+
+    if (validProducts.length === 0) {
+      return { success: true, addedCount: 0, requestedCount: uniqueIds.length };
+    }
+
+    const created = await this.prisma.wishlistItem.createMany({
+      data: validProducts.map((p) => ({
+        userId,
+        productId: p.id,
+      })),
+      skipDuplicates: true,
+    });
+
+    return {
+      success: true,
+      addedCount: created.count,
+      requestedCount: uniqueIds.length,
+    };
+  }
+
   async removeProduct(userId: string, productId: string) {
     try {
       await this.prisma.wishlistItem.delete({

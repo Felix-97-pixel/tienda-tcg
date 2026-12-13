@@ -1,5 +1,6 @@
 "use client";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useCartModalContext } from "@/app/context/CartSidebarModalContext";
 import {
   removeItemFromCart,
@@ -11,19 +12,26 @@ import { useSelector } from "react-redux";
 import SingleItem from "./SingleItem";
 import Link from "next/link";
 import EmptyCart from "./EmptyCart";
-import { IconTruck, IconX, IconArrowRight } from "@/components/ui/Icons";
+import { IconTruck, IconX, IconArrowRight, IconUpload } from "@/components/ui/Icons";
 import { useTranslations } from "next-intl";
+
+const MoxfieldImportModal = dynamic(
+  () => import("@/app/(site)/(pages)/cart/_components/MoxfieldImportModal"),
+  { ssr: false }
+);
 
 const CartSidebarModal = () => {
   const t = useTranslations("cart");
   const { isCartModalOpen, closeCartModal } = useCartModalContext();
   const cartItems = useAppSelector(selectCartItems);
   const totalPrice = useSelector(selectTotalPrice);
+  const [isMoxfieldOpen, setIsMoxfieldOpen] = useState(false);
 
   const totalCount = cartItems.reduce((acc, item) => acc + (item.quantity || 1), 0);
 
   useEffect(() => {
     function handleClickOutside(event: any) {
+      if (isMoxfieldOpen) return;
       if (!event.target.closest(".modal-content")) {
         closeCartModal();
       }
@@ -36,7 +44,7 @@ const CartSidebarModal = () => {
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, [isCartModalOpen, closeCartModal]);
+  }, [isCartModalOpen, isMoxfieldOpen, closeCartModal]);
 
   return (
     <div
@@ -78,6 +86,18 @@ const CartSidebarModal = () => {
             <span>
               {t("official_shipping_prefix")} <strong className="text-[var(--tt-text-main)]">Chilexpress</strong> & <strong className="text-[var(--tt-text-main)]">Starken</strong> • <strong className="text-emerald-600 dark:text-emerald-400">{t("pickup_free_badge")}</strong>
             </span>
+          </div>
+
+          {/* SPEC-010: Acceso directo a Importador Moxfield (disponible con carrito lleno o vacío) */}
+          <div className="px-6 py-2.5 border-b border-[var(--tt-border-subtle)] bg-[var(--tt-bg-surface)] shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsMoxfieldOpen(true)}
+              className="w-full py-2 px-3 rounded-xl bg-[var(--tt-bg-subtle)] hover:bg-red-600/10 border border-[var(--tt-border-medium)] hover:border-red-500/40 text-xs font-bold text-[var(--tt-text-main)] hover:text-red-600 dark:hover:text-red-400 flex items-center justify-center gap-2 transition-all cursor-pointer"
+            >
+              <IconUpload className="w-3.5 h-3.5 text-red-500" />
+              <span>{t("moxfield_open_btn")}</span>
+            </button>
           </div>
 
           {/* Cart Item List */}
@@ -139,6 +159,13 @@ const CartSidebarModal = () => {
           )}
         </div>
       </div>
+
+      {isMoxfieldOpen && (
+        <MoxfieldImportModal
+          isOpen={isMoxfieldOpen}
+          onClose={() => setIsMoxfieldOpen(false)}
+        />
+      )}
     </div>
   );
 };

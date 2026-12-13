@@ -131,6 +131,8 @@ export const cart = createSlice({
           condition,
           finish,
           imgs,
+          categoryId: action.payload.categoryId,
+          gameId: action.payload.gameId,
         });
       }
       saveCartToStorage(state);

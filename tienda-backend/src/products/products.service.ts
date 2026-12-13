@@ -19,6 +19,15 @@ import {
   resolveDevaluationMultiplierFromMaps,
   shouldApplyGrossUpForSource,
 } from './utils/devaluation-pricing.util';
+import {
+  CandidateInventoryRow,
+  allocateCheapestCopies,
+  extractFrontFaceName,
+  normalizeCardNameForMatch,
+  resolveRateForGame,
+  roundToClpTen,
+} from './utils/deck-import.util';
+import { DeckImportMatchDto } from './dto/deck-import.dto';
 
 @Injectable()
 export class ProductsService {
@@ -1961,6 +1970,338 @@ export class ProductsService {
       series,
       availableFinishes: series,
       localSeries,
+    };
+  }
+
+  /**
+   * SPEC-010: Emparejamiento en lote de mazos (Moxfield / Arena / MTGO / Texto plano).
+   * - Consulta batch sin N+1.
+   * - Compara copias en CLP real (tasa por tienda -> tasa global -> 1000 CLP, redondeo a la decena).
+   * - Respeta stock disponible real (`stock - reservedStock > 0`).
+   * - Devuelve ítems listos para el Carrito, candidatas a Wishlist (agotadas o parciales) y no encontradas.
+   */
+  async matchDeckImport(dto: DeckImportMatchDto) {
+    const entries = (dto.entries || []).slice(0, 150);
+    const preferExactPrinting = Boolean(dto.preferExactPrinting);
+
+    if (entries.length === 0) {
+      return {
+        summary: {
+          totalRequestedCopies: 0,
+          totalFoundCopies: 0,
+          totalMissingCopies: 0,
+          estimatedCartTotalCLP: 0,
+          distinctWishlistCards: 0,
+          notFoundCount: 0,
+        },
+        matchedCartItems: [],
+        wishlistCandidates: [],
+        notFoundInCatalog: [],
+      };
+    }
+
+    // Construir condiciones OR únicas (nombre exacto case-insensitive + cara frontal para cartas doble cara)
+    const orConditions: any[] = [];
+    const seenExact = new Set<string>();
+    const seenFront = new Set<string>();
+
+    for (const entry of entries) {
+      const cleanName = entry.name.trim().replace(/\s+/g, ' ');
+      if (!cleanName) continue;
+      const norm = normalizeCardNameForMatch(cleanName);
+      if (!seenExact.has(norm)) {
+        seenExact.add(norm);
+        orConditions.push({ name: { equals: cleanName, mode: 'insensitive' } });
+      }
+      const front = extractFrontFaceName(cleanName);
+      if (front && !seenFront.has(front)) {
+        seenFront.add(front);
+        orConditions.push({ name: { startsWith: `${front} //`, mode: 'insensitive' } });
+        if (front !== norm && !seenExact.has(front)) {
+          seenExact.add(front);
+          orConditions.push({ name: { equals: front, mode: 'insensitive' } });
+        }
+      }
+    }
+
+    const [matchingProducts, globalRates] = await Promise.all([
+      orConditions.length > 0
+        ? this.prisma.product.findMany({
+            where: {
+              isDeleted: false,
+              OR: orConditions,
+            },
+            include: {
+              category: { select: { id: true, name: true } },
+              cardDetail: {
+                include: {
+                  expansionRel: { select: { externalId: true, name: true } },
+                },
+              },
+              items: {
+                where: {
+                  isPublished: true,
+                  storeId: { not: null },
+                  stock: { gt: 0 },
+                  price: { gt: 0 },
+                },
+                include: {
+                  store: {
+                    select: {
+                      id: true,
+                      name: true,
+                      gameExchangeRates: { select: { gameId: true, rate: true } },
+                    },
+                  },
+                  condition: { select: { name: true, displayName: true } },
+                  language: { select: { name: true, code: true } },
+                  finish: { select: { name: true } },
+                },
+              },
+            },
+          })
+        : Promise.resolve([]),
+      this.prisma.globalGameExchangeRate.findMany({
+        select: { gameId: true, rate: true },
+      }),
+    ]);
+
+    const globalRatesMap = new Map<string, number>();
+    for (const gr of globalRates) {
+      if (gr.gameId && Number(gr.rate) > 0) {
+        globalRatesMap.set(gr.gameId, Number(gr.rate));
+      }
+    }
+
+    // Indexar productos coincidentes por nombre exacto y por cara frontal
+    const productsByName = new Map<string, typeof matchingProducts>();
+    const addToIndex = (key: string, prod: (typeof matchingProducts)[number]) => {
+      if (!key) return;
+      const list = productsByName.get(key) || [];
+      if (!list.some((p) => p.id === prod.id)) {
+        list.push(prod);
+        productsByName.set(key, list);
+      }
+    };
+
+    for (const prod of matchingProducts) {
+      const exactKey = normalizeCardNameForMatch(prod.name);
+      const frontKey = extractFrontFaceName(prod.name);
+      addToIndex(exactKey, prod);
+      if (frontKey !== exactKey) {
+        addToIndex(frontKey, prod);
+      }
+    }
+
+    const remainingStockByItemId = new Map<string, number>();
+    const cartMap = new Map<
+      string,
+      {
+        id: string;
+        inventoryItemId: string;
+        productId: string;
+        slug?: string | null;
+        title: string;
+        price: number;
+        discountedPrice: number;
+        quantity: number;
+        stock: number;
+        storeId: string;
+        storeName: string;
+        language: string;
+        condition: string;
+        finish: string;
+        categoryId?: string;
+        gameId?: string;
+        expansion?: string;
+        imgs: { thumbnails: string[]; previews: string[] };
+      }
+    >();
+    const wishlistMap = new Map<
+      string,
+      {
+        productId: string;
+        slug?: string | null;
+        title: string;
+        expansion?: string;
+        categoryName?: string;
+        imageUrl?: string | null;
+        requestedQuantity: number;
+        foundQuantity: number;
+        missingQuantity: number;
+      }
+    >();
+    const notFoundInCatalog: Array<{ name: string; quantity: number }> = [];
+
+    let totalRequestedCopies = 0;
+    let totalFoundCopies = 0;
+    let totalMissingCopies = 0;
+
+    for (const entry of entries) {
+      const requestedQty = Math.min(99, Math.max(1, Number(entry.quantity) || 1));
+      totalRequestedCopies += requestedQty;
+
+      const normExact = normalizeCardNameForMatch(entry.name);
+      const normFront = extractFrontFaceName(entry.name);
+      const matchedProds =
+        productsByName.get(normExact) ||
+        productsByName.get(normFront) ||
+        [];
+
+      if (matchedProds.length === 0) {
+        totalMissingCopies += requestedQty;
+        notFoundInCatalog.push({ name: entry.name.trim(), quantity: requestedQty });
+        continue;
+      }
+
+      // Aplanar todos los InventoryItems comprables de las ediciones de esta carta
+      const candidates: CandidateInventoryRow[] = [];
+      for (const prod of matchedProds) {
+        const gameId = prod.cardDetail?.gameId || undefined;
+        const expansionName = prod.cardDetail?.expansionRel?.name || prod.cardDetail?.expansion || undefined;
+        const expansionCode = prod.cardDetail?.expansionRel?.externalId || null;
+        const collectorNum = prod.cardDetail?.collectorNum || null;
+
+        for (const inv of prod.items || []) {
+          if (!inv.store) continue;
+          const availableStock = Math.max(0, Number(inv.stock || 0) - Number(inv.reservedStock || 0));
+          if (availableStock <= 0) continue;
+
+          const rawPrice = Number(inv.price || 0);
+          if (rawPrice <= 0) continue;
+
+          const rate = resolveRateForGame(
+            gameId,
+            inv.store.gameExchangeRates,
+            globalRatesMap,
+            1000,
+          );
+          const priceCLP = roundToClpTen(rawPrice * rate);
+          if (priceCLP <= 0) continue;
+
+          candidates.push({
+            inventoryItemId: inv.id,
+            productId: prod.id,
+            slug: prod.slug,
+            title: prod.name,
+            imageUrl: prod.imageUrl,
+            categoryId: prod.category?.id || prod.categoryId,
+            categoryName: prod.category?.name,
+            gameId,
+            expansionName,
+            expansionCode,
+            collectorNum,
+            storeId: inv.store.id,
+            storeName: inv.store.name,
+            conditionName: inv.condition?.displayName || inv.condition?.name || 'NM',
+            languageName: inv.language?.name || 'English',
+            finishName: inv.finish?.name || 'Normal',
+            rawPrice,
+            priceCLP,
+            availableStock,
+          });
+        }
+      }
+
+      const { allocations, foundQty, missingQty } = allocateCheapestCopies({
+        requested: {
+          name: entry.name,
+          quantity: requestedQty,
+          setCode: entry.setCode,
+          collectorNum: entry.collectorNum,
+          isFoil: entry.isFoil,
+        },
+        candidates,
+        preferExactPrinting,
+        remainingStockByItemId,
+      });
+
+      totalFoundCopies += foundQty;
+      totalMissingCopies += missingQty;
+
+      for (const { candidate, allocatedQty } of allocations) {
+        const existingCart = cartMap.get(candidate.inventoryItemId);
+        if (existingCart) {
+          existingCart.quantity = Math.min(existingCart.stock, existingCart.quantity + allocatedQty);
+        } else {
+          const img = candidate.imageUrl || '/images/products/product-1-bg-1.png';
+          cartMap.set(candidate.inventoryItemId, {
+            id: candidate.inventoryItemId,
+            inventoryItemId: candidate.inventoryItemId,
+            productId: candidate.productId,
+            slug: candidate.slug,
+            title: candidate.title,
+            price: candidate.priceCLP,
+            discountedPrice: candidate.priceCLP,
+            quantity: allocatedQty,
+            stock: candidate.availableStock,
+            storeId: candidate.storeId,
+            storeName: candidate.storeName,
+            language: candidate.languageName,
+            condition: candidate.conditionName,
+            finish: candidate.finishName,
+            categoryId: candidate.categoryId,
+            gameId: candidate.gameId,
+            expansion: candidate.expansionName,
+            imgs: { thumbnails: [img], previews: [img] },
+          });
+        }
+      }
+
+      if (missingQty > 0) {
+        // Elegir el Product más representativo para la Wishlist (preferir setCode de Moxfield si existe, sino el primero con imagen)
+        const targetSet = entry.setCode?.trim().toLowerCase();
+        const repProd =
+          (targetSet
+            ? matchedProds.find(
+                (p) =>
+                  (p.cardDetail?.expansionRel?.externalId || '').toLowerCase() === targetSet ||
+                  (p.cardDetail?.expansion || '').toLowerCase() === targetSet,
+              )
+            : undefined) ||
+          matchedProds.find((p) => Boolean(p.imageUrl)) ||
+          matchedProds[0];
+
+        const existingWish = wishlistMap.get(repProd.id);
+        if (existingWish) {
+          existingWish.requestedQuantity += requestedQty;
+          existingWish.foundQuantity += foundQty;
+          existingWish.missingQuantity += missingQty;
+        } else {
+          wishlistMap.set(repProd.id, {
+            productId: repProd.id,
+            slug: repProd.slug,
+            title: repProd.name,
+            expansion: repProd.cardDetail?.expansionRel?.name || repProd.cardDetail?.expansion || undefined,
+            categoryName: repProd.category?.name,
+            imageUrl: repProd.imageUrl,
+            requestedQuantity: requestedQty,
+            foundQuantity: foundQty,
+            missingQuantity: missingQty,
+          });
+        }
+      }
+    }
+
+    const matchedCartItems = Array.from(cartMap.values());
+    const wishlistCandidates = Array.from(wishlistMap.values());
+    const estimatedCartTotalCLP = matchedCartItems.reduce(
+      (sum, item) => sum + item.price * item.quantity,
+      0,
+    );
+
+    return {
+      summary: {
+        totalRequestedCopies,
+        totalFoundCopies,
+        totalMissingCopies,
+        estimatedCartTotalCLP,
+        distinctWishlistCards: wishlistCandidates.length,
+        notFoundCount: notFoundInCatalog.length,
+      },
+      matchedCartItems,
+      wishlistCandidates,
+      notFoundInCatalog,
     };
   }
 }
