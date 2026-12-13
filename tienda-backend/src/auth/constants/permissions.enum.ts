@@ -36,7 +36,9 @@ export enum Permission {
 export const ROLE_PERMISSIONS: Record<string, Permission[]> = {
   SUPERADMIN: Object.values(Permission),
   COMPANY_OWNER: Object.values(Permission).filter(
-    (p) => p !== Permission.STORE_APPLICATIONS_MANAGE,
+    (p) =>
+      p !== Permission.STORE_APPLICATIONS_MANAGE &&
+      p !== Permission.ACCOUNTING_READ,
   ),
   COMPANY_ADMIN: [
     Permission.WALLET_READ,

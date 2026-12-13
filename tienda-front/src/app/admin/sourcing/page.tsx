@@ -27,6 +27,14 @@ type SourcingItem = {
   isFoil: boolean;
   priceTarget: number | null;
   marketPrice: number;
+  marketPriceUsd?: number;
+  exchangeRateClp?: number;
+  inventoryPriceClp?: number;
+  cashOfferClp?: number;
+  creditOfferClp?: number;
+  buyPercentage?: number;
+  creditPercentage?: number;
+  usesStoreRate?: boolean;
   acceptsCredit: boolean;
   acceptsCash: boolean;
   notes: string | null;
@@ -225,6 +233,8 @@ export default function AdminSourcingPage() {
                   <th className="py-4 px-4">{t("col_game")}</th>
                   <th className="py-4 px-4 text-center">{t("col_quantity")}</th>
                   <th className="py-4 px-4">{t("col_condition")}</th>
+                  <th className="py-4 px-4">{t("col_market_usd")}</th>
+                  <th className="py-4 px-4">{t("col_store_valuation")}</th>
                   <th className="py-4 px-4">{t("col_target_price")}</th>
                   <th className="py-4 px-4">{t("col_seller")}</th>
                   <th className="py-4 px-4 text-right">{t("col_action")}</th>
@@ -320,7 +330,44 @@ export default function AdminSourcingPage() {
                         </div>
                       </td>
 
-                      {/* Precio Sugerido */}
+                      {/* Referencia Mercado USD */}
+                      <td className="py-4 px-4">
+                        {(item.marketPriceUsd ?? item.marketPrice) > 0 ? (
+                          <div>
+                            <span className="font-mono font-bold text-[var(--tt-text-main)]">
+                              ${(item.marketPriceUsd ?? item.marketPrice).toFixed(2)} USD
+                            </span>
+                            {item.exchangeRateClp && (
+                              <span className="text-[10px] text-[var(--tt-text-muted)] block mt-0.5">
+                                {t("rate_prefix", { rate: item.exchangeRateClp.toLocaleString("es-CL") })}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-[var(--tt-text-muted)]">—</span>
+                        )}
+                      </td>
+
+                      {/* Valoración Tienda CLP (Inventario / Efectivo / Crédito) */}
+                      <td className="py-4 px-4">
+                        {(item.inventoryPriceClp ?? 0) > 0 ? (
+                          <div className="space-y-0.5 text-[11px]">
+                            <div className="font-bold text-[var(--tt-text-main)]">
+                              {t("inv_label")}: ${(item.inventoryPriceClp ?? 0).toLocaleString("es-CL")} CLP
+                            </div>
+                            <div className="text-emerald-400 font-medium">
+                              {t("cash_offer_label", { pct: item.buyPercentage ?? 50 })}: ${(item.cashOfferClp ?? 0).toLocaleString("es-CL")}
+                            </div>
+                            <div className="text-sky-400 font-medium">
+                              {t("credit_offer_label", { pct: item.creditPercentage ?? 70 })}: ${(item.creditOfferClp ?? 0).toLocaleString("es-CL")}
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-[var(--tt-text-muted)]">—</span>
+                        )}
+                      </td>
+
+                      {/* Precio Sugerido por Jugador */}
                       <td className="py-4 px-4">
                         {item.priceTarget ? (
                           <div>
@@ -332,16 +379,9 @@ export default function AdminSourcingPage() {
                             </span>
                           </div>
                         ) : (
-                          <div>
-                            <span className="text-xs text-[var(--tt-text-muted)] italic">
-                              Abierto a ofertas
-                            </span>
-                            {item.marketPrice > 0 && (
-                              <span className="text-[10px] text-[var(--tt-text-muted)] block">
-                                Ref: ${item.marketPrice.toLocaleString("es-CL")} CLP
-                              </span>
-                            )}
-                          </div>
+                          <span className="text-xs text-[var(--tt-text-muted)] italic">
+                            {t("open_to_offers")}
+                          </span>
                         )}
                       </td>
 

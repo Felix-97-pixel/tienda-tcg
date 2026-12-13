@@ -62,18 +62,20 @@ export default function PosNetworkBadge({
         )}
       </div>
 
-      {/* Botón de prueba de corte de red */}
-      <button
-        onClick={onToggleSimulation}
-        type="button"
-        className={`text-[11px] font-bold px-2.5 py-1.5 rounded-xl border transition-all ${
-          isSimulatedOffline
-            ? 'bg-amber-500/20 border-amber-500/40 text-amber-300 hover:bg-amber-500/30'
-            : 'bg-white/5 border-white/10 text-white/60 hover:text-white hover:bg-white/10'
-        }`}
-      >
-        {isSimulatedOffline ? t("resume_net") : t("simulate_outage")}
-      </button>
+      {/* Botón de prueba de corte de red (solo visible en desarrollo) */}
+      {process.env.NODE_ENV !== 'production' && (
+        <button
+          onClick={onToggleSimulation}
+          type="button"
+          className={`text-[11px] font-bold px-2.5 py-1.5 rounded-xl border transition-all ${
+            isSimulatedOffline
+              ? 'bg-amber-500/20 border-amber-500/40 text-amber-300 hover:bg-amber-500/30'
+              : 'bg-white/5 border-white/10 text-white/60 hover:text-white hover:bg-white/10'
+          }`}
+        >
+          {isSimulatedOffline ? t("resume_net") : t("simulate_outage")}
+        </button>
+      )}
 
       {/* Feedback flotante breve */}
       {syncFeedback && (

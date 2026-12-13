@@ -253,41 +253,16 @@ export class AccountingService {
         saasDiscountClp += itemDiscountClp;
       }
     } else {
-      // Proyección teórica si no hay facturas pagadas en el rango de fechas seleccionado
-      const extraBranchUfRate = 2.50; // +2.50 UF/mes por sucursal física adicional
-      const extraCashierUfRate = 0.35; // +0.35 UF/mes por cajero POS extra
-
-      let totalSaaSPlanUf = 0;
-      let totalSaaSExtraBranchesUf = 0;
-      let totalSaaSExtraCashiersUf = 0;
-
-      for (const c of companiesWithPlan) {
-        if (c.plan) {
-          totalSaaSPlanUf += Number(c.plan.price || 0);
-        }
-        const branchCount = c.stores?.length || (c.extraBranchesCount ? c.extraBranchesCount + 1 : 1);
-        const extraBranches = Math.max(0, branchCount - 1);
-        if (extraBranches > 0) {
-          totalSaaSExtraBranchesUf += extraBranches * extraBranchUfRate;
-        }
-
-        if (c.stores && c.stores.length > 0) {
-          for (const s of c.stores) {
-            const cashiersCount = s.members?.length || 0;
-            if (cashiersCount > 1) {
-              totalSaaSExtraCashiersUf += (cashiersCount - 1) * extraCashierUfRate;
-            }
-          }
-        }
-      }
-
-      saasGrossUf = Number((totalSaaSPlanUf + totalSaaSExtraBranchesUf + totalSaaSExtraCashiersUf).toFixed(2));
-      saasNetUf = saasGrossUf;
+      // Modelo comercial vigente ($0/mes + comisión por venta, SPEC-014):
+      // Sin facturas SaaS pagadas en el período, los ingresos por suscripción son $0
+      // (se elimina la proyección teórica legacy en UF para no inflar el F29).
+      saasGrossUf = 0;
+      saasNetUf = 0;
       saasDiscountUf = 0;
       saasDiscountClp = 0;
-      saasNetRevenue = Math.round(saasNetUf * ufValueClp);
-      saasVatDebit = Math.round(saasNetRevenue * 0.19);
-      saasGrossRevenue = saasNetRevenue + saasVatDebit;
+      saasNetRevenue = 0;
+      saasVatDebit = 0;
+      saasGrossRevenue = 0;
     }
 
     // Consolidación Liquidación F29 Total (Marketplace + Suscripciones SaaS Facturadas)

@@ -94,6 +94,7 @@ type VendorOrder = {
 type Order = {
   id: string;
   buyOrder: string;
+  origin?: string | null;
   totalAmount: string;
   status: string;
   createdAt: string;
@@ -155,6 +156,11 @@ const MyAccount = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawTab = searchParams.get("tab");
+
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const [activeTab, setActiveTab] = useState<"orders" | "addresses" | "credits" | "account-details" | "sell-binder">(normalizeTab(rawTab));
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -496,8 +502,10 @@ const MyAccount = () => {
     setTimeout(() => setCopiedTracking(null), 2500);
   };
 
-  const displayName = profile?.name || user?.name || user?.email?.split("@")[0] || "TapTrade";
-  const displayEmail = profile?.email || user?.email || "";
+  const displayName = mounted
+    ? profile?.name || user?.name || user?.email?.split("@")[0] || "TapTrade"
+    : "TapTrade";
+  const displayEmail = mounted ? profile?.email || user?.email || "" : "";
   const initial = displayName.slice(0, 1).toUpperCase();
 
   const tabsConfig = [
@@ -771,7 +779,12 @@ const MyAccount = () => {
                                       <span>{t("store_prefix", { name: vo.store.name })}</span>
                                     </span>
 
-                                    {vo.deliveryStatus === "DISPATCHED" ? (
+                                    {order.origin === "POS_IN_STORE" || vo.deliveryStatus === "DELIVERED" ? (
+                                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                                        <span>{t("pos_delivered_status")}</span>
+                                      </span>
+                                    ) : vo.deliveryStatus === "DISPATCHED" ? (
                                       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                                         <span>{t("dispatched_status")}</span>
@@ -911,8 +924,19 @@ const MyAccount = () => {
                                     </div>
                                   )}
 
-                                  {/* Aviso si está pendiente de entrega */}
-                                  {(order.status === "PAID" || order.status === "PARTIALLY_PAID") && vo.deliveryStatus !== "DISPATCHED" && (
+                                  {/* Aviso si es compra presencial POS ya entregada en tienda */}
+                                  {(order.origin === "POS_IN_STORE" || vo.deliveryStatus === "DELIVERED") && (
+                                    <div className="p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/20 text-xs text-emerald-700 dark:text-emerald-300 leading-relaxed flex items-center gap-2.5">
+                                      <IconCheckCircle className="w-4 h-4 text-emerald-500 shrink-0" />
+                                      <span>{t("pos_delivered_notice")}</span>
+                                    </div>
+                                  )}
+
+                                  {/* Aviso si está pendiente de entrega (solo ventas online) */}
+                                  {(order.status === "PAID" || order.status === "PARTIALLY_PAID") &&
+                                    order.origin !== "POS_IN_STORE" &&
+                                    vo.deliveryStatus !== "DISPATCHED" &&
+                                    vo.deliveryStatus !== "DELIVERED" && (
                                     <div className="p-3 rounded-xl bg-amber-500/5 border border-amber-500/15 text-xs text-amber-600 dark:text-amber-300/80 leading-relaxed flex items-center gap-2.5">
                                       <IconClock className="w-4 h-4 text-amber-400 shrink-0" />
                                       <span>

@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-// El locale se resuelve en el servidor (src/i18n/request.ts)
-// sin prefijos en la URL — /shop funciona igual para todos los locales
-export function middleware(request: NextRequest) {
+// Next.js 16 proxy (reemplaza middleware.ts en raíz; SPEC-014).
+// El locale se resuelve en el servidor (src/i18n/request.ts) sin prefijos en la URL.
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   const isAdminRoute = pathname.startsWith('/admin') || pathname.startsWith('/superadmin');

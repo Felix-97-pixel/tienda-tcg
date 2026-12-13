@@ -81,7 +81,7 @@ const Footer = () => {
             <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--tt-text-main)] mb-4">{t("for_stores_title")}</h3>
             <ul className="space-y-2.5 text-sm text-[var(--tt-text-muted)]">
               <li><Link href="/admin/login" className="hover:text-[var(--tt-text-main)] transition-colors">{t("store_portal")}</Link></li>
-              <li><Link href="/admin/buylist" className="hover:text-[var(--tt-text-main)] transition-colors">{t("buylist_engine")}</Link></li>
+              <li><Link href="/sell-cards" className="hover:text-[var(--tt-text-main)] transition-colors">{t("buylist_engine")}</Link></li>
               <li><Link href="/register-store" className="hover:text-[var(--tt-text-main)] transition-colors">{t("plans_saas")}</Link></li>
               <li><Link href="#features" className="hover:text-[var(--tt-text-main)] transition-colors">{t("scryfall_sync")}</Link></li>
               <li><Link href="mailto:contacto@taptrade.cl" className="hover:text-[var(--tt-text-main)] transition-colors">{t("sales_contact")}</Link></li>

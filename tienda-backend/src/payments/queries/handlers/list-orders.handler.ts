@@ -29,13 +29,16 @@ export class ListOrdersHandler implements IQueryHandler<ListOrdersQuery> {
       voSomeCondition.status = 'PAID';
     }
     if (deliveryStatus === 'PENDING_DISPATCH') {
-      voSomeCondition.deliveryStatus = { not: 'DISPATCHED' };
+      voSomeCondition.deliveryStatus = { notIn: ['DISPATCHED', 'DELIVERED'] };
     } else if (deliveryStatus === 'DISPATCHED') {
-      voSomeCondition.deliveryStatus = 'DISPATCHED';
+      voSomeCondition.deliveryStatus = { in: ['DISPATCHED', 'DELIVERED'] };
     }
 
     const where: any = {
       status: !status || status === 'PAID' ? { in: ['PAID', 'PARTIALLY_PAID'] } : targetStatus,
+      ...(deliveryStatus === 'PENDING_DISPATCH' || deliveryStatus === 'DISPATCHED'
+        ? { origin: 'ONLINE_MARKETPLACE' }
+        : {}),
       ...(Object.keys(voSomeCondition).length > 0
         ? {
             vendorOrders: {
@@ -64,17 +67,27 @@ export class ListOrdersHandler implements IQueryHandler<ListOrdersQuery> {
         ? Promise.all([
             this.prisma.order.count({
               where: {
+                origin: 'ONLINE_MARKETPLACE',
                 status: { in: ['PAID', 'PARTIALLY_PAID'] },
                 vendorOrders: {
-                  some: { storeId, status: 'PAID', deliveryStatus: { not: 'DISPATCHED' } },
+                  some: {
+                    storeId,
+                    status: 'PAID',
+                    deliveryStatus: { notIn: ['DISPATCHED', 'DELIVERED'] },
+                  },
                 },
               },
             }),
             this.prisma.order.count({
               where: {
+                origin: 'ONLINE_MARKETPLACE',
                 status: { in: ['PAID', 'PARTIALLY_PAID'] },
                 vendorOrders: {
-                  some: { storeId, status: 'PAID', deliveryStatus: 'DISPATCHED' },
+                  some: {
+                    storeId,
+                    status: 'PAID',
+                    deliveryStatus: { in: ['DISPATCHED', 'DELIVERED'] },
+                  },
                 },
               },
             }),

@@ -431,7 +431,7 @@
       "proTip": "Tip Pro: Si ves una carta con precio $0, asegúrate de haber corrido la sincronización del set recientemente para migrar sus IDs."
     },
     "hub_title": "Módulo de Sincronización",
-    "hub_subtitle": "Bienvenido al centro neurálgico de catálogo y precios de TapMaster.",
+    "hub_subtitle": "Bienvenido al centro neurálgico de catálogo y precios de TapTrade.",
     "how_it_works_title": "¿Cómo funciona este módulo?",
     "how_it_works_desc": "Este módulo es exclusivo para Super Administradores y te permite inyectar productos oficiales y actualizar precios de referencia globales para que las tiendas puedan basar sus catálogos en datos reales y actualizados.",
     "import_expansions_card_title": "Importación de Expansiones",
@@ -602,14 +602,14 @@
     "subtotal_products": "Subtotal Productos",
     "shipping_label": "Envío",
     "total_store": "Total Tienda",
-    "store_payout_full": "Abono Tienda: 100% Íntegro ($0 Comisión)",
+    "store_payout_full": "Liquidación directa vía Mercado Pago Split (10% + IVA)",
     "net_store_sale": "Venta Neta Tienda:",
     "vat_debit_f29": "IVA Débito (19% para tu F29):",
     "card_label": "Tarjeta",
     "hover_click_visual_guide": "Pasa el cursor o haz clic para ver la guía visual",
     "store_prefix": "Tienda: {name}",
     "status_dispatched": "Despachado",
-    "status_to_dispatch_custody": "Por Despachar (Custodia)",
+    "status_to_dispatch_custody": "Por Despachar",
     "pickup_completed": "Entrega en Local Realizada",
     "dispatched_via": "Despachado vía {courier}",
     "receipt_code_prefix": "Comprobante / Código: ",
@@ -626,7 +626,7 @@
     "pickup_agreed": "Retiro en Tienda Acordado",
     "paid_shipping_via": "Envío Pagado vía {courier}",
     "pickup_instructions": "El comprador retirará presencialmente en el local. Confirma la entrega para liberar los fondos retenidos a tu billetera.",
-    "shipping_instructions": "Ingresa el número de seguimiento oficial para que el cliente rastree su paquete y se libere el dinero a tu billetera.",
+    "shipping_instructions": "Ingresa el número de seguimiento oficial para que el cliente rastree su paquete en tiempo real.",
     "confirm_delivery_btn": "Confirmar Entrega",
     "dispatch_order_btn": "Despachar Pedido",
     "guide_badge": "Guía",
@@ -915,7 +915,7 @@
     "header_general_summary": "RESUMEN GENERAL",
     "role_super_admin": "Super Admin",
     "vault_subtitle": "SuperAdmin Vault",
-    "hq_subtitle": "TapMaster HQ",
+    "hq_subtitle": "TapTrade HQ",
     "close_sidebar_aria": "Cerrar menú lateral"
   },
   "hub": {
@@ -1241,7 +1241,8 @@
     "receipt_voucher_ref": "Voucher / Ref:",
     "receipt_thanks": "¡Gracias por tu compra!",
     "receipt_sii_legal": "En compras con tarjeta (maquinita), su voucher es su boleta oficial conforme a resolución del SII.",
-    "receipt_powered_by": "Powered by TapTrade POS"
+    "receipt_powered_by": "Powered by TapTrade POS",
+    "no_price_set": "Sin precio"
   },
   "shipping_page": {
     "badge": "Logística & Despachos",
@@ -1508,7 +1509,7 @@
     "default_store": "Tienda",
     "default_card": "Carta",
     "default_product": "Producto",
-    "pay_webpay": "Webpay / Online",
+    "pay_webpay": "Mercado Pago / Online",
     "pay_cash": "Efectivo",
     "pay_card_pos": "Tarjeta POS",
     "pay_transfer": "Transferencia",
@@ -1857,9 +1858,9 @@
     "save_profile": "Guardar Cambios"
   },
   "superadmin_page": {
-    "badge": "TapMaster Global HQ",
+    "badge": "TapTrade Global HQ",
     "title": "Panel Superadministrador",
-    "subtitle": "Bienvenido al centro de comando de TapMaster. Selecciona el área de control global para supervisar la plataforma.",
+    "subtitle": "Bienvenido al centro de comando de TapTrade. Selecciona el área de control global para supervisar la plataforma.",
     "back_to_shop": "Volver a la Tienda",
     "enter_module": "Ingresar al Módulo",
     "accounting_title": "Módulo Contable & Tributario (SII)",
@@ -1916,7 +1917,7 @@
     "status_cancelled": "Canceladas (CANCELLED)",
     "card_taptrade_billing": "Facturación TapTrade (F29)",
     "card_taptrade_billing_desc": "Comisión de plataforma total bruta",
-    "card_net_taxable_base": "Base Neta Imponible (3%):",
+    "card_net_taxable_base": "Base Neta Imponible (10%):",
     "card_vat_debit": "Débito Fiscal IVA (19%):",
     "card_net_platform_margin": "Margen Plataforma Neto:",
     "card_third_party_funds": "Fondos de Terceros (Tiendas)",
@@ -1971,7 +1972,7 @@
     "f29_rut": "RUT: 78.531.106-K",
     "f29_regime": "Régimen Pro-Pyme (PPM 0.25%)",
     "f29_col1_title": "1. Ventas Propias Netas (Base Imponible)",
-    "f29_col1_commissions": "Comisiones Marketplace (3% neto):",
+    "f29_col1_commissions": "Comisiones Marketplace (10% neto):",
     "f29_col1_saas": "Suscripciones SaaS ({count} emp. / {uf} UF):",
     "f29_col1_saas_discount": "(-) Descuentos Planes Multimes:",
     "f29_col1_total": "Total Ventas Netas TapTrade:",
@@ -1980,7 +1981,7 @@
     "f29_col2_vat_commissions": "(+) IVA Débito Comisiones:",
     "f29_col2_vat_saas": "(+) IVA Débito Suscripciones SaaS:",
     "f29_col2_vat_gross_total": "(=) IVA Débito Bruto Total (Código 538):",
-    "f29_col2_vat_credit": "(-) IVA Crédito Pasarelas (Transbank/MP):",
+    "f29_col2_vat_credit": "(-) IVA Crédito Pasarela (Mercado Pago):",
     "f29_col2_vat_net_to_pay": "(=) IVA Neto a Pagar al Fisco:",
     "f29_col3_title": "3. Total a Pagar en Formulario F29",
     "f29_col3_net_vat": "IVA Neto Liquidado:",
@@ -2506,10 +2507,10 @@
     "physical_location": "Ubicación Física",
     "website_url": "Página Web (URL)",
     "payments_title": "Pagos y Cobros",
-    "payments_sub": "Opcional: Si deseas vincular tu cuenta de Mercado Pago para cobros directos.",
+    "payments_sub": "Obligatorio para ventas online: vincula tu cuenta de Mercado Pago para recibir cobros directos vía Split.",
     "mp_account_title": "Cuenta de Mercado Pago",
     "mp_linked_active": "Vinculada y activa para recibir pagos",
-    "mp_not_linked_desc": "No vinculada (Opcional). Las ventas se liquidan mediante la cuenta central de TapTrade.",
+    "mp_not_linked_desc": "No vinculada (Obligatoria para vender online). Conecta tu cuenta Mercado Pago para recibir pagos directos vía Split.",
     "mp_update_link": "Actualizar Vinculación",
     "mp_link_btn": "Vincular con Mercado Pago",
     "save_changes_btn": "Guardar Cambios",
@@ -2598,7 +2599,14 @@
     "copies_count": "{count} copias",
     "playset_badge": "Playset (4x)",
     "meta_title": "Radar de Adquisición (Sourcing) | TapTrade Admin",
-    "meta_description": "Explora cartas y lotes disponibles en las carpetas de venta de coleccionistas locales para adquirir stock."
+    "meta_description": "Explora cartas y lotes disponibles en las carpetas de venta de coleccionistas locales para adquirir stock.",
+    "col_market_usd": "Ref. Mercado (USD)",
+    "col_store_valuation": "Conversión Tienda (CLP)",
+    "rate_prefix": "Tasa: 1 USD = ${rate}",
+    "inv_label": "Inv",
+    "cash_offer_label": "Efectivo ({pct}%)",
+    "credit_offer_label": "Crédito ({pct}%)",
+    "open_to_offers": "Abierto a ofertas"
   },
   "store_profile": {
     "ph_subdomain": "bloodmoon_santiago",
@@ -2735,7 +2743,7 @@
       },
       "M5_BANK": {
         "title": "Registra tu Ficha Tributaria SII y Cuenta Bancaria",
-        "short_desc": "Configura los datos fiscales para emisión de liquidaciones TEF por ventas online.",
+        "short_desc": "Vincula tu cuenta Mercado Pago y completa tus datos fiscales para ventas online y F29.",
         "time": "3 min",
         "steps": [
           "Ve a la sección 'Wallet & Liquidaciones'.",
@@ -2744,7 +2752,7 @@
           "Completa la cuenta bancaria donde TapTrade transferirá tus liquidaciones (Banco, Tipo de cuenta, Número, RUT del titular).",
           "Guarda los datos tributarios."
         ],
-        "friction": "Sin una cuenta bancaria registrada, no podrás solicitar transferencias TEF de tus pedidos online completados. Esta configuración se asocia al RUT de tu holding comercial.",
+        "friction": "Sin vincular tu cuenta de Mercado Pago, los compradores no podrán pagar pedidos online de tu tienda vía Split automático.",
         "route": "/admin/wallet"
       },
       "M6_FIRST_SKU": {
@@ -2875,16 +2883,16 @@
       },
       "M15_FINANCE_F29": {
         "title": "Ejecuta una Liquidación Bancaria y Descarga tu Libro F29",
-        "short_desc": "Comprende la liberación de fondos en custodia y entrega reportes listos a tu contador.",
+        "short_desc": "Comprende el flujo directo de Mercado Pago Split y descarga reportes F29 listos para tu contador.",
         "time": "3 min",
         "steps": [
           "Entra a 'Wallet & Liquidaciones'.",
-          "Diferencia entre 'Saldo en Custodia' (pedidos en tránsito) y 'Saldo Disponible' (pedidos entregados).",
+          "Revisa el desglose de ventas online (Mercado Pago Split) y presenciales (POS) en tu resumen F29.",
           "Selecciona los pedidos liquidados y pulsa 'Solicitar Transferencia de Fondos'.",
           "En el bloque de Resumen Tributario F29, selecciona el mes correspondiente.",
           "Descarga el 'Libro de Ventas CSV' consolidado con ventas online y mesón POS para tu declaración mensual."
         ],
-        "friction": "El dinero de pedidos online permanece protegido en custodia (escrow) hasta que el courier confirma la entrega ('DELIVERED'). Las ventas POS no pasan por custodia porque ya cobraste en tu local.",
+        "friction": "Con Mercado Pago Split el pago llega directo a tu cuenta MP (descontando automáticamente la comisión TapTrade). Aquí consolidas tu Libro de Ventas e IVA Débito para el F29.",
         "route": "/admin/wallet"
       }
     },
@@ -2981,5 +2989,15 @@
     "updated_ok": "Solicitud actualizada correctamente.",
     "error_load": "No se pudieron cargar las solicitudes de tiendas.",
     "error_update": "Error al actualizar la solicitud."
+  },
+  "legacy_disabled_mvp": {
+    "payouts_badge": "Escrow Deshabilitado · Modelo Split Directo",
+    "payouts_title": "Liquidaciones Manuales Deshabilitadas",
+    "payouts_desc": "TapTrade opera 100% con Mercado Pago Split: el dinero de cada venta llega directamente a la cuenta Mercado Pago de cada tienda (descontando automáticamente {pct}% + IVA de comisión), sin custodia ni transferencias manuales.",
+    "plans_badge": "Modelo Gratuito $0/mes · Sin Suscripciones",
+    "plans_title": "Planes SaaS Mensuales Deshabilitados",
+    "plans_desc": "Todas las tiendas aprobadas operan sin mensualidad ($0 CLP/mes) bajo un esquema transparente de comisión por venta online ({pct}% + IVA vía Mercado Pago Split) y 0% en ventas presenciales POS.",
+    "btn_go_accounting": "Ir a Contabilidad & SII",
+    "btn_go_stores": "Ir a Empresas & Sucursales"
   }
 }

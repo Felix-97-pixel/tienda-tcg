@@ -508,7 +508,7 @@ export default function ShopDetails() {
                     </Link>
 
                     <a
-                      href={`mailto:soporte@tapmaster.cl?subject=Reportar%20problema%20con%20carta:%20${encodeURIComponent(cardName)}`}
+                      href={`mailto:soporte@taptrade.cl?subject=Reportar%20problema%20con%20carta:%20${encodeURIComponent(cardName)}`}
                       className="inline-flex items-center gap-1.5 hover:text-[var(--tt-text-main)] transition-colors group"
                       title={t("report_problem_tooltip")}
                     >
@@ -548,7 +548,7 @@ export default function ShopDetails() {
                   </Link>
 
                   <a
-                    href={`mailto:soporte@tapmaster.cl?subject=Reportar%20problema%20con%20carta:%20${encodeURIComponent(cardName)}`}
+                    href={`mailto:soporte@taptrade.cl?subject=Reportar%20problema%20con%20carta:%20${encodeURIComponent(cardName)}`}
                     className="inline-flex items-center gap-1.5 hover:text-[var(--tt-text-main)] transition-colors"
                     title={t("report_problem_tooltip")}
                   >

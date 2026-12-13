@@ -136,7 +136,7 @@ function SuperAdminLayoutContent({ children }: { children: React.ReactNode }) {
                 </div>
                 <div>
                   <h1 className="text-base font-black text-white tracking-tight leading-none">
-                    Tap<span className="text-red">Master</span>
+                    Tap<span className="text-red">Trade</span>
                   </h1>
                   <span className="text-[9px] font-black uppercase tracking-widest text-white/40 block mt-1">
                     {ts("vault_subtitle")}
@@ -154,10 +154,10 @@ function SuperAdminLayoutContent({ children }: { children: React.ReactNode }) {
 
             {/* Navigation List */}
             <div className="flex flex-col overflow-y-auto flex-1 px-4 py-4 space-y-6 scrollbar-thin scrollbar-thumb-white/10 hover:scrollbar-thumb-white/20">
-              {/* Back to Hub Link */}
+              {/* Back to Store Link */}
               <div>
                 <Link
-                  href="/superadmin"
+                  href="/"
                   onClick={() => setSidebarOpen(false)}
                   className="group relative flex items-center gap-3 rounded-xl py-2 px-3 font-bold text-xs text-white/70 bg-white/[0.03] border border-white/10 hover:border-red/40 hover:bg-red/10 hover:text-white transition-all duration-200 shadow-sm"
                 >
@@ -257,7 +257,7 @@ function SuperAdminLayoutContent({ children }: { children: React.ReactNode }) {
                     </span>
                   </div>
                   <Link
-                    href="/superadmin"
+                    href="/"
                     className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-red/40 hover:bg-red/10 text-xs font-bold text-white/70 hover:text-white transition-all"
                   >
                     <IconArrowLeft className="w-3.5 h-3.5" />

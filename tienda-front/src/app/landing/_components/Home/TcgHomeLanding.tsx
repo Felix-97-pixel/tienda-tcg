@@ -721,7 +721,7 @@ export default function TcgHomeLanding() {
 
             <div className="flex flex-col sm:flex-row items-center gap-3 shrink-0">
               <Link
-                href="/signup"
+                href="/register-store"
                 className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[#E10E0E] hover:bg-[#F23030] text-white font-bold text-sm tracking-wide shadow-xl shadow-[#E10E0E]/30 transition-all text-center block"
               >
                 {t("seller_cta.create_store_btn")}

@@ -90,17 +90,17 @@
   "b2b_banner": {
     "badge": "Para Lojas e Negócios de TCG",
     "title_prefix": "Você tem uma loja de TCG? ",
-    "title_highlight": "Contrate o TapTrade e alavanque suas vendas",
-    "description": "Ative seu próprio Motor de Buylist automatizado para comprar singles de jogadores em dinheiro ou crédito em loja, sincronize coleções inteiras em 1 clique e venda em sua vitrine própria com 0% de comissão por venda.",
-    "feature_commission_title": "0% Comissão",
-    "feature_commission_desc": "Suas vendas são 100% suas sob assinatura mensal fixa.",
+    "title_highlight": "Entre na TapTrade e escale suas vendas",
+    "description": "Ative seu próprio Motor de Buylist automatizado para comprar singles em dinheiro ou crédito de loja, sincronize catálogos completos em 1 clique e venda na sua vitrine online com custo fixo $0/mês (10% + IVA via Mercado Pago Split).",
+    "feature_commission_title": "$0/mês Fixo",
+    "feature_commission_desc": "Sem mensalidades. Apenas 10% + IVA por venda online via Mercado Pago Split (POS 0%).",
     "feature_buylist_title": "Buylist Inteligente",
     "feature_buylist_desc": "Desvalorização automática por estado e idioma em tempo real.",
     "feature_storefront_title": "Vitrine Exclusiva",
     "feature_storefront_desc": "Subdomínio próprio para sua loja + catálogo no marketplace global.",
-    "cta_plans": "Conheça os Planos e Junte-se ao TapTrade",
+    "cta_plans": "Candidatar minha Loja na TapTrade",
     "cta_already_seller": "Já tem loja? Ir para o painel de Buylist",
-    "reassurance": "Assinatura mensal transparente • Sem comissões por venda • Pagamentos e envíos integrados"
+    "reassurance": "Sem mensalidade ($0 CLP/mês) • Pagamento direto via Mercado Pago Split • Envios integrados"
   },
   "meta_title": "Vender Cartas TCG | Motor de Buylist Oficial TapTrade",
   "meta_description": "Venda seus cards Magic: The Gathering, Pokémon e TCGs para lojas oficiais. Confira as Buylists ao vivo e receba em dinheiro ou crédito na loja com bônus adicional.",

@@ -118,7 +118,7 @@ const Footer = () => {
                 </Link>
               </li>
               <li>
-                <Link href="/admin/buylist" className="hover:text-[var(--tt-text-main)] hover:text-red transition-colors">
+                <Link href="/sell-cards" className="hover:text-[var(--tt-text-main)] hover:text-red transition-colors">
                   {t("sell_cards")}
                 </Link>
               </li>

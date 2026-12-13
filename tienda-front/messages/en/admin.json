@@ -431,7 +431,7 @@
       "proTip": "Pro Tip: If you see a card priced at $0, make sure you have run the set synchronization recently to migrate its IDs."
     },
     "hub_title": "Synchronization Module",
-    "hub_subtitle": "Welcome to TapMaster's catalog and pricing nerve center.",
+    "hub_subtitle": "Welcome to the TapTrade catalog and pricing nerve center.",
     "how_it_works_title": "How does this module work?",
     "how_it_works_desc": "This module is exclusive to Super Administrators and allows you to inject official products and update global reference prices so stores can base their catalogs on real, up-to-date data.",
     "import_expansions_card_title": "Expansion Import",
@@ -602,14 +602,14 @@
     "subtotal_products": "Products Subtotal",
     "shipping_label": "Shipping",
     "total_store": "Store Total",
-    "store_payout_full": "Store Payout: 100% Full ($0 Commission)",
+    "store_payout_full": "Direct payout via Mercado Pago Split (10% + VAT)",
     "net_store_sale": "Net Store Sale:",
     "vat_debit_f29": "VAT Debit (19% for F29):",
     "card_label": "Card",
     "hover_click_visual_guide": "Hover or click to view the visual guide",
     "store_prefix": "Store: {name}",
     "status_dispatched": "Dispatched",
-    "status_to_dispatch_custody": "To Dispatch (Escrow)",
+    "status_to_dispatch_custody": "Pending Dispatch",
     "pickup_completed": "In-Store Pickup Completed",
     "dispatched_via": "Dispatched via {courier}",
     "receipt_code_prefix": "Receipt / Code: ",
@@ -626,7 +626,7 @@
     "pickup_agreed": "In-Store Pickup Agreed",
     "paid_shipping_via": "Paid Shipping via {courier}",
     "pickup_instructions": "The buyer will pick up in person at the store. Confirm delivery to release held funds to your wallet.",
-    "shipping_instructions": "Enter the official tracking number so the customer can track their package and funds are released to your wallet.",
+    "shipping_instructions": "Enter the official tracking number so the buyer can track their package in real time.",
     "confirm_delivery_btn": "Confirm Delivery",
     "dispatch_order_btn": "Dispatch Order",
     "guide_badge": "Guide",
@@ -910,7 +910,7 @@
     "header_general_summary": "GENERAL OVERVIEW",
     "role_super_admin": "Super Admin",
     "vault_subtitle": "SuperAdmin Vault",
-    "hq_subtitle": "TapMaster HQ",
+    "hq_subtitle": "TapTrade HQ",
     "close_sidebar_aria": "Close sidebar"
   },
   "hub": {
@@ -1236,7 +1236,8 @@
     "receipt_voucher_ref": "Voucher / Ref:",
     "receipt_thanks": "Thank you for your purchase!",
     "receipt_sii_legal": "For card terminal purchases, your voucher serves as your official fiscal receipt.",
-    "receipt_powered_by": "Powered by TapTrade POS"
+    "receipt_powered_by": "Powered by TapTrade POS",
+    "no_price_set": "No price set"
   },
   "shipping_page": {
     "badge": "Logistics & Shipments",
@@ -1503,7 +1504,7 @@
     "default_store": "Store",
     "default_card": "Card",
     "default_product": "Product",
-    "pay_webpay": "Webpay / Online",
+    "pay_webpay": "Mercado Pago / Online",
     "pay_cash": "Cash",
     "pay_card_pos": "POS Card",
     "pay_transfer": "Bank Transfer",
@@ -1852,9 +1853,9 @@
     "save_profile": "Save Changes"
   },
   "superadmin_page": {
-    "badge": "TapMaster Global HQ",
+    "badge": "TapTrade Global HQ",
     "title": "Superadministrator Panel",
-    "subtitle": "Welcome to the TapMaster command center. Select the global control area to oversee the platform.",
+    "subtitle": "Welcome to the TapTrade command center. Select a global control area to oversee the platform.",
     "back_to_shop": "Back to Store",
     "enter_module": "Enter Module",
     "accounting_title": "Accounting & Tax Module (SII)",
@@ -1911,7 +1912,7 @@
     "status_cancelled": "Cancelled (CANCELLED)",
     "card_taptrade_billing": "TapTrade Invoicing (F29)",
     "card_taptrade_billing_desc": "Gross total platform commission",
-    "card_net_taxable_base": "Net Taxable Base (3%):",
+    "card_net_taxable_base": "Net Taxable Base (10%):",
     "card_vat_debit": "VAT Fiscal Debit (19%):",
     "card_net_platform_margin": "Net Platform Margin:",
     "card_third_party_funds": "Third-Party Funds (Stores)",
@@ -1966,7 +1967,7 @@
     "f29_rut": "Tax ID: 78.531.106-K",
     "f29_regime": "Pro-SME Regime (PPM 0.25%)",
     "f29_col1_title": "1. Net Own Sales (Taxable Base)",
-    "f29_col1_commissions": "Marketplace Commissions (3% net):",
+    "f29_col1_commissions": "Marketplace Commissions (10% net):",
     "f29_col1_saas": "SaaS Subscriptions ({count} co. / {uf} UF):",
     "f29_col1_saas_discount": "(-) Multi-Month Plan Discounts:",
     "f29_col1_total": "Total TapTrade Net Sales:",
@@ -1975,7 +1976,7 @@
     "f29_col2_vat_commissions": "(+) Commissions VAT Debit:",
     "f29_col2_vat_saas": "(+) SaaS Subscriptions VAT Debit:",
     "f29_col2_vat_gross_total": "(=) Total Gross VAT Debit (Code 538):",
-    "f29_col2_vat_credit": "(-) Gateway VAT Credit (Transbank/MP):",
+    "f29_col2_vat_credit": "(-) Gateway VAT Credit (Mercado Pago):",
     "f29_col2_vat_net_to_pay": "(=) Net VAT to Pay to Tax Authority:",
     "f29_col3_title": "3. Total Due on Form F29",
     "f29_col3_net_vat": "Settled Net VAT:",
@@ -2501,10 +2502,10 @@
     "physical_location": "Physical Location",
     "website_url": "Website (URL)",
     "payments_title": "Payments & Payouts",
-    "payments_sub": "Optional: Link your Mercado Pago account for direct payments.",
+    "payments_sub": "Required for online sales: link your Mercado Pago account to receive direct payouts via Split.",
     "mp_account_title": "Mercado Pago Account",
     "mp_linked_active": "Linked and active to receive payments",
-    "mp_not_linked_desc": "Not linked (Optional). Sales are settled via TapTrade's central account.",
+    "mp_not_linked_desc": "Not linked (Required for online sales). Connect your Mercado Pago account to receive direct payouts via Split.",
     "mp_update_link": "Update Link",
     "mp_link_btn": "Link with Mercado Pago",
     "save_changes_btn": "Save Changes",
@@ -2593,7 +2594,14 @@
     "copies_count": "{count} copies",
     "playset_badge": "Playset (4x)",
     "meta_title": "Card Acquisition Radar | TapTrade Admin",
-    "meta_description": "Explore cards and lots available in local collectors' sell binders to acquire inventory."
+    "meta_description": "Explore cards and lots available in local collectors' sell binders to acquire inventory.",
+    "col_market_usd": "Market Ref (USD)",
+    "col_store_valuation": "Store Valuation (CLP)",
+    "rate_prefix": "Rate: 1 USD = ${rate}",
+    "inv_label": "Inv",
+    "cash_offer_label": "Cash ({pct}%)",
+    "credit_offer_label": "Credit ({pct}%)",
+    "open_to_offers": "Open to offers"
   },
   "store_profile": {
     "ph_subdomain": "bloodmoon_santiago",
@@ -2730,7 +2738,7 @@
       },
       "M5_BANK": {
         "title": "Register Corporate Tax Profile & Bank Account",
-        "short_desc": "Configure banking credentials for online marketplace escrow payouts.",
+        "short_desc": "Link your Mercado Pago account and complete your tax details for online sales and F29.",
         "time": "3 min",
         "steps": [
           "Navigate to 'Wallet & Payouts'.",
@@ -2739,7 +2747,7 @@
           "Provide bank account details where TapTrade will transfer your payouts.",
           "Save tax settings."
         ],
-        "friction": "Without a valid bank account on file, payout requests for delivered orders cannot be processed.",
+        "friction": "Without linking your Mercado Pago account, buyers will not be able to pay for online orders from your store via Split.",
         "route": "/admin/wallet"
       },
       "M6_FIRST_SKU": {
@@ -2870,16 +2878,16 @@
       },
       "M15_FINANCE_F29": {
         "title": "Request Bank Payout & Export Monthly F29 Ledger",
-        "short_desc": "Understand escrow releases and provide clean bookkeeping data to your accountant.",
+        "short_desc": "Understand direct Mercado Pago Split payouts and download accountant-ready F29 reports.",
         "time": "3 min",
         "steps": [
           "Go to 'Wallet & Payouts'.",
-          "Review Escrow Balance (in transit) vs. Available Balance (delivered).",
+          "Review your online (Mercado Pago Split) and in-store (POS) sales breakdown in your F29 summary.",
           "Select delivered orders and click 'Request Payout'.",
           "In the F29 Tax Summary block, choose the filing month.",
           "Download the consolidated CSV sales ledger (Online + POS sales) for monthly tax filing."
         ],
-        "friction": "Online order funds stay in escrow until delivery is confirmed by courier. POS cash never enters escrow because you collect it directly.",
+        "friction": "With Mercado Pago Split, payouts go directly to your MP account (automatically deducting the TapTrade fee). Here you consolidate your Sales Ledger and VAT for F29.",
         "route": "/admin/wallet"
       }
     },
@@ -2976,5 +2984,15 @@
     "updated_ok": "Application updated successfully.",
     "error_load": "Could not load store applications.",
     "error_update": "Error updating application."
+  },
+  "legacy_disabled_mvp": {
+    "payouts_badge": "Escrow Disabled · Direct Split Model",
+    "payouts_title": "Manual Payouts Disabled",
+    "payouts_desc": "TapTrade operates 100% on Mercado Pago Split: funds from each sale go directly to each store Mercado Pago account (automatically deducting {pct}% + VAT commission), with no custody or manual transfers.",
+    "plans_badge": "Free Model $0/mo · No Subscriptions",
+    "plans_title": "Monthly SaaS Plans Disabled",
+    "plans_desc": "All approved stores operate with no monthly fee ($0 CLP/mo) under a transparent online sales commission ({pct}% + VAT via Mercado Pago Split) and 0% on POS in-store sales.",
+    "btn_go_accounting": "Go to Accounting & Tax",
+    "btn_go_stores": "Go to Companies & Branches"
   }
 }

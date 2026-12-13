@@ -388,19 +388,26 @@ export default function PosSearchBar({
                                     )}
                                   </div>
                                   <div className="flex items-center gap-1.5 mt-1">
-                                    <span className="text-xs font-bold text-white font-mono">
+                                    <span className={`text-xs font-bold font-mono ${priceNum <= 0 ? 'text-amber-400' : 'text-white'}`}>
                                       ${priceNum.toLocaleString('es-CL')} CLP
                                     </span>
                                     <span className="text-[10px] text-white/40">
                                       ({item.stock})
                                     </span>
+                                    {priceNum <= 0 && (
+                                      <span className="text-[10px] font-bold text-amber-400">
+                                        · {t("no_price_set")}
+                                      </span>
+                                    )}
                                   </div>
                                 </div>
 
                                 <button
-                                  onClick={() => onAddItem(product, item)}
+                                  onClick={() => priceNum > 0 && onAddItem(product, item)}
+                                  disabled={priceNum <= 0}
                                   type="button"
-                                  className="px-3 py-1.5 rounded-xl bg-red hover:bg-red-light text-white text-xs font-bold transition-all shadow-sm active:scale-95 flex items-center gap-1"
+                                  title={priceNum <= 0 ? t("no_price_set") : undefined}
+                                  className="px-3 py-1.5 rounded-xl bg-red hover:bg-red-light disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold transition-all shadow-sm active:scale-95 flex items-center gap-1"
                                 >
                                   <span>+</span>
                                   <span>{t("btn_add")}</span>

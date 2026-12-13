@@ -411,7 +411,7 @@
       "title": "Specific Purposes of Processing",
       "p1": "Collected personal data is used exclusively for the following purposes:",
       "li1_title": "Order Management and Processing:",
-      "li1_desc": "Inventory validation, transaction billing, escrow custody, and settlement to selling stores.",
+      "li1_desc": "Inventory validation, transaction processing, and direct payout dispersion to selling stores via Mercado Pago Split.",
       "li2_title": "Shipping Label Generation:",
       "li2_desc": "Automated transmission of shipping information to Starken or Chilexpress for label printing and live tracking.",
       "li3_title": "Transactional Notifications:",
@@ -426,7 +426,7 @@
       "box_title": "No-Storage Guarantee for Banking Data",
       "box_sub": "International PCI-DSS Standard",
       "p1": "TapTrade does not store, process, or have access under any circumstances to your full credit or debit card numbers, expiration dates, or CVV/CVC security codes.",
-      "p2": "All payment transactions are processed directly on the secure, encrypted servers of payment gateways authorized and supervised by the Financial Market Commission (CMF), such as Transbank (Webpay Plus) and MercadoPago. TapTrade only receives an encrypted digital confirmation of the payment outcome (approved or rejected)."
+      "p2": "All payment transactions are processed directly on the secure, encrypted servers of Mercado Pago, an authorized and regulated payment gateway. Under the Split model, funds are credited directly to each selling store account without intermediate custody by TapTrade, which only receives an encrypted digital confirmation of the payment outcome (approved or rejected)."
     },
     "s7": {
       "title": "Data Disclosure to Third Parties and Data Processors",

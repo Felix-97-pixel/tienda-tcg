@@ -411,7 +411,7 @@
       "title": "Finalidades Específicas do Tratamento",
       "p1": "Os dados pessoais recolhidos são utilizados com os seguintes propósitos exclusivos:",
       "li1_title": "Gestão e Processamento de Pedidos:",
-      "li1_desc": "Validação de inventário, cobrança de transações, custódia de fundos e liquidação às lojas vendedoras.",
+      "li1_desc": "Validação de inventário, processamento de transações e repasse direto de pagamentos às lojas vendedoras via Mercado Pago Split.",
       "li2_title": "Geração de Guias de Transporte:",
       "li2_desc": "Envio automatizado da informação de despacho para a Starken ou Chilexpress para impressão de etiquetas e rastreamento ao vivo.",
       "li3_title": "Notificações Transacionais:",
@@ -426,7 +426,7 @@
       "box_title": "Garantia de Não Armazenamento de Dados Bancários",
       "box_sub": "Padrão internacional PCI-DSS",
       "p1": "A TapTrade não armazena, não processa nem tem acesso sob nenhuma circunstância aos números completos do seu cartão de crédito ou débito, datas de validade ou códigos de segurança CVV/CVC.",
-      "p2": "Todas as transações de pagamento são processadas diretamente nos servidores seguros e encriptados de gateways de pagamento autorizados e fiscalizados pela Comisión para el Mercado Financiero (CMF), tais como Transbank (Webpay Plus) e MercadoPago. A TapTrade recebe apenas uma confirmação digital encriptada do resultado do pagamento (aprovado ou recusado)."
+      "p2": "Todas as transações de pagamento são processadas diretamente nos servidores seguros e criptografados do Mercado Pago, gateway autorizado e regulado. No modelo Split, os fundos são creditados diretamente na conta de cada loja vendedora sem custódia intermediária da TapTrade, que recebe apenas uma confirmação digital criptografada do resultado do pagamento (aprobado ou rejeitado)."
     },
     "s7": {
       "title": "Comunicação de Dados a Terceiros e Subcontratantes",

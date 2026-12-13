@@ -931,14 +931,13 @@ export class WithdrawalsService {
         mpSettings.some((s) => s.storeId === sid && s.key === 'MP_USER_ID' && Boolean(s.value)),
     );
 
+    // Modelo comercial vigente (SPEC-014): se ignora plan.commissionRate (SaaS 0% legacy).
+    // Solo prevalece customCommissionRate si el Superadmin fijó una tasa particular; si no, 10% + IVA.
     const rawCompanyRate =
       userStore.company?.customCommissionRate !== undefined &&
       userStore.company?.customCommissionRate !== null
         ? Number(userStore.company.customCommissionRate)
-        : userStore.company?.plan?.commissionRate !== undefined &&
-            userStore.company?.plan?.commissionRate !== null
-          ? Number(userStore.company.plan.commissionRate)
-          : DEFAULT_SELLER_COMMISSION_RATE;
+        : DEFAULT_SELLER_COMMISSION_RATE;
     const effectiveCommissionPercent =
       rawCompanyRate > 1
         ? Number(rawCompanyRate.toFixed(2))

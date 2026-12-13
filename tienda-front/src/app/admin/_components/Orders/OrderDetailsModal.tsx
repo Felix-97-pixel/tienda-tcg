@@ -259,10 +259,10 @@ export default function OrderDetailsModal({
                     <p className="text-gray-4 text-xs font-bold uppercase tracking-widest">
                       {t("store_prefix", { name: vo.store.name })}
                     </p>
-                    {vo.deliveryStatus === "DISPATCHED" ? (
+                    {vo.deliveryStatus === "DISPATCHED" || vo.deliveryStatus === "DELIVERED" ? (
                       <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5">
                         <IconCheckCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        <span>{t("status_dispatched")}</span>
+                        <span>{vo.deliveryStatus === "DELIVERED" ? t("status_delivered") : t("status_dispatched")}</span>
                       </span>
                     ) : order.status === "PAID" || vo.status === "PAID" ? (
                       <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center gap-1.5">
@@ -279,7 +279,10 @@ export default function OrderDetailsModal({
                       vo.shippingCourier ||
                       "STARKEN"
                     ).toUpperCase();
-                    const isPickup = carrierRaw.includes("RETIRO");
+                    const isPickup =
+                      carrierRaw.includes("RETIRO") ||
+                      carrierRaw.includes("POS") ||
+                      vo.deliveryStatus === "DELIVERED";
                     const badgeName = isPickup
                       ? "retiro"
                       : carrierRaw.includes("CHILE")
@@ -290,7 +293,7 @@ export default function OrderDetailsModal({
                       ? "correos_chile"
                       : "starken";
 
-                    return vo.deliveryStatus === "DISPATCHED" ? (
+                    return vo.deliveryStatus === "DISPATCHED" || vo.deliveryStatus === "DELIVERED" ? (
                       <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs">
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">

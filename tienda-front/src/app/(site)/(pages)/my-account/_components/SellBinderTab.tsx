@@ -34,6 +34,9 @@ type BinderItem = {
   isFoil: boolean;
   priceTarget: number | null;
   referencePrice: number;
+  referencePriceUsd?: number;
+  referencePriceClp?: number;
+  exchangeRateClp?: number;
   acceptsCredit: boolean;
   acceptsCash: boolean;
   notes: string | null;
@@ -56,6 +59,8 @@ type BinderResponse = {
   availableSlots: number;
   totalCopies: number;
   estimatedTotalValue: number;
+  estimatedTotalValueUsd?: number;
+  estimatedTotalValueClp?: number;
 };
 
 export default function SellBinderTab() {
@@ -262,7 +267,8 @@ export default function SellBinderTab() {
   const totalSlots = data?.totalSlots || 0;
   const maxSlots = data?.maxSlots || 50;
   const totalCopies = data?.totalCopies || 0;
-  const estimatedTotalValue = data?.estimatedTotalValue || 0;
+  const estimatedTotalValueClp = data?.estimatedTotalValueClp ?? data?.estimatedTotalValue ?? 0;
+  const estimatedTotalValueUsd = data?.estimatedTotalValueUsd ?? 0;
   const items = data?.items || [];
   const slotPercentage = Math.min(100, Math.round((totalSlots / maxSlots) * 100));
 
@@ -350,9 +356,14 @@ export default function SellBinderTab() {
               <span className="text-xs font-medium text-[var(--tt-text-muted)] block">
                 {t("binder_estimated_value")}
               </span>
-              <span className="text-xl font-bold text-[var(--tt-text-main)]">
-                ${estimatedTotalValue.toLocaleString("es-CL")} CLP
+              <span className="text-xl font-bold text-[var(--tt-text-main)] block leading-tight">
+                ${estimatedTotalValueClp.toLocaleString("es-CL")} CLP
               </span>
+              {estimatedTotalValueUsd > 0 && (
+                <span className="text-xs font-mono text-[var(--tt-text-muted)] block mt-0.5">
+                  ${estimatedTotalValueUsd.toFixed(2)} USD
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -381,6 +392,7 @@ export default function SellBinderTab() {
                   <th className="py-3.5 px-4">{t("binder_col_game")}</th>
                   <th className="py-3.5 px-4 text-center">{t("binder_col_copies")}</th>
                   <th className="py-3.5 px-4">{t("binder_col_condition")}</th>
+                  <th className="py-3.5 px-4">{t("binder_col_ref_usd")}</th>
                   <th className="py-3.5 px-4">{t("binder_col_price")}</th>
                   <th className="py-3.5 px-4">{t("binder_col_payment_opts")}</th>
                   <th className="py-3.5 px-4 text-right">{t("binder_col_actions")}</th>
@@ -477,7 +489,25 @@ export default function SellBinderTab() {
                       </div>
                     </td>
 
-                    {/* Precio Pretendido */}
+                    {/* Referencia USD */}
+                    <td className="py-4 px-4">
+                      {(item.referencePriceUsd ?? item.referencePrice) > 0 ? (
+                        <div>
+                          <span className="font-mono font-bold text-[var(--tt-text-main)]">
+                            ${(item.referencePriceUsd ?? item.referencePrice).toFixed(2)} USD
+                          </span>
+                          {item.exchangeRateClp && (
+                            <span className="text-[10px] text-[var(--tt-text-muted)] block">
+                              1 USD = ${item.exchangeRateClp.toLocaleString("es-CL")}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-[var(--tt-text-muted)]">—</span>
+                      )}
+                    </td>
+
+                    {/* Precio Pretendido / Estimado CLP */}
                     <td className="py-4 px-4">
                       {item.priceTarget ? (
                         <div>
@@ -486,6 +516,15 @@ export default function SellBinderTab() {
                           </span>
                           <span className="text-[11px] text-[var(--tt-text-muted)] block">
                             c/u
+                          </span>
+                        </div>
+                      ) : (item.referencePriceClp ?? 0) > 0 ? (
+                        <div>
+                          <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                            ~${(item.referencePriceClp ?? 0).toLocaleString("es-CL")} CLP
+                          </span>
+                          <span className="text-[11px] text-[var(--tt-text-muted)] italic block">
+                            {t("binder_price_open")}
                           </span>
                         </div>
                       ) : (

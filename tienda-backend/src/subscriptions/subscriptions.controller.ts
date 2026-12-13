@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  GoneException,
   Post,
   Req,
   UseGuards,
@@ -30,21 +31,28 @@ export class SubscriptionsController {
 
   /**
    * Inicia la orden de renovación / extensión anticipada de suscripción vía Webpay.
+   * Deshabilitado en modelo vigente ($0/mes + comisión por venta vía Mercado Pago Split, SPEC-014).
    */
   @Post('renew')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @RequirePermissions(Permission.HOLDING_SETTINGS)
-  async renewSubscription(@Req() req: any, @Body() dto: RenewSubscriptionDto) {
-    const companyId = req.user?.companyId;
-    return this.subscriptionsService.initRenewal(companyId, dto);
+  async renewSubscription(@Req() _req: any, @Body() _dto: RenewSubscriptionDto) {
+    throw new GoneException(
+      'Las suscripciones mensuales están deshabilitadas en el modelo actual ($0/mes + comisión por venta).',
+    );
   }
 
   /**
    * Confirma la orden de pago de renovación de Webpay.
+   * Protegido y deshabilitado en modelo vigente (SPEC-014).
    */
   @Post('renew/confirm')
-  async confirmRenewal(@Body() dto: ConfirmRenewalDto) {
-    return this.subscriptionsService.confirmRenewal(dto.token_ws);
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermissions(Permission.HOLDING_SETTINGS)
+  async confirmRenewal(@Body() _dto: ConfirmRenewalDto) {
+    throw new GoneException(
+      'La confirmación de renovaciones vía Webpay está deshabilitada en el modelo actual.',
+    );
   }
 
   /**

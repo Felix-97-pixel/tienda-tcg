@@ -116,13 +116,17 @@ export default function OrderTable({
       header: t("col_shipping_status"),
       render: (order) => {
         const vo = order.vendorOrders?.[0];
-        const isDispatched = vo?.deliveryStatus === "DISPATCHED";
+        const isDelivered = vo?.deliveryStatus === "DELIVERED";
+        const isDispatched = vo?.deliveryStatus === "DISPATCHED" || isDelivered;
         const carrierRaw = (
           vo?.shippingProvider?.name ||
           vo?.shippingCourier ||
           ""
         ).toUpperCase();
-        const isPickup = carrierRaw.includes("RETIRO");
+        const isPickup =
+          carrierRaw.includes("RETIRO") ||
+          carrierRaw.includes("POS") ||
+          isDelivered;
 
         if (isDispatched) {
           return (

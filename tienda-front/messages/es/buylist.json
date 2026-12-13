@@ -90,17 +90,17 @@
   "b2b_banner": {
     "badge": "Para Tiendas y Negocios TCG en Chile",
     "title_prefix": "¿Tienes una tienda TCG? ",
-    "title_highlight": "Contrata TapTrade y escala tus ventas",
-    "description": "Activa tu propio Motor de Buylist automatizado para comprar singles a jugadores en efectivo o saldo digital, sincroniza catálogos completos en 1 clic y vende en tu propia vitrina online con 0% de comisión por transacción.",
-    "feature_commission_title": "0% Comisión",
-    "feature_commission_desc": "Tus ventas son 100% tuyas bajo suscripción fija mensual.",
+    "title_highlight": "Únete a TapTrade y escala tus ventas",
+    "description": "Activa tu propio Motor de Buylist automatizado para comprar singles a jugadores en efectivo o crédito de tienda, sincroniza catálogos completos en 1 clic y vende en tu vitrina online sin costo fijo mensual ($0/mes + 10% + IVA vía Mercado Pago Split).",
+    "feature_commission_title": "$0/mes Fijo",
+    "feature_commission_desc": "Sin suscripciones mensuales. Solo 10% + IVA por venta online vía Mercado Pago Split (POS 0%).",
     "feature_buylist_title": "Buylist Inteligente",
     "feature_buylist_desc": "Devaluaciones automáticas por estado e idioma en tiempo real.",
     "feature_storefront_title": "Vitrina Exclusiva",
     "feature_storefront_desc": "Subdominio propio para tu tienda + presencia en el catálogo global.",
-    "cta_plans": "Conoce los Planes y Únete a TapTrade",
+    "cta_plans": "Postular mi Tienda a TapTrade",
     "cta_already_seller": "¿Ya tienes tienda? Ir al panel de Buylist",
-    "reassurance": "Suscripción mensual transparente • Sin comisiones por venta • Pagos y envíos integrados"
+    "reassurance": "Sin mensualidad ($0 CLP/mes) • Pago directo vía Mercado Pago Split • Envíos integrados"
   },
   "meta_title": "Vender Cartas TCG | Motor de Buylist Oficial TapTrade",
   "meta_description": "Vende tus cartas Magic: The Gathering, Pokémon y TCGs a tiendas oficiales en Chile. Revisa las listas de compra (Buylist) en vivo y recibe pago en efectivo o crédito en tienda con saldo adicional.",

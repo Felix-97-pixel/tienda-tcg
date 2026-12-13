@@ -14,78 +14,104 @@ export class BinderService {
    * Obtiene la carpeta de venta del usuario comprador autenticado
    */
   async getUserBinder(userId: string) {
-    const items = await this.prisma.userBinderItem.findMany({
-      where: { userId },
-      include: {
-        product: {
-          include: {
-            category: true,
-            cardDetail: {
-              include: {
-                gameRel: true,
-                expansionRel: true,
+    const [items, globalRates, clpCurrency] = await Promise.all([
+      this.prisma.userBinderItem.findMany({
+        where: { userId },
+        include: {
+          product: {
+            include: {
+              category: true,
+              cardDetail: {
+                include: {
+                  gameRel: true,
+                  expansionRel: true,
+                },
               },
-            },
-            marketPrices: {
-              take: 1,
-              orderBy: { updatedAt: 'desc' },
+              marketPrices: {
+                take: 1,
+                orderBy: { updatedAt: 'desc' },
+              },
             },
           },
         },
-      },
-      orderBy: { updatedAt: 'desc' },
-    });
+        orderBy: { updatedAt: 'desc' },
+      }),
+      this.prisma.globalGameExchangeRate.findMany({
+        where: { currencyCode: 'CLP' },
+      }),
+      this.prisma.currency.findUnique({ where: { code: 'CLP' } }),
+    ]);
+
+    const defaultClpRate = Number(clpCurrency?.exchangeRate || 1000) || 1000;
+    const globalRateByGame = new Map<string, number>();
+    for (const r of globalRates) {
+      globalRateByGame.set(r.gameId, Number(r.rate));
+    }
 
     const totalSlots = items.length;
     const totalCopies = items.reduce((acc, it) => acc + (it.quantity || 1), 0);
 
-    const estimatedTotalValue = items.reduce((acc, it) => {
-      const unitPrice =
-        it.priceTarget !== null && it.priceTarget !== undefined
-          ? Number(it.priceTarget)
-          : it.product.marketPrices && it.product.marketPrices.length > 0
+    let estimatedTotalValueUsd = 0;
+    let estimatedTotalValueClp = 0;
+
+    const mappedItems = items.map((it) => {
+      const refPriceUsd =
+        it.product.marketPrices && it.product.marketPrices.length > 0
           ? Number(it.product.marketPrices[0].price)
           : 0;
-      return acc + unitPrice * (it.quantity || 1);
-    }, 0);
+      const gameId = it.product.cardDetail?.gameId || '';
+      const exchangeRateClp =
+        (gameId && globalRateByGame.get(gameId)) || defaultClpRate;
+      const refPriceClp = Math.round(refPriceUsd * exchangeRateClp);
+      const qty = it.quantity || 1;
+      const targetPriceClp = it.priceTarget ? Number(it.priceTarget) : null;
+
+      estimatedTotalValueUsd += refPriceUsd * qty;
+      estimatedTotalValueClp +=
+        (targetPriceClp !== null ? targetPriceClp : refPriceClp) * qty;
+
+      return {
+        id: it.id,
+        productId: it.productId,
+        quantity: it.quantity,
+        condition: it.condition,
+        language: it.language,
+        isFoil: it.isFoil,
+        priceTarget: targetPriceClp,
+        referencePrice: refPriceUsd,
+        referencePriceUsd: refPriceUsd,
+        referencePriceClp: refPriceClp,
+        exchangeRateClp,
+        acceptsCredit: it.acceptsCredit,
+        acceptsCash: it.acceptsCash,
+        notes: it.notes,
+        createdAt: it.createdAt,
+        updatedAt: it.updatedAt,
+        product: {
+          id: it.product.id,
+          name: it.product.name,
+          imageUrl: it.product.imageUrl,
+          category: it.product.category?.name || 'Singles',
+          game: it.product.cardDetail?.gameRel?.name || 'TCG',
+          expansion:
+            it.product.cardDetail?.expansionRel?.name ||
+            it.product.cardDetail?.expansion ||
+            '',
+          rarity: it.product.cardDetail?.rarity || '',
+          collectorNum: it.product.cardDetail?.collectorNum || '',
+        },
+      };
+    });
 
     return {
-      items: items.map((it) => {
-        const refPrice =
-          it.product.marketPrices && it.product.marketPrices.length > 0
-            ? Number(it.product.marketPrices[0].price)
-            : 0;
-        return {
-          id: it.id,
-          productId: it.productId,
-          quantity: it.quantity,
-          condition: it.condition,
-          language: it.language,
-          isFoil: it.isFoil,
-          priceTarget: it.priceTarget ? Number(it.priceTarget) : null,
-          referencePrice: refPrice,
-          acceptsCredit: it.acceptsCredit,
-          acceptsCash: it.acceptsCash,
-          notes: it.notes,
-          createdAt: it.createdAt,
-          updatedAt: it.updatedAt,
-          product: {
-            id: it.product.id,
-            name: it.product.name,
-            imageUrl: it.product.imageUrl,
-            category: it.product.category?.name || 'Singles',
-            game: it.product.cardDetail?.gameRel?.name || 'TCG',
-            expansion: it.product.cardDetail?.expansionRel?.name || it.product.cardDetail?.expansion || '',
-            rarity: it.product.cardDetail?.rarity || '',
-            collectorNum: it.product.cardDetail?.collectorNum || '',
-          },
-        };
-      }),
+      items: mappedItems,
       totalSlots,
       maxSlots: MAX_BINDER_SLOTS,
       availableSlots: Math.max(0, MAX_BINDER_SLOTS - totalSlots),
       totalCopies,
-      estimatedTotalValue,
+      estimatedTotalValue: estimatedTotalValueClp,
+      estimatedTotalValueUsd: Number(estimatedTotalValueUsd.toFixed(2)),
+      estimatedTotalValueClp,
     };
   }
 
@@ -315,7 +341,7 @@ export class BinderService {
     const limit = Math.max(1, Math.min(100, query.limit || 20));
     const skip = (page - 1) * limit;
 
-    const [total, rawItems] = await Promise.all([
+    const [total, rawItems, storeRates, globalRates, clpCurrency] = await Promise.all([
       this.prisma.userBinderItem.count({ where }),
       this.prisma.userBinderItem.findMany({
         where,
@@ -354,7 +380,38 @@ export class BinderService {
         skip,
         take: limit,
       }),
+      store?.id
+        ? this.prisma.storeGameExchangeRate.findMany({
+            where: { storeId: store.id },
+          })
+        : Promise.resolve([]),
+      this.prisma.globalGameExchangeRate.findMany({
+        where: { currencyCode: 'CLP' },
+      }),
+      this.prisma.currency.findUnique({ where: { code: 'CLP' } }),
     ]);
+
+    const defaultClpRate = Number(clpCurrency?.exchangeRate || 1000) || 1000;
+    const storeRateByGame = new Map(
+      storeRates.map((r) => [
+        r.gameId,
+        {
+          rate: Number(r.rate),
+          buyPercentage: Number(r.buyPercentage),
+          creditPercentage: Number(r.creditPercentage),
+        },
+      ]),
+    );
+    const globalRateByGame = new Map(
+      globalRates.map((r) => [
+        r.gameId,
+        {
+          rate: Number(r.rate),
+          buyPercentage: Number(r.buyPercentage),
+          creditPercentage: Number(r.creditPercentage),
+        },
+      ]),
+    );
 
     const formattedItems = rawItems.map((item) => {
       const defaultAddr = item.user.addresses && item.user.addresses.length > 0 ? item.user.addresses[0] : null;
@@ -369,6 +426,16 @@ export class BinderService {
         item.product.marketPrices && item.product.marketPrices.length > 0
           ? Number(item.product.marketPrices[0].price)
           : 0;
+
+      const gameId = item.product.cardDetail?.gameId || '';
+      const storeRateObj = gameId ? storeRateByGame.get(gameId) : undefined;
+      const globalRateObj = gameId ? globalRateByGame.get(gameId) : undefined;
+      const effectiveRate = storeRateObj?.rate ?? globalRateObj?.rate ?? defaultClpRate;
+      const buyPercentage = storeRateObj?.buyPercentage ?? globalRateObj?.buyPercentage ?? 50;
+      const creditPercentage = storeRateObj?.creditPercentage ?? globalRateObj?.creditPercentage ?? 70;
+      const inventoryPriceClp = Math.round(marketPrice * effectiveRate);
+      const cashOfferClp = Math.round(inventoryPriceClp * (buyPercentage / 100));
+      const creditOfferClp = Math.round(inventoryPriceClp * (creditPercentage / 100));
 
       const targetPrice = item.priceTarget ? Number(item.priceTarget) : null;
 
@@ -403,6 +470,14 @@ export class BinderService {
         isFoil: item.isFoil,
         priceTarget: targetPrice,
         marketPrice,
+        marketPriceUsd: marketPrice,
+        exchangeRateClp: effectiveRate,
+        inventoryPriceClp,
+        cashOfferClp,
+        creditOfferClp,
+        buyPercentage,
+        creditPercentage,
+        usesStoreRate: Boolean(storeRateObj),
         acceptsCredit: item.acceptsCredit,
         acceptsCash: item.acceptsCash,
         notes: item.notes,
