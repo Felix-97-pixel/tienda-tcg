@@ -48,7 +48,8 @@ El asistente **DEBE** generar un artefacto Markdown estructurado (`sdd_<nombre_c
    - **Frontend / UI:** Páginas/componentes afectados, carga diferida (`next/dynamic`), iconos centralizados (`Icons.tsx`), tokens semánticos Modo Claro/Oscuro (`var(--tt-*)`) y claves `i18n` en `es`, `en` y `pt`.
 7. **Plan de Implementación por Fases:** Pasos ordenados y archivos exactos a crear o modificar.
 8. **Criterios de Aceptación Verificables (`CA-1..N`):** Tabla BDD (Escenario → Resultado Esperado) que define objetivamente cuándo el trabajo está terminado.
-9. **Decisiones Abiertas / Confirmaciones Requeridas:** Toda ambigüedad de negocio o riesgo operativo debe quedar explícita para validación del usuario antes de ejecutar.
+9. **Plan de Pruebas Interactivas en Navegador (Browser QA — `browser-qa-verification`):** Apartado obligatorio que indica las rutas a abrir en el navegador real, el flujo paso a paso a probar en pantalla, los roles requeridos (`Visitante`, `Comprador`, `Admin Tienda`, `Superadmin` — solicitando credenciales al usuario cuando se requiera sesión) y las verificaciones de Modo Claro/Oscuro, consola y red.
+10. **Decisiones Abiertas / Confirmaciones Requeridas:** Toda ambigüedad de negocio o riesgo operativo debe quedar explícita para validación del usuario antes de ejecutar.
 
 ### Fase 3 — Puerta de Aprobación Humana (`REVIEW`)
 - **PROHIBIDO IMPLEMENTAR SIN APROBACIÓN:** Cuando se genera un `SPEC-XXX`, el asistente debe detenerse y esperar el visto bueno explícito del usuario (o su respuesta a las decisiones abiertas) antes de modificar código o ejecutar cambios en base de datos.
@@ -62,6 +63,7 @@ El asistente **DEBE** generar un artefacto Markdown estructurado (`sdd_<nombre_c
 Antes de dar por finalizada la tarea, el asistente debe validar cada criterio `CA-1..N`:
 - **Backend:** `npx tsc --noEmit`, `npm run build` (`nest build`), tests unitarios (`npx jest`) cubriendo los nuevos invariantes y `npm run db:check-drift` si hubo cambios de BD.
 - **Frontend:** `npx tsc --noEmit` (y `npm run build` cuando no haya un servidor `next dev` activo que pueda sufrir colisión en `.next/`; si se corre `next build` con `next dev` activo, advertir explícitamente reiniciar `npm run dev` limpiando `.next`).
+- **Pruebas Interactivas en Navegador (`browser-qa-verification`):** Cuando el cambio tenga impacto en interfaz o flujo de usuario, activar la skill [`.agents/skills/browser-qa-verification/SKILL.md`](file:///c:/Users/felix/Desktop/e-commerce/.agents/skills/browser-qa-verification/SKILL.md) para tomar el control del navegador real y probar el flujo completo (solicitando al usuario las credenciales de los roles necesarios si el flujo requiere iniciar sesión, verificando Modo Claro/Oscuro, consola y red).
 - Reportar con precisión qué se verificó, qué archivos se modificaron (con enlaces) y cualquier paso pendiente del usuario.
 
 ---

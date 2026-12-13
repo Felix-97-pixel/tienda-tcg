@@ -53,9 +53,9 @@
 
 ## 9. Metodología Spec-Driven Development — SDD (REGLA ESTRICTA)
 - **ESPECIFICACIÓN PREVIA OBLIGATORIA (`SPEC → REVIEW → IMPLEMENT → VERIFY`)**: Antes de implementar cualquier nueva funcionalidad, cambio de esquema Prisma/BD, integración externa, refactorización multi-archivo o corrección compleja de errores, el asistente DEBE investigar el código real y presentar un documento de especificación SDD (`SPEC-XXX`) para aprobación del usuario.
-- **ESTRUCTURA OBLIGATORIA DEL SPEC**: Todo plan SDD debe incluir Alcance (`In-Scope` / `Out-of-Scope`), Diagnóstico verificado con rutas exactas, Invariantes del Dominio (`INV-1..N`), Diagrama de flujo/arquitectura (`mermaid`), Contratos Técnicos (BD/API/UI), Plan por fases y Criterios de Aceptación verificables (`CA-1..N`).
+- **ESTRUCTURA OBLIGATORIA DEL SPEC**: Todo plan SDD debe incluir Alcance (`In-Scope` / `Out-of-Scope`), Diagnóstico verificado con rutas exactas, Invariantes del Dominio (`INV-1..N`), Diagrama de flujo/arquitectura (`mermaid`), Contratos Técnicos (BD/API/UI), Plan por fases, Criterios de Aceptación verificables (`CA-1..N`) y un **Plan de Pruebas Interactivas en Navegador (Browser QA — `browser-qa-verification`)** indicando flujos, roles y credenciales requeridas.
 - **PROHIBIDO IMPLEMENTAR SIN APROBACIÓN**: No modificar código ni base de datos hasta que el usuario apruebe el Spec (salvo consultas puras o ajustes triviales de 1-2 líneas sin impacto arquitectónico).
-- **VERIFICACIÓN CONTRA CRITERIOS DE ACEPTACIÓN**: Al finalizar la implementación, verificar todos los criterios `CA` (`tsc`, tests unitarios, `db:check-drift` si aplica) y reportar evidencia concreta.
+- **VERIFICACIÓN CONTRA CRITERIOS DE ACEPTACIÓN**: Al finalizar la implementación, verificar todos los criterios `CA` (`tsc`, tests unitarios, `db:check-drift` si aplica) y ejecutar pruebas interactivas en navegador mediante la skill [`.agents/skills/browser-qa-verification/SKILL.md`](file:///c:/Users/felix/Desktop/e-commerce/.agents/skills/browser-qa-verification/SKILL.md) (pidiendo credenciales al usuario cuando el flujo requiera sesión por rol) reportando evidencia concreta.
 - Consultar las directivas detalladas en [`.agents/rules/spec-driven-development.md`](file:///c:/Users/felix/Desktop/e-commerce/.agents/rules/spec-driven-development.md).
 
 
