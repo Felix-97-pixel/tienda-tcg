@@ -56,10 +56,13 @@ export function getDeckParserStrategy(profile?: DeckGameProfile | null): DeckPar
 }
 
 export function detectGameProfile(slugOrName?: string | null): DeckGameProfile {
-  const s = (slugOrName || "").toLowerCase();
-  if (!s) return "auto";
+  const s = (slugOrName || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+  if (!s.trim()) return "auto";
   if (s.includes("magic") || s.includes("mtg")) return "magic";
-  if (s.includes("pokemon") || s.includes("pokémon") || s.includes("pkmn")) return "pokemon";
+  if (s.includes("pokemon") || s.includes("pok-mon") || s.includes("pokmon") || s.includes("pkmn")) return "pokemon";
   if (s.includes("one piece") || s.includes("onepiece") || s.includes("one-piece")) return "onepiece";
   if (s.includes("lorcana")) return "lorcana";
   if (s.includes("gundam")) return "gundam";

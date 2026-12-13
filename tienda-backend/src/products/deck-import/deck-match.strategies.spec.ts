@@ -19,8 +19,9 @@ describe('SPEC-012: DeckMatchStrategy Pattern & Registry (aislamiento por juego)
     collectorNum: '426',
   };
 
-  it('resuelve la estrategia correcta para los 6 juegos TCG y modo automático', () => {
-    expect(resolveDeckMatchStrategyByGame('magic-the-gathering').profile).toBe('magic');
+  it('resuelve la estrategia correcta para los 6 juegos TCG (incluyendo slug pok-mon-tcg) y modo automático', () => {
+    expect(resolveDeckMatchStrategyByGame('magic').profile).toBe('magic');
+    expect(resolveDeckMatchStrategyByGame('pok-mon-tcg').profile).toBe('pokemon');
     expect(resolveDeckMatchStrategyByGame('Pokémon TCG').profile).toBe('pokemon');
     expect(resolveDeckMatchStrategyByGame('one-piece').profile).toBe('onepiece');
     expect(resolveDeckMatchStrategyByGame('gundam').profile).toBe('gundam');

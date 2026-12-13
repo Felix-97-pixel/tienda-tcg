@@ -2011,7 +2011,7 @@ export class ProductsService {
         })
       : null;
     const matchStrategy = resolveDeckMatchStrategyByGame(
-      selectedGameMeta?.slug || selectedGameMeta?.name,
+      `${selectedGameMeta?.slug || ''} ${selectedGameMeta?.name || ''}`,
     );
 
     // Construir condiciones OR únicas delegando a la estrategia del juego (1 sola consulta batch SQL)

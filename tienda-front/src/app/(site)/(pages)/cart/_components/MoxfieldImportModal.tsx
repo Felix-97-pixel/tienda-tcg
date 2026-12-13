@@ -93,7 +93,7 @@ export default function MoxfieldImportModal() {
   );
 
   const activeProfile: DeckGameProfile = useMemo(
-    () => detectGameProfile(selectedGameObj?.slug || selectedGameObj?.name),
+    () => detectGameProfile(`${selectedGameObj?.slug || ""} ${selectedGameObj?.name || ""}`),
     [selectedGameObj]
   );
 
