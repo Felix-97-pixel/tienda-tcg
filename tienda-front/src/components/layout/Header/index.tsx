@@ -123,34 +123,11 @@ const Header = () => {
             <HeaderSearchDropdown />
           </div>
 
-          {/* Right Action Widgets */}
+          {/* Right Action Widgets: Solo Usuario y Carrito (+ menú móvil) */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            {/* Wishlist */}
-            <Link
-              href="/wishlist"
-              className="hidden sm:flex h-10 w-10 rounded-xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] hover:border-red-500/40 text-[var(--tt-text-muted)] hover:text-red-500 transition-all shadow-sm group shrink-0 items-center justify-center"
-              title={tHeader("wishlist")}
-              aria-label={tHeader("wishlist")}
-            >
-              <IconHeart className="w-5 h-5 group-hover:text-red-400 transition-colors" />
-            </Link>
-
-            {/* Language Selector */}
-            <div className="hidden sm:block">
-              <LanguageSelector />
-            </div>
-
-            {/* Quick 1-Click Theme Switch (Sun/Moon) */}
-            <div className="hidden sm:block">
-              <ThemeToggle />
-            </div>
-
             {/* Account Dropdown or Login Icon Button */}
             {isMounted && isAuthenticated ? (
-              <>
-                {user?.id && <OrderNotificationsBell userId={user.id} />}
-                <UserDropdown user={user} />
-              </>
+              <UserDropdown user={user} />
             ) : (
               <Link
                 href="/login"
@@ -268,15 +245,17 @@ const Header = () => {
               </Link>
             ))}
 
-            {/* Wishlist Link (Only visible on small phones where top bar hides it) */}
-            <Link
-              href="/wishlist"
-              onClick={() => setNavigationOpen(false)}
-              className="sm:hidden flex items-center justify-between px-3 py-2 rounded-lg text-sm font-semibold text-[var(--tt-text-muted)] hover:text-[var(--tt-text-main)] hover:bg-black/5 dark:hover:bg-white/5 transition-all"
-            >
-              <span>{tHeader("wishlist")}</span>
-              <IconHeart className="w-4 h-4 opacity-70" />
-            </Link>
+            {/* Wishlist Link (Solo visitantes sin sesión; usuarios logeados lo tienen en UserDropdown) */}
+            {(!isMounted || !isAuthenticated) && (
+              <Link
+                href="/wishlist"
+                onClick={() => setNavigationOpen(false)}
+                className="flex items-center justify-between px-3 py-2 rounded-lg text-sm font-semibold text-[var(--tt-text-muted)] hover:text-[var(--tt-text-main)] hover:bg-black/5 dark:hover:bg-white/5 transition-all"
+              >
+                <span>{tHeader("wishlist")}</span>
+                <IconHeart className="w-4 h-4 opacity-70" />
+              </Link>
+            )}
 
             {/* Mobile Landing Link in red square box */}
             <div className="pt-2">
@@ -295,17 +274,20 @@ const Header = () => {
               </Link>
             </div>
 
-            {/* Language Selector (Only visible on small phones where top bar hides it) */}
-            <div className="sm:hidden pt-3 border-t border-[var(--tt-border-subtle)] flex items-center justify-between px-1">
-              <span className="text-xs text-[var(--tt-text-muted)] font-medium">{tCommon("language_dual_label")}</span>
-              <LanguageSelector />
-            </div>
+            {/* Idioma y Tema (Solo visitantes sin sesión; usuarios logeados los tienen en UserDropdown) */}
+            {(!isMounted || !isAuthenticated) && (
+              <>
+                <div className="pt-3 border-t border-[var(--tt-border-subtle)] flex items-center justify-between px-1">
+                  <span className="text-xs text-[var(--tt-text-muted)] font-medium">{tCommon("language_dual_label")}</span>
+                  <LanguageSelector />
+                </div>
 
-            {/* Theme Toggle (Only visible on small phones where top bar hides it) */}
-            <div className="sm:hidden pt-3 border-t border-[var(--tt-border-subtle)] flex items-center justify-between px-1">
-              <span className="text-xs text-[var(--tt-text-muted)] font-medium">{tHeader("theme_mode_dark")} / {tHeader("theme_mode_light")}</span>
-              <ThemeToggle className="w-10 h-10" />
-            </div>
+                <div className="pt-3 border-t border-[var(--tt-border-subtle)] flex items-center justify-between px-1">
+                  <span className="text-xs text-[var(--tt-text-muted)] font-medium">{tHeader("theme_mode_dark")} / {tHeader("theme_mode_light")}</span>
+                  <ThemeToggle className="w-10 h-10" />
+                </div>
+              </>
+            )}
 
             {/* Shipping & Pickup Notice */}
             <div className="pt-3 border-t border-[var(--tt-border-subtle)] flex flex-col gap-1.5 px-2 text-[11px] font-mono">

@@ -5,8 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
 import { useTranslations } from "next-intl";
+import { AnimatePresence, motion } from "framer-motion";
 import { logout } from "@/redux/features/auth-slice";
 import { API_URL } from "@/utils/api";
+import LanguageSelector from "@/components/ui/LanguageSelector";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 import {
   IconOrders,
   IconMapPin,
@@ -32,9 +35,72 @@ export default function UserDropdown({ user }: UserDropdownProps) {
   const tNav = useTranslations("nav.account_menu");
   const tAccount = useTranslations("account");
   const [isOpen, setIsOpen] = useState(false);
+  const [unreadKeys, setUnreadKeys] = useState<string[]>([]);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const dispatch = useDispatch();
   const router = useRouter();
+
+  const unreadCount = unreadKeys.length;
+
+  // Cargar contador de notificaciones de pedidos sin leer (solo cliente)
+  useEffect(() => {
+    if (!user?.id) return;
+    let cancelled = false;
+    const storageKey = `taptrade_read_order_notifs_${user.id}`;
+
+    const fetchUnread = async () => {
+      try {
+        const res = await fetch(`${API_URL}/users/me/order-notifications`, {
+          credentials: "include",
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const items: Array<{ eventKey?: string }> = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.notifications)
+          ? data.notifications
+          : [];
+        if (cancelled) return;
+
+        let readSet = new Set<string>();
+        try {
+          const raw = window.localStorage.getItem(storageKey);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) readSet = new Set(parsed.map(String));
+          }
+        } catch {
+          // ignore
+        }
+
+        const keys = items
+          .map((it) => String(it.eventKey || ""))
+          .filter((k) => k && !readSet.has(k));
+        setUnreadKeys(keys);
+      } catch {
+        // ignore network errors
+      }
+    };
+
+    fetchUnread();
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
+
+  const markOrdersRead = () => {
+    if (!user?.id || unreadKeys.length === 0) return;
+    const storageKey = `taptrade_read_order_notifs_${user.id}`;
+    try {
+      const raw = window.localStorage.getItem(storageKey);
+      const existing: string[] = raw ? JSON.parse(raw) : [];
+      const merged = Array.from(new Set([...(Array.isArray(existing) ? existing : []), ...unreadKeys])).slice(-100);
+      window.localStorage.setItem(storageKey, JSON.stringify(merged));
+    } catch {
+      // ignore
+    }
+    setUnreadKeys([]);
+  };
 
   // Cerrar al hacer click fuera o al presionar ESC
   useEffect(() => {
@@ -93,12 +159,15 @@ export default function UserDropdown({ user }: UserDropdownProps) {
         }`}
         title={tAccount("title")}
       >
-        <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-red-600/40 to-red-500/20 text-red-400 font-bold text-xs flex items-center justify-center border border-red-500/30 shrink-0">
+        <div className="relative w-6 h-6 rounded-lg bg-gradient-to-br from-red-600/40 to-red-500/20 text-red-400 font-bold text-xs flex items-center justify-center border border-red-500/30 shrink-0">
           {initial}
+          {unreadCount > 0 && (
+            <span
+              aria-hidden="true"
+              className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-red-600 ring-2 ring-[var(--tt-bg-surface)] animate-pulse"
+            />
+          )}
         </div>
-        <span className="hidden xl:inline text-xs font-semibold max-w-[100px] truncate text-[var(--tt-text-main)]">
-          {displayName}
-        </span>
         <IconChevronDown
           className={`w-3.5 h-3.5 text-[var(--tt-text-muted)] transition-transform duration-200 hidden sm:inline-block ${
             isOpen ? "rotate-180 text-red-500" : ""
@@ -107,9 +176,14 @@ export default function UserDropdown({ user }: UserDropdownProps) {
       </button>
 
       {/* Menú Desplegable Flotante */}
+      <AnimatePresence>
       {isOpen && (
-        <div
-          className="absolute right-0 top-full mt-2 w-72 origin-top-right rounded-2xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] p-2 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150"
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96, y: 6 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.96, y: 4 }}
+          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+          className="absolute right-0 top-full mt-2 w-72 origin-top-right rounded-2xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] p-2 shadow-2xl z-50"
           role="menu"
         >
           {/* Cabecera del Usuario en el Menú */}
@@ -159,7 +233,10 @@ export default function UserDropdown({ user }: UserDropdownProps) {
 
             <Link
               href="/my-account?tab=orders"
-              onClick={() => setIsOpen(false)}
+              onClick={() => {
+                markOrdersRead();
+                setIsOpen(false);
+              }}
               className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-[var(--tt-text-muted)] hover:text-[var(--tt-text-main)] hover:bg-black/5 dark:hover:bg-white/5 transition-all group"
               role="menuitem"
             >
@@ -167,7 +244,14 @@ export default function UserDropdown({ user }: UserDropdownProps) {
                 <IconOrders className="w-4 h-4" />
               </div>
               <div className="flex-1">
-                <p className="font-semibold text-[var(--tt-text-main)] group-hover:text-red-500 transition-colors">{tNav("orders_title")}</p>
+                <div className="flex items-center gap-2">
+                  <p className="font-semibold text-[var(--tt-text-main)] group-hover:text-red-500 transition-colors">{tNav("orders_title")}</p>
+                  {unreadCount > 0 && (
+                    <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-mono font-black flex items-center justify-center">
+                      {unreadCount > 9 ? "9+" : unreadCount}
+                    </span>
+                  )}
+                </div>
                 <p className="text-[10px] text-[var(--tt-text-muted)] opacity-75 group-hover:opacity-100 transition-opacity">
                   {tNav("orders_desc")}
                 </p>
@@ -251,6 +335,15 @@ export default function UserDropdown({ user }: UserDropdownProps) {
           {/* Separador */}
           <div className="my-1.5 border-t border-[var(--tt-border-subtle)]" />
 
+          {/* Preferencias rápidas (Tema Claro/Oscuro e Idioma) */}
+          <div className="px-2 py-1.5 flex items-center justify-between gap-2">
+            <ThemeToggle />
+            <LanguageSelector />
+          </div>
+
+          {/* Separador */}
+          <div className="my-1.5 border-t border-[var(--tt-border-subtle)]" />
+
           {/* Botón Cerrar Sesión */}
           <button
             type="button"
@@ -263,8 +356,9 @@ export default function UserDropdown({ user }: UserDropdownProps) {
             </div>
             <span>{tNav("logout")}</span>
           </button>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

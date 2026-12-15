@@ -184,36 +184,36 @@ export default function TcgStoreVariantModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-4xl max-h-[92vh] bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row text-[var(--tt-text-main)] animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-4xl max-h-[90vh] bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] rounded-2xl sm:rounded-3xl shadow-2xl overflow-y-auto md:overflow-hidden flex flex-col md:flex-row text-[var(--tt-text-main)] animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 z-30 w-9 h-9 rounded-full bg-[var(--tt-bg-subtle)] hover:bg-[var(--tt-bg-canvas)] border border-[var(--tt-border-medium)] text-[var(--tt-text-main)] flex items-center justify-center transition-all cursor-pointer"
+          className="absolute top-3 right-3 sm:top-4 sm:right-4 z-30 w-9 h-9 rounded-full bg-[var(--tt-bg-subtle)] hover:bg-[var(--tt-bg-canvas)] border border-[var(--tt-border-medium)] text-[var(--tt-text-main)] flex items-center justify-center transition-all cursor-pointer shadow-md"
           aria-label={t("close") || "Cerrar"}
         >
           <IconX className="w-5 h-5 text-[var(--tt-text-main)]" />
         </button>
 
         {/* ─── Columna Izquierda: Vista y Arte de la Carta ─── */}
-        <div className="md:w-5/12 bg-[var(--tt-bg-subtle)] p-6 sm:p-8 flex flex-col items-center justify-between border-b md:border-b-0 md:border-r border-[var(--tt-border-medium)] shrink-0">
-          <div className="w-full flex items-center justify-between gap-2 mb-4">
+        <div className="md:w-5/12 bg-[var(--tt-bg-subtle)] p-4 sm:p-6 md:p-8 flex flex-col items-center justify-between border-b md:border-b-0 md:border-r border-[var(--tt-border-medium)] shrink-0">
+          <div className="w-full flex items-center justify-between gap-2 mb-3 md:mb-4 pr-10 md:pr-0">
             <span className="px-2.5 py-1 rounded-full text-[11px] font-extrabold tracking-wide uppercase bg-red-600/15 text-red-600 dark:text-red-400 border border-red-500/30">
               {gameName || "TCG"}
             </span>
-            <span className="text-xs text-[var(--tt-text-muted)] font-mono">
+            <span className="text-xs text-[var(--tt-text-muted)] font-mono truncate">
               {collectorNum ? `#${collectorNum}` : ""} {rarity ? `• ${rarity}` : ""}
             </span>
           </div>
 
           {/* Arte Grande con Shimmer */}
-          <div className="relative aspect-[2.5/3.5] w-full max-w-[240px] rounded-2xl overflow-hidden card-foil-container bg-[var(--tt-bg-canvas)] border border-[var(--tt-border-medium)] shadow-xl my-2">
+          <div className="relative aspect-[2.5/3.5] w-full max-w-[140px] sm:max-w-[180px] md:max-w-[240px] rounded-2xl overflow-hidden card-foil-container bg-[var(--tt-bg-canvas)] border border-[var(--tt-border-medium)] shadow-xl my-1 md:my-2">
             <Image
               src={imageUrl}
               alt={cardTitle}
@@ -244,12 +244,12 @@ export default function TcgStoreVariantModal({
         </div>
 
         {/* ─── Columna Derecha: Variantes de la Tienda ─── */}
-        <div className="flex-1 p-5 sm:p-7 flex flex-col overflow-hidden">
-          <div className="pb-4 mb-4 border-b border-[var(--tt-border-medium)] flex items-baseline justify-between">
+        <div className="shrink-0 md:shrink md:flex-1 p-4 sm:p-6 md:p-7 flex flex-col md:overflow-hidden">
+          <div className="pb-3 md:pb-4 mb-3 md:mb-4 border-b border-[var(--tt-border-medium)] flex items-baseline justify-between">
             <div>
-              <h2 className="text-lg font-black text-[var(--tt-text-main)] tracking-tight flex items-center gap-2">
+              <h2 className="text-base sm:text-lg font-black text-[var(--tt-text-main)] tracking-tight flex flex-wrap items-center gap-2">
                 <span>{t("store_variants_title", { store: storeName })}</span>
-                <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                <span className="shrink-0 text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 whitespace-nowrap">
                   {t("available_count", { count: storeVariants.length })}
                 </span>
               </h2>
@@ -260,7 +260,7 @@ export default function TcgStoreVariantModal({
           </div>
 
           {/* Lista de Variantes con Scroll */}
-          <div className="flex-1 overflow-y-auto space-y-3 pr-1.5 custom-scrollbar">
+          <div className="md:flex-1 md:overflow-y-auto space-y-3 md:pr-1.5 custom-scrollbar">
             {storeVariants.length === 0 ? (
               <div className="text-center py-12 px-4 rounded-2xl bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-subtle)] space-y-2">
                 <IconBox className="w-8 h-8 text-[var(--tt-text-muted)] mx-auto" />
@@ -281,43 +281,43 @@ export default function TcgStoreVariantModal({
                 return (
                   <div
                     key={variant.id}
-                    className={`p-3.5 sm:p-4 rounded-xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 ${
+                    className={`p-4 rounded-xl border transition-all flex flex-col gap-3 ${
                       isOutOfStock
                         ? "bg-[var(--tt-bg-surface)] border-[var(--tt-border-subtle)] opacity-50"
                         : "bg-[var(--tt-bg-subtle)] border-[var(--tt-border-medium)] hover:border-red-500/40 shadow-sm"
                     }`}
                   >
-                    {/* Atributos: Condición + Idioma + Acabado */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                    {/* Fila Superior: Atributos en línea (Condición + Idioma + Acabado) + Stock */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         {/* Condición */}
                         <span
-                          className={`px-2 py-0.5 rounded-md text-[11px] font-black font-mono border ${variant.condClass}`}
+                          className={`px-2 py-0.5 rounded-md text-[11px] font-black font-mono border whitespace-nowrap ${variant.condClass}`}
                           title={`Estado: ${variant.condName}`}
                         >
                           {variant.condCode}
                         </span>
 
                         {/* Idioma */}
-                        <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] text-[var(--tt-text-main)]">
+                        <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] text-[var(--tt-text-main)] whitespace-nowrap">
                           {variant.langCode}
                         </span>
 
                         {/* Acabado */}
                         {variant.isFoil ? (
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-gradient-to-r from-amber-400/20 via-pink-400/20 to-cyan-400/20 border border-amber-300/40 text-amber-800 dark:text-amber-200 flex items-center gap-1 shadow-sm">
-                            <IconSparkles className="w-3 h-3 text-amber-600 dark:text-amber-300 animate-spin-slow" />
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-gradient-to-r from-amber-400/20 via-pink-400/20 to-cyan-400/20 border border-amber-300/40 text-amber-800 dark:text-amber-200 inline-flex items-center gap-1 shadow-sm whitespace-nowrap">
+                            <IconSparkles className="w-3 h-3 text-amber-600 dark:text-amber-300 animate-spin-slow shrink-0" />
                             {t("finish_foil")}
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] text-[var(--tt-text-muted)]">
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] text-[var(--tt-text-muted)] whitespace-nowrap">
                             {t("finish_normal")}
                           </span>
                         )}
                       </div>
 
                       {/* Stock Info */}
-                      <div className="text-xs text-[var(--tt-text-muted)] flex items-center gap-2">
+                      <div className="text-xs text-[var(--tt-text-muted)] flex items-center gap-2 whitespace-nowrap">
                         {isOutOfStock ? (
                           <span className="text-red font-bold">{t("outOfStock")}</span>
                         ) : variant.stock <= 3 ? (
@@ -338,15 +338,17 @@ export default function TcgStoreVariantModal({
                       </div>
                     </div>
 
-                    {/* Precio y Controles de Carrito */}
-                    <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[var(--tt-border-subtle)]">
+                    {/* Fila Inferior: Precio a la izquierda + Cantidad y Botón a la derecha */}
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-[var(--tt-border-subtle)]">
                       {/* Precio */}
-                      <div className="text-right">
-                        <span className="text-base sm:text-lg font-black font-mono text-[var(--tt-text-main)] block">
+                      <div className="text-left">
+                        <span className="text-base sm:text-lg font-black font-mono text-[var(--tt-text-main)] block leading-tight">
                           {formatPrice(variant.priceCLP, currency)}
                         </span>
                         <span className="text-[10px] text-[var(--tt-text-muted)] block">{t("store_price")}</span>
                       </div>
+
+                      <div className="flex items-center gap-2.5 shrink-0">
 
                       {/* Selector de Cantidad */}
                       {!isOutOfStock && (
@@ -378,7 +380,9 @@ export default function TcgStoreVariantModal({
                         type="button"
                         onClick={() => handleAddToCart(variant)}
                         disabled={isOutOfStock || isMaxReached || isThisAdding}
-                        className={`h-9 px-4 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-200 flex items-center gap-1.5 shadow-md active:scale-95 cursor-pointer ${
+                        aria-label={t("addToCart")}
+                        title={t("addToCart")}
+                        className={`h-9 px-3 sm:px-4 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1.5 shadow-md active:scale-95 cursor-pointer shrink-0 ${
                           isOutOfStock || isMaxReached
                             ? "bg-[var(--tt-bg-surface)] text-[var(--tt-text-muted)] border border-[var(--tt-border-subtle)] cursor-not-allowed"
                             : isThisAdding
@@ -388,8 +392,8 @@ export default function TcgStoreVariantModal({
                       >
                         {isThisAdding ? (
                           <>
-                            <IconCheck className="w-3.5 h-3.5 text-white" />
-                            <span>{t("done")}</span>
+                            <IconCheck className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-white shrink-0" />
+                            <span className="hidden sm:inline">{t("done")}</span>
                           </>
                         ) : isMaxReached ? (
                           <span>{t("max")}</span>
@@ -397,11 +401,12 @@ export default function TcgStoreVariantModal({
                           <span>{t("outOfStock")}</span>
                         ) : (
                           <>
-                            <IconCart className="w-3.5 h-3.5 text-white" />
-                            <span>{t("addToCart")}</span>
+                            <IconCart className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-white shrink-0" />
+                            <span className="hidden sm:inline">{t("addToCart")}</span>
                           </>
                         )}
                       </button>
+                      </div>
                     </div>
                   </div>
                 );

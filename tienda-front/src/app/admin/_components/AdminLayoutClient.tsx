@@ -1,6 +1,8 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { MotionConfig } from "framer-motion";
+import { AppPageTransition } from "@/components/ui/AppMotion";
 import AdminGuard from "@/app/admin/_components/AdminGuard";
 import Sidebar from "@/app/admin/_components/Sidebar";
 import Header from "@/app/admin/_components/Header";
@@ -26,6 +28,7 @@ export default function AdminLayoutClient({
   }, []);
 
   return (
+    <MotionConfig reducedMotion="user">
     <ReduxProvider>
       {isAuthPage ? (
         <>
@@ -51,7 +54,9 @@ export default function AdminLayoutClient({
               {/* MAIN CONTENT */}
               <main className="flex-1 w-full min-w-0">
                 <div className="mx-auto max-w-screen-2xl p-3 sm:p-5 md:p-6 2xl:p-10 w-full min-w-0">
-                  {children}
+                  <AppPageTransition duration={0.18} y={5}>
+                    {children}
+                  </AppPageTransition>
                 </div>
               </main>
             </div>
@@ -61,5 +66,6 @@ export default function AdminLayoutClient({
         </AdminGuard>
       )}
     </ReduxProvider>
+    </MotionConfig>
   );
 }

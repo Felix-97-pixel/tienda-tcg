@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect } from "react";
+import { MotionConfig } from "framer-motion";
+import { AppPageTransition } from "@/components/ui/AppMotion";
 import { ThemeProvider } from "../context/ThemeContext";
 import { ModalProvider } from "../context/QuickViewModalContext";
 import { CartModalProvider } from "../context/CartSidebarModalContext";
@@ -20,22 +22,24 @@ export default function ClientProviders({ children }: { children: React.ReactNod
   }, []);
 
   return (
-    <ReduxProvider>
-      <ThemeProvider>
-        <CartModalProvider>
-          <DeckImportProvider>
-            <ModalProvider>
-              <PreviewSliderProvider>
-                {children}
-                <QuickViewModal />
-                <CartSidebarModal />
-                <PreviewSliderModal />
-                <ToastContainer />
-              </PreviewSliderProvider>
-            </ModalProvider>
-          </DeckImportProvider>
-        </CartModalProvider>
-      </ThemeProvider>
-    </ReduxProvider>
+    <MotionConfig reducedMotion="user">
+      <ReduxProvider>
+        <ThemeProvider>
+          <CartModalProvider>
+            <DeckImportProvider>
+              <ModalProvider>
+                <PreviewSliderProvider>
+                  <AppPageTransition>{children}</AppPageTransition>
+                  <QuickViewModal />
+                  <CartSidebarModal />
+                  <PreviewSliderModal />
+                  <ToastContainer />
+                </PreviewSliderProvider>
+              </ModalProvider>
+            </DeckImportProvider>
+          </CartModalProvider>
+        </ThemeProvider>
+      </ReduxProvider>
+    </MotionConfig>
   );
 }

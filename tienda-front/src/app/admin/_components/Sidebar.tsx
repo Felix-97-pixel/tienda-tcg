@@ -2,6 +2,7 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
+import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { useDispatch } from "react-redux";
 import { useAppSelector } from "@/redux/store";
@@ -334,22 +335,33 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
                     <li key={href}>
                       <Link
                         href={href}
-                        className={`group relative flex items-center gap-3 rounded-xl py-2.5 px-3 font-semibold text-xs transition-all duration-200 border ${
+                        className={`group relative flex items-center gap-3 rounded-xl py-2.5 px-3 font-semibold text-xs transition-colors duration-200 border ${
                           isActive
-                            ? "bg-gradient-to-r from-red-dark to-red text-white shadow-md shadow-red/25 border-red/40 font-bold"
+                            ? "text-white font-bold border-transparent"
                             : "text-white/60 hover:bg-white/[0.04] hover:text-white border-transparent"
                         }`}
                       >
+                        {isActive && (
+                          <motion.div
+                            layoutId="admin-sidebar-active"
+                            transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                            className="absolute inset-0 rounded-xl bg-gradient-to-r from-red-dark to-red shadow-md shadow-red/25 border border-red/40 z-0"
+                          />
+                        )}
                         <span
-                          className={`${
+                          className={`relative z-10 ${
                             isActive ? "text-white" : "text-white/40 group-hover:text-red-light transition-colors"
                           }`}
                         >
                           {icon}
                         </span>
-                        <span className="truncate">{label}</span>
+                        <span className="relative z-10 truncate">{label}</span>
                         {isActive && (
-                          <div className="absolute right-2 top-1/2 -translate-y-1/2 w-1.5 h-4 bg-white rounded-full shadow-[0_0_8px_rgba(255,255,255,0.9)]" />
+                          <motion.div
+                            layoutId="admin-sidebar-pill"
+                            transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 w-1.5 h-4 bg-white rounded-full shadow-[0_0_8px_rgba(255,255,255,0.9)] z-10"
+                          />
                         )}
                       </Link>
                     </li>

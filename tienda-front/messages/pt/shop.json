@@ -143,6 +143,7 @@
     "emptyDescription": "Você ainda não adicionou cartas ao carrinho.",
     "continueShopping": "Explorar Catálogo",
     "checkout": "Ir para o Checkout",
+    "buy_only_this_store": "Comprar apenas desta loja",
     "subtotal": "Subtotal",
     "total": "Total a Pagar",
     "quantity": "Quantidade",
@@ -385,6 +386,9 @@
     "meta_result_title": "Resultado do Pagamento | TapTrade TCG",
     "meta_result_description": "Status da sua transação no Mercado Pago",
     "multistore_split_notice_title": "Compra multi-loja ({count} lojas)",
+    "include_store_aria": "Incluir {store} nesta compra",
+    "store_excluded_badge": "Salva para depois",
+    "select_at_least_one_store": "Selecione pelo menos uma loja para continuar com o pagamento.",
     "multistore_split_notice_desc": "Ao continuar, reservaremos suas cartas por 15 minutos e abriremos o painel de pagamento direto por loja no Mercado Pago para concluir cada uma sem perder o estoque.",
     "mercadopago_multistore_btn": "Reservar e Pagar {count} Lojas"
   },

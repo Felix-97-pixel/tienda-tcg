@@ -2,6 +2,8 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { AppPageTransition } from "@/components/ui/AppMotion";
 import { useDispatch } from "react-redux";
 import { adminLogout } from "@/redux/features/admin-auth-slice";
 import { API_URL } from "@/utils/api";
@@ -113,13 +115,19 @@ function SuperAdminLayoutContent({ children }: { children: React.ReactNode }) {
         <div className="fixed bottom-[-10%] right-[10%] w-[500px] h-[300px] bg-indigo-900/10 blur-[160px] pointer-events-none" />
 
         {/* Mobile backdrop */}
-        {sidebarOpen && (
-          <div
-            onClick={() => setSidebarOpen(false)}
-            className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm lg:hidden transition-opacity duration-300"
-            aria-hidden="true"
-          />
-        )}
+        <AnimatePresence>
+          {sidebarOpen && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={() => setSidebarOpen(false)}
+              className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm lg:hidden"
+              aria-hidden="true"
+            />
+          )}
+        </AnimatePresence>
 
         {/* SIDEBAR PARA {ts("items.badge")} (Permanente y categorizada) */}
         {!isHub && (
@@ -180,22 +188,33 @@ function SuperAdminLayoutContent({ children }: { children: React.ReactNode }) {
                           <Link
                             href={path}
                             onClick={() => setSidebarOpen(false)}
-                            className={`group relative flex items-center gap-3 rounded-xl py-2.5 px-3 font-semibold text-xs transition-all duration-200 border ${
+                            className={`group relative flex items-center gap-3 rounded-xl py-2.5 px-3 font-semibold text-xs transition-colors duration-200 border ${
                               isActive
-                                ? "bg-gradient-to-r from-red-dark to-red text-white shadow-md shadow-red/25 border-red/40 font-bold"
+                                ? "text-white font-bold border-transparent"
                                 : "text-white/60 hover:bg-white/[0.04] hover:text-white border-transparent"
                             }`}
                           >
+                            {isActive && (
+                              <motion.div
+                                layoutId="superadmin-sidebar-active"
+                                transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                                className="absolute inset-0 rounded-xl bg-gradient-to-r from-red-dark to-red shadow-md shadow-red/25 border border-red/40 z-0"
+                              />
+                            )}
                             <span
-                              className={`${
+                              className={`relative z-10 ${
                                 isActive ? "text-white" : "text-white/40 group-hover:text-red-light transition-colors"
                               }`}
                             >
                               {icon}
                             </span>
-                            <span className="truncate">{label}</span>
+                            <span className="relative z-10 truncate">{label}</span>
                             {isActive && (
-                              <div className="absolute right-2 top-1/2 -translate-y-1/2 w-1.5 h-4 bg-white rounded-full shadow-[0_0_8px_rgba(255,255,255,0.9)]" />
+                              <motion.div
+                                layoutId="superadmin-sidebar-pill"
+                                transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                                className="absolute right-2 top-1/2 -translate-y-1/2 w-1.5 h-4 bg-white rounded-full shadow-[0_0_8px_rgba(255,255,255,0.9)] z-10"
+                              />
                             )}
                           </Link>
                         </li>
@@ -268,7 +287,11 @@ function SuperAdminLayoutContent({ children }: { children: React.ReactNode }) {
             </header>
           )}
 
-          <main className="flex-1 p-4 md:p-6 2xl:p-10">{children}</main>
+          <main className="flex-1 p-4 md:p-6 2xl:p-10">
+            <AppPageTransition duration={0.18} y={5}>
+              {children}
+            </AppPageTransition>
+          </main>
         </div>
       </div>
       <ToastContainer />
@@ -278,8 +301,10 @@ function SuperAdminLayoutContent({ children }: { children: React.ReactNode }) {
 
 export default function SuperAdminLayoutClient({ children }: { children: React.ReactNode }) {
   return (
-    <ReduxProvider>
-      <SuperAdminLayoutContent>{children}</SuperAdminLayoutContent>
-    </ReduxProvider>
+    <MotionConfig reducedMotion="user">
+      <ReduxProvider>
+        <SuperAdminLayoutContent>{children}</SuperAdminLayoutContent>
+      </ReduxProvider>
+    </MotionConfig>
   );
 }

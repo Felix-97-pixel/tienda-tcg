@@ -1,12 +1,12 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useTheme } from "@/app/context/ThemeContext";
-import { selectAppliedCoupons, selectCartItems, selectTotalPrice } from "@/redux/features/cart-slice";
+import { selectAppliedCoupons, selectCartItems, selectCartItemsWithDiscounts, selectTotalPrice } from "@/redux/features/cart-slice";
 import { RootState } from "@/redux/store";
 import { formatPrice } from "@/utils/currency";
 import { ShippingBadge } from "@/components/ui/ShippingBadge";
@@ -42,12 +42,15 @@ const CheckoutWebpay = () => {
   const t = useTranslations("checkout");
   const { isLight } = useTheme();
   const cartItems = useSelector(selectCartItems);
+  const cartItemsWithDiscounts = useSelector(selectCartItemsWithDiscounts);
   const appliedCoupons = useSelector(selectAppliedCoupons);
   const total = useSelector(selectTotalPrice);
   const { isAuthenticated } = useSelector((s: RootState) => s.authReducer);
   const currency = useSelector((state: any) => state.currencyReducer);
   const dispatch = useDispatch();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialStoreParam = searchParams.get("store");
 
   // Lanzamiento exclusivo con Mercado Pago Split (Webpay Plus comentado temporalmente)
   const [selectedGateway, setSelectedGateway] = useState<PaymentGatewayType>("MERCADOPAGO");
@@ -85,6 +88,40 @@ const CheckoutWebpay = () => {
     return groups;
   }, [cartItems]);
   const storeIds = React.useMemo(() => Object.keys(itemsByStore), [itemsByStore]);
+  const [selectedStoreId, setSelectedStoreId] = useState<string>(() => {
+    if (initialStoreParam && storeIds.includes(initialStoreParam)) {
+      return initialStoreParam;
+    }
+    return storeIds[0] || "";
+  });
+
+  // Mantener selectedStoreId sincronizado si cambia el carrito (siempre 1 tienda activa)
+  useEffect(() => {
+    setSelectedStoreId((prev) => {
+      if (prev && storeIds.includes(prev)) return prev;
+      if (initialStoreParam && storeIds.includes(initialStoreParam)) {
+        return initialStoreParam;
+      }
+      return storeIds[0] || "";
+    });
+  }, [storeIds, initialStoreParam]);
+
+  const activeStoreIds = React.useMemo(
+    () => (selectedStoreId && storeIds.includes(selectedStoreId) ? [selectedStoreId] : []),
+    [storeIds, selectedStoreId]
+  );
+
+  const activeCartItems = React.useMemo(
+    () => cartItems.filter((item) => activeStoreIds.includes(item.storeId || "unknown")),
+    [cartItems, activeStoreIds]
+  );
+
+  const activeTotal = React.useMemo(() => {
+    const sum = cartItemsWithDiscounts
+      .filter((item) => activeStoreIds.includes(item.storeId || "unknown"))
+      .reduce((acc, item) => acc + item.finalPrice * item.quantity, 0);
+    return parseFloat(sum.toFixed(2));
+  }, [cartItemsWithDiscounts, activeStoreIds]);
   const cartSignature = React.useMemo(() => {
     return cartItems.map((i) => `${i.id}:${i.quantity}:${i.storeId}`).join("|");
   }, [cartItems]);
@@ -196,11 +233,11 @@ const CheckoutWebpay = () => {
   }, []);
 
   const totalShippingCost = React.useMemo(() => {
-    return storeIds.reduce((sum, sId) => {
+    return activeStoreIds.reduce((sum, sId) => {
       const provider = selectedProvidersByStore[sId];
       return sum + (provider ? Number(provider.price) : 0);
     }, 0);
-  }, [storeIds, selectedProvidersByStore]);
+  }, [activeStoreIds, selectedProvidersByStore]);
 
   const applySavedAddress = React.useCallback(
     (addr: SavedAddress) => {
@@ -287,7 +324,7 @@ const CheckoutWebpay = () => {
     setBilling((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const baseAmount = total + totalShippingCost / currency.exchangeRate;
+  const baseAmount = activeTotal + totalShippingCost / currency.exchangeRate;
   const detailedFees = calculateDetailedFees(baseAmount, selectedGateway);
   const paymentFee = detailedFees.taptradeFeeGross + detailedFees.gatewayFee;
   const finalAmount = detailedFees.finalAmount;
@@ -299,11 +336,11 @@ const CheckoutWebpay = () => {
       setError(t("errorName"));
       return;
     }
-    if (cartItems.length === 0) {
-      setError(t("errorEmpty"));
+    if (activeCartItems.length === 0 || activeStoreIds.length === 0) {
+      setError(t("select_at_least_one_store"));
       return;
     }
-    const missingShipping = storeIds.find((sId) => !selectedProvidersByStore[sId]);
+    const missingShipping = activeStoreIds.find((sId) => !selectedProvidersByStore[sId]);
     if (missingShipping) {
       setError(t("error_select_shipping"));
       return;
@@ -322,12 +359,14 @@ const CheckoutWebpay = () => {
         notes: billing.notes,
         currency: currency.code,
         exchangeRate: currency.exchangeRate,
-        storeShippingProviders: storeIds.reduce((acc, sId) => {
+        storeShippingProviders: activeStoreIds.reduce((acc, sId) => {
           acc[sId] = selectedProvidersByStore[sId].id;
           return acc;
         }, {} as Record<string, string>),
-        couponCodes: appliedCoupons.map((c) => c.code),
-        items: cartItems.map((item) => ({
+        couponCodes: appliedCoupons
+          .filter((c) => activeStoreIds.includes(c.storeId))
+          .map((c) => c.code),
+        items: activeCartItems.map((item) => ({
           productId: String(item.productId || item.id),
           inventoryItemId: item.inventoryItemId ?? null,
           productName: item.title,
@@ -564,11 +603,11 @@ const CheckoutWebpay = () => {
                   >
                     {savedAddresses.map((addr) => (
                       <option key={addr.id} value={addr.id} className="bg-[var(--tt-bg-surface)] text-[var(--tt-text-main)]">
-                        <IconMapPin className="w-3.5 h-3.5 inline mr-1 text-[var(--tt-text-muted)]" /> {addr.alias || "Dirección"} — {addr.address}, {addr.city} ({addr.regionCode}) {addr.isDefault ? "(Predeterminada)" : ""}
+                        {`${addr.alias || "Dirección"} — ${addr.address}, ${addr.city} (${addr.regionCode})${addr.isDefault ? " (Predeterminada)" : ""}`}
                       </option>
                     ))}
                     <option value="custom" className="bg-[var(--tt-bg-surface)] text-amber-500 font-bold">
-                      <IconPencil className="w-3.5 h-3.5 inline mr-1.5 text-[var(--tt-text-muted)]" /> {t("custom_address_option")}
+                      {t("custom_address_option")}
                     </option>
                   </select>
 
@@ -854,17 +893,24 @@ const CheckoutWebpay = () => {
                     </div>
                   </div>
 
-                  {storeIds.length > 1 && (
+                  {activeStoreIds.length > 1 && (
                     <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs flex items-start gap-3">
                       <IconClock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                       <div className="space-y-0.5">
                         <p className="font-bold text-[var(--tt-text-main)]">
-                          {t("multistore_split_notice_title", { count: storeIds.length })}
+                          {t("multistore_split_notice_title", { count: activeStoreIds.length })}
                         </p>
                         <p className="text-[var(--tt-text-muted)] leading-relaxed">
-                          {t("multistore_split_notice_desc", { count: storeIds.length })}
+                          {t("multistore_split_notice_desc", { count: activeStoreIds.length })}
                         </p>
                       </div>
+                    </div>
+                  )}
+
+                  {activeStoreIds.length === 0 && (
+                    <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-500 font-semibold flex items-center gap-2">
+                      <IconAlertTriangle className="w-4 h-4 shrink-0" />
+                      <span>{t("select_at_least_one_store")}</span>
                     </div>
                   )}
 
@@ -883,7 +929,7 @@ const CheckoutWebpay = () => {
                   <button
                     type="button"
                     onClick={handleMercadoPagoSubmit}
-                    disabled={loading || total <= 0}
+                    disabled={loading || activeTotal <= 0 || activeStoreIds.length === 0}
                     className="w-full py-4 px-6 rounded-xl font-black text-sm tracking-wide uppercase transition-all duration-300 flex items-center justify-center gap-2 shadow-lg bg-gradient-to-r from-[#009EE3] to-[#00B4D8] hover:from-[#0087c2] hover:to-[#009ee3] text-white shadow-[#009EE3]/30 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
                     {loading ? (
@@ -895,8 +941,8 @@ const CheckoutWebpay = () => {
                       <>
                         <IconLock className="w-4 h-4" />
                         <span>
-                          {storeIds.length > 1
-                            ? t("mercadopago_multistore_btn", { count: storeIds.length })
+                          {activeStoreIds.length > 1
+                            ? t("mercadopago_multistore_btn", { count: activeStoreIds.length })
                             : t("mercadopago_btn")}
                         </span>
                         <span className="font-mono font-bold ml-1">
@@ -934,24 +980,48 @@ const CheckoutWebpay = () => {
                   {t("yourOrder")}
                 </h3>
                 <span className="text-xs font-mono font-medium text-[var(--tt-text-muted)]">
-                  {t("order_items_count", { count: cartItems.length })}
+                  {t("order_items_count", { count: activeCartItems.length })}
                 </span>
               </div>
 
               <div className="p-6 space-y-6">
                 {/* Desglose por tienda */}
-                {Object.entries(itemsByStore).map(([sId, items]) => (
-                  <div key={sId} className="space-y-3 pb-5 border-b border-[var(--tt-border-subtle)] last:border-0 last:pb-0">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
+                {Object.entries(itemsByStore).map(([sId, items]) => {
+                  const isStoreSelected = activeStoreIds.includes(sId);
+                  const displayStoreName = storeNames[sId] || `Tienda (ID: ${sId.slice(0, 8)})`;
+                  return (
+                  <div
+                    key={sId}
+                    className={`space-y-3 pb-5 border-b border-[var(--tt-border-subtle)] last:border-0 last:pb-0 transition-opacity duration-200 ${
+                      isStoreSelected ? "opacity-100" : "opacity-50"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="flex items-center gap-2 cursor-pointer select-none min-w-0">
+                        {storeIds.length > 1 && (
+                          <input
+                            type="radio"
+                            name="checkout-store-selector"
+                            checked={isStoreSelected}
+                            onChange={() => setSelectedStoreId(sId)}
+                            aria-label={t("include_store_aria", { store: displayStoreName })}
+                            className="w-4 h-4 accent-[#E10E0E] cursor-pointer shrink-0"
+                          />
+                        )}
                         <IconStore className="w-4 h-4 text-[var(--tt-text-muted)] shrink-0" />
-                        <span className="text-xs font-bold text-[var(--tt-text-main)] tracking-wide">
-                          {storeNames[sId] || `Tienda (ID: ${sId.slice(0, 8)})`}
+                        <span className="text-xs font-bold text-[var(--tt-text-main)] tracking-wide truncate">
+                          {displayStoreName}
                         </span>
-                      </div>
-                      <span className="text-[10px] font-bold text-emerald-500 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                        {t("store_verified")}
-                      </span>
+                      </label>
+                      {isStoreSelected ? (
+                        <span className="text-[10px] font-bold text-emerald-500 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 shrink-0">
+                          {t("store_verified")}
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20 shrink-0">
+                          {t("store_excluded_badge")}
+                        </span>
+                      )}
                     </div>
 
                     {/* Cartas de esta tienda */}
@@ -981,7 +1051,8 @@ const CheckoutWebpay = () => {
                       ))}
                     </div>
 
-                    {/* Selector de Envío para esta Tienda */}
+                    {/* Selector de Envío para esta Tienda (solo si está seleccionada) */}
+                    {isStoreSelected && (
                     <div className="pt-2">
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--tt-text-muted)]">
@@ -1085,15 +1156,17 @@ const CheckoutWebpay = () => {
                         )}
                       </div>
                     </div>
+                    )}
                   </div>
-                ))}
+                  );
+                })}
 
                 {/* Desglose Financiero */}
                 <div className="pt-4 border-t border-[var(--tt-border-medium)] space-y-2.5 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="text-[var(--tt-text-muted)]">{t("subtotal_vat")}</span>
                     <span className="font-mono font-bold text-[var(--tt-text-main)]">
-                      ${Math.round(total).toLocaleString("es-CL")} CLP
+                      ${Math.round(activeTotal).toLocaleString("es-CL")} CLP
                     </span>
                   </div>
 

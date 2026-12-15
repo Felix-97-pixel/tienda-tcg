@@ -215,6 +215,12 @@ export const cart = createSlice({
       state.appliedCoupons = [];
       saveCartToStorage(state);
     },
+    removeItemsByStoreIds: (state, action: PayloadAction<string[]>) => {
+      const storeSet = new Set(action.payload);
+      state.items = state.items.filter((item) => !storeSet.has(item.storeId || "unknown"));
+      state.appliedCoupons = state.appliedCoupons.filter((c) => !storeSet.has(c.storeId));
+      saveCartToStorage(state);
+    },
     applyCoupon: (state, action: PayloadAction<AppliedCoupon>) => {
       // Evitar agregar el mismo cupón dos veces
       state.appliedCoupons = state.appliedCoupons.filter(c => c.code !== action.payload.code);
@@ -313,6 +319,7 @@ export const {
   removeItemFromCart,
   updateCartItemQuantity,
   removeAllItemsFromCart,
+  removeItemsByStoreIds,
   applyCoupon,
   removeCoupon,
   clearCoupons,

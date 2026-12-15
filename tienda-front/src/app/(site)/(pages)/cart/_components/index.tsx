@@ -92,12 +92,54 @@ const Cart = () => {
                 <div className="col-span-1 text-right">{t("table_header_action")}</div>
               </div>
 
-              {/* Items List */}
-              <div className="divide-y divide-[var(--tt-border-subtle)]">
-                {cartItems.map((item, key) => (
-                  <SingleItem item={item} key={key} />
-                ))}
-              </div>
+              {/* Items List (agrupados por tienda si hay > 1 tienda) */}
+              {(() => {
+                const groups: Record<string, { name: string; items: typeof cartItems }> = {};
+                cartItems.forEach((item) => {
+                  const sId = item.storeId || "unknown";
+                  if (!groups[sId]) {
+                    groups[sId] = {
+                      name: item.storeName || `Tienda (${sId.slice(0, 8)})`,
+                      items: [],
+                    };
+                  }
+                  groups[sId].items.push(item);
+                });
+                const entries = Object.entries(groups);
+                if (entries.length <= 1) {
+                  return (
+                    <div className="divide-y divide-[var(--tt-border-subtle)]">
+                      {cartItems.map((item, key) => (
+                        <SingleItem item={item} key={key} />
+                      ))}
+                    </div>
+                  );
+                }
+                return (
+                  <div className="divide-y divide-[var(--tt-border-medium)]">
+                    {entries.map(([sId, group]) => (
+                      <div key={sId}>
+                        <div className="px-6 py-3 bg-[var(--tt-bg-subtle)]/70 border-b border-[var(--tt-border-subtle)] flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs font-extrabold text-[var(--tt-text-main)] tracking-wide">
+                            {group.name}
+                          </span>
+                          <Link
+                            href={`/checkout?store=${encodeURIComponent(sId)}`}
+                            className="px-3 py-1.5 rounded-lg bg-[#E10E0E]/10 hover:bg-[#E10E0E] text-[#E10E0E] hover:text-white border border-[#E10E0E]/30 text-[11px] font-bold transition-all"
+                          >
+                            {t("buy_only_this_store")} →
+                          </Link>
+                        </div>
+                        <div className="divide-y divide-[var(--tt-border-subtle)]">
+                          {group.items.map((item, key) => (
+                            <SingleItem item={item} key={`${sId}-${key}`} />
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Bottom Row: Coupons & Summary */}

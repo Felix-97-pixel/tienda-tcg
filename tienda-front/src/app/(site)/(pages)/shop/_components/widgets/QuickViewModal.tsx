@@ -1,6 +1,7 @@
 "use client";
 import { API_URL } from "@/utils/api";
 import { useEffect, useState, useMemo } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 
 import { useModalContext } from "@/app/context/QuickViewModalContext";
 import { AppDispatch, useAppSelector } from "@/redux/store";
@@ -163,12 +164,23 @@ const QuickViewModal = () => {
   }, [isModalOpen, closeModal]);
 
   return (
-    <div
-      className={`${isModalOpen ? "z-99999" : "hidden"
-        } fixed top-0 left-0 overflow-y-auto no-scrollbar w-full h-screen sm:py-20 xl:py-25 2xl:py-[230px] bg-dark/70 sm:px-8 px-4 py-5`}
-    >
-      <div className="flex items-center justify-center ">
-        <div className="w-full max-w-[1100px] rounded-xl shadow-3 bg-[#1a1d24] p-7.5 relative modal-content">
+    <AnimatePresence>
+      {isModalOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="z-99999 fixed top-0 left-0 overflow-y-auto no-scrollbar w-full h-screen sm:py-20 xl:py-25 2xl:py-[230px] bg-dark/70 backdrop-blur-sm sm:px-8 px-4 py-5"
+        >
+          <div className="flex items-center justify-center ">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="w-full max-w-[1100px] rounded-xl shadow-3 bg-[#1a1d24] p-7.5 relative modal-content"
+            >
           <button
             onClick={() => closeModal()}
             aria-label={t("close_modal_aria")}
@@ -387,9 +399,11 @@ const QuickViewModal = () => {
               </div>
             </div>
           </div>
-        </div>
-      </div>
-    </div>
+            </motion.div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };
 

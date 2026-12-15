@@ -143,6 +143,7 @@
     "emptyDescription": "You haven't added cards or sealed items yet.",
     "continueShopping": "Browse Catalog",
     "checkout": "Proceed to Checkout",
+    "buy_only_this_store": "Buy only this store",
     "subtotal": "Subtotal",
     "total": "Total to Pay",
     "quantity": "Quantity",
@@ -385,6 +386,9 @@
     "meta_result_title": "Payment Result | TapTrade TCG",
     "meta_result_description": "Status of your Mercado Pago transaction",
     "multistore_split_notice_title": "Multi-store checkout ({count} stores)",
+    "include_store_aria": "Include {store} in this purchase",
+    "store_excluded_badge": "Saved for later",
+    "select_at_least_one_store": "Select at least one store to continue to payment.",
     "multistore_split_notice_desc": "Continuing will reserve your cards for 15 minutes and open the per-store Mercado Pago checkout hub so you can pay each store directly without losing stock.",
     "mercadopago_multistore_btn": "Reserve & Pay {count} Stores"
   },

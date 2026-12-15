@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useCartModalContext } from "@/app/context/CartSidebarModalContext";
 import { useDeckImportContext } from "@/app/context/DeckImportContext";
 import {
@@ -42,17 +43,23 @@ const CartSidebarModal = () => {
   }, [isCartModalOpen, isDeckImportOpen, closeCartModal]);
 
   return (
-    <div
-      className={`fixed inset-0 z-[99999] overflow-hidden bg-black/80 backdrop-blur-md transition-opacity duration-300 ${
-        isCartModalOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-      }`}
-    >
-      <div className="absolute inset-y-0 right-0 max-w-full flex pl-10">
-        <div
-          className={`w-screen max-w-md bg-[var(--tt-bg-canvas)] border-l border-[var(--tt-border-medium)] shadow-2xl flex flex-col transform transition-transform duration-300 ease-in-out modal-content ${
-            isCartModalOpen ? "translate-x-0" : "translate-x-full"
-          }`}
+    <AnimatePresence>
+      {isCartModalOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="fixed inset-0 z-[99999] overflow-hidden bg-black/80 backdrop-blur-md"
         >
+          <div className="absolute inset-y-0 right-0 max-w-full flex pl-10">
+            <motion.div
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "spring", stiffness: 360, damping: 34 }}
+              className="w-screen max-w-md bg-[var(--tt-bg-canvas)] border-l border-[var(--tt-border-medium)] shadow-2xl flex flex-col modal-content"
+            >
           {/* Header */}
           <div className="px-6 py-5 border-b border-[var(--tt-border-medium)] bg-[var(--tt-bg-surface)] flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2.5">
@@ -152,9 +159,11 @@ const CartSidebarModal = () => {
               </div>
             </div>
           )}
-        </div>
-      </div>
-    </div>
+            </motion.div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };
 
