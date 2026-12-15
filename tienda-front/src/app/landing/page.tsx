@@ -3,8 +3,20 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useTranslations, useMessages } from "next-intl";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import PricingSection from "@/app/landing/_components/Marketing/PricingSection";
 import SystemShowcase from "@/app/landing/_components/Marketing/SystemShowcase";
+import {
+  AnimatedCounter,
+  InfiniteMarquee,
+  ParallaxOrb,
+  Reveal,
+  ScrollProgressBar,
+  SpotlightCard,
+  StaggerContainer,
+  StaggerItem,
+  TiltCard3D,
+} from "@/app/landing/_components/Marketing/MotionPrimitives";
 import {
   IconSparkles,
   IconShieldCheck,
@@ -186,11 +198,24 @@ export default function MarketingPage() {
   ];
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="w-full relative overflow-hidden bg-[var(--tt-bg-canvas)] text-[var(--tt-text-main)] selection:bg-[#E10E0E] selection:text-white transition-colors duration-200">
-      {/* Dynamic Background Atmosphere */}
-      <div className="absolute top-[-10%] left-[-15%] w-[60%] h-[60%] bg-[#E10E0E]/10 rounded-full blur-[140px] pointer-events-none z-0" />
-      <div className="absolute top-[30%] right-[-15%] w-[50%] h-[50%] bg-blue-600/10 rounded-full blur-[140px] pointer-events-none z-0" />
-      <div className="absolute bottom-[10%] left-[10%] w-[45%] h-[45%] bg-amber-500/5 rounded-full blur-[160px] pointer-events-none z-0" />
+      {/* Top Scroll Reading Progress */}
+      <ScrollProgressBar />
+
+      {/* Dynamic Background Atmosphere with Subtle Scroll Parallax */}
+      <ParallaxOrb
+        offsetY={140}
+        className="absolute top-[-10%] left-[-15%] w-[60%] h-[60%] bg-[#E10E0E]/10 rounded-full blur-[140px] pointer-events-none z-0"
+      />
+      <ParallaxOrb
+        offsetY={-120}
+        className="absolute top-[30%] right-[-15%] w-[50%] h-[50%] bg-blue-600/10 rounded-full blur-[140px] pointer-events-none z-0"
+      />
+      <ParallaxOrb
+        offsetY={90}
+        className="absolute bottom-[10%] left-[10%] w-[45%] h-[45%] bg-amber-500/5 rounded-full blur-[160px] pointer-events-none z-0"
+      />
 
       {/* Subtle Matrix Grid */}
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff04_1px,transparent_1px),linear-gradient(to_bottom,#ffffff04_1px,transparent_1px)] bg-[size:4rem_4rem] pointer-events-none z-0"></div>
@@ -199,15 +224,25 @@ export default function MarketingPage() {
       <section className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 md:pt-24 pb-20">
         <div className="flex flex-col items-center text-center">
           {/* Official Launch Badge */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-medium)] mb-8 backdrop-blur-md shadow-lg hover:border-red-500/40 transition-all">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-medium)] mb-8 backdrop-blur-md shadow-lg hover:border-red-500/40 transition-all"
+          >
             <span className="flex w-2 h-2 rounded-full bg-[#E10E0E] animate-pulse"></span>
             <span className="text-xs font-semibold text-[var(--tt-text-main)] tracking-wide uppercase">
               {t("hero.badge")}
             </span>
-          </div>
+          </motion.div>
 
           {/* Master Headline */}
-          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight text-[var(--tt-text-main)] max-w-5xl leading-[1.08] mb-6">
+          <motion.h1
+            initial={{ opacity: 0, y: 22 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+            className="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight text-[var(--tt-text-main)] max-w-5xl leading-[1.08] mb-6"
+          >
             {t("hero.title_prefix")}{" "}
             <span className="text-[var(--tt-text-main)]">
               {t("hero.title_highlight1")}
@@ -216,15 +251,25 @@ export default function MarketingPage() {
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-600 via-rose-500 to-amber-500">
               {t("hero.title_highlight2")}
             </span>
-          </h1>
+          </motion.h1>
 
           {/* Subtitle */}
-          <p className="text-base sm:text-xl text-[var(--tt-text-muted)] max-w-3xl mb-10 leading-relaxed font-normal">
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            className="text-base sm:text-xl text-[var(--tt-text-muted)] max-w-3xl mb-10 leading-relaxed font-normal"
+          >
             {t("hero.subtitle")}
-          </p>
+          </motion.p>
 
           {/* Action CTAs */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto mb-16">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto mb-16"
+          >
             <Link
               href="/shop"
               className="w-full sm:w-auto px-8 py-4 bg-[#E10E0E] hover:bg-[#F23030] text-white font-extrabold text-sm rounded-2xl shadow-xl shadow-[#E10E0E]/30 hover:shadow-2xl hover:shadow-[#E10E0E]/50 active:scale-95 transition-all flex items-center justify-center gap-2 group cursor-pointer"
@@ -239,10 +284,16 @@ export default function MarketingPage() {
               <IconStore className="w-4 h-4 text-amber-500" />
               {t("hero.cta_create_store")}
             </Link>
-          </div>
+          </motion.div>
 
           {/* FLOATING HOLOGRAPHIC VAULT SHOWCASE */}
-          <div id="marketplace" className="w-full max-w-5xl relative mt-4 scroll-mt-28">
+          <motion.div
+            id="marketplace"
+            initial={{ opacity: 0, y: 28 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.65, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="w-full max-w-5xl relative mt-4 scroll-mt-28"
+          >
             <div className="absolute inset-0 bg-gradient-to-t from-[#E10E0E]/20 via-blue-600/10 to-transparent blur-3xl -z-10 rounded-3xl"></div>
 
             <div className="rounded-3xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] p-6 sm:p-8 backdrop-blur-xl shadow-2xl">
@@ -257,51 +308,58 @@ export default function MarketingPage() {
                   </div>
                 </div>
 
-                {/* Filter Pills */}
+                {/* Filter Pills with Sliding Active Indicator */}
                 <div className="flex items-center gap-1 p-1 rounded-xl bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-medium)] self-start sm:self-auto">
-                  <button
-                    type="button"
-                    onClick={() => setVaultCategory("featured")}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      vaultCategory === "featured"
-                        ? "bg-[#E10E0E] text-white shadow-md shadow-[#E10E0E]/30"
-                        : "text-[var(--tt-text-muted)] hover:text-[var(--tt-text-main)]"
-                    }`}
-                  >
-                    {t("vault.cat_featured")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setVaultCategory("magic")}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      vaultCategory === "magic"
-                        ? "bg-[#E10E0E] text-white shadow-md shadow-[#E10E0E]/30"
-                        : "text-[var(--tt-text-muted)] hover:text-[var(--tt-text-main)]"
-                    }`}
-                  >
-                    {t("vault.cat_magic")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setVaultCategory("riftbound")}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      vaultCategory === "riftbound"
-                        ? "bg-[#E10E0E] text-white shadow-md shadow-[#E10E0E]/30"
-                        : "text-[var(--tt-text-muted)] hover:text-[var(--tt-text-main)]"
-                    }`}
-                  >
-                    {t("vault.cat_riftbound")}
-                  </button>
+                  {(
+                    [
+                      { id: "featured", label: t("vault.cat_featured") },
+                      { id: "magic", label: t("vault.cat_magic") },
+                      { id: "riftbound", label: t("vault.cat_riftbound") },
+                    ] as const
+                  ).map((tab) => {
+                    const isActive = vaultCategory === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setVaultCategory(tab.id)}
+                        className={`relative px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                          isActive
+                            ? "text-white"
+                            : "text-[var(--tt-text-muted)] hover:text-[var(--tt-text-main)]"
+                        }`}
+                      >
+                        {isActive && (
+                          <motion.span
+                            layoutId="vault-active-pill"
+                            transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                            className="absolute inset-0 rounded-lg bg-[#E10E0E] shadow-md shadow-[#E10E0E]/30 z-0"
+                          />
+                        )}
+                        <span className="relative z-10">{tab.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Cards Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+              {/* Cards Grid with 3D Tilt & Smooth Filter Transitions */}
+              <motion.div layout className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                <AnimatePresence mode="popLayout">
                 {displayedVaultCards.map((card) => (
-                  <Link
+                  <motion.div
                     key={card.id}
+                    layout
+                    initial={{ opacity: 0, scale: 0.94, y: 12 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.94, y: -8 }}
+                    transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                    className="h-full"
+                  >
+                  <TiltCard3D isFoil={card.isFoil}>
+                  <Link
                     href={`/shop?search=${encodeURIComponent(card.searchQuery)}`}
-                    className={`group relative rounded-2xl bg-[var(--tt-bg-subtle)] border transition-all duration-300 hover:-translate-y-1.5 p-4 flex flex-col justify-between text-left ${
+                    className={`group relative h-full rounded-2xl bg-[var(--tt-bg-subtle)] border transition-all duration-300 p-4 flex flex-col justify-between text-left ${
                       card.isFoil
                         ? "border-red-500/40 hover:border-[#E10E0E] shadow-xl shadow-[#E10E0E]/10"
                         : "border-[var(--tt-border-medium)] hover:border-red-500/30 shadow-lg"
@@ -363,8 +421,11 @@ export default function MarketingPage() {
                       </div>
                     </div>
                   </Link>
+                  </TiltCard3D>
+                  </motion.div>
                 ))}
-              </div>
+                </AnimatePresence>
+              </motion.div>
 
               {/* Bottom Quick-Link */}
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 pt-5 border-t border-[var(--tt-border-subtle)] bg-[var(--tt-bg-subtle)] p-4 rounded-2xl">
@@ -388,11 +449,19 @@ export default function MarketingPage() {
               {/* Live Platform Stats */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8 pt-6 border-t border-[var(--tt-border-subtle)]">
                 <div className="text-center md:text-left">
-                  <span className="text-2xl sm:text-3xl font-black text-[var(--tt-text-main)] font-mono block">+850</span>
+                  <AnimatedCounter
+                    target={850}
+                    prefix="+"
+                    className="text-2xl sm:text-3xl font-black text-[var(--tt-text-main)] font-mono block"
+                  />
                   <span className="text-xs text-[var(--tt-text-muted)]">{t("vault.stat_expansions")}</span>
                 </div>
                 <div className="text-center md:text-left">
-                  <span className="text-2xl sm:text-3xl font-black text-[var(--tt-text-main)] font-mono block">100%</span>
+                  <AnimatedCounter
+                    target={100}
+                    suffix="%"
+                    className="text-2xl sm:text-3xl font-black text-[var(--tt-text-main)] font-mono block"
+                  />
                   <span className="text-xs text-[var(--tt-text-muted)]">{t("vault.stat_stores")}</span>
                 </div>
                 <div className="text-center md:text-left">
@@ -405,13 +474,13 @@ export default function MarketingPage() {
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
 
-      {/* TCG GAMES SHOWCASE - Flat Logo Bar */}
-      <section className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 border-t border-[var(--tt-border-subtle)]">
-        <div className="text-center mb-8">
+      {/* TCG GAMES SHOWCASE - Infinite Marquee */}
+      <section className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 border-t border-[var(--tt-border-subtle)]">
+        <Reveal className="text-center mb-8">
           <span className="text-xs font-bold uppercase tracking-widest text-[#E10E0E] block mb-2">
             {t("games.badge")}
           </span>
@@ -421,32 +490,31 @@ export default function MarketingPage() {
           <p className="text-[var(--tt-text-muted)] text-sm mt-2 max-w-2xl mx-auto">
             {t("games.subtitle")}
           </p>
-        </div>
+        </Reveal>
 
-        {/* 3-3-2 Grid (3 on row 1, 3 on row 2, 2 centered on row 3) with enlarged flat logos */}
-        <div className="flex flex-wrap justify-center items-center gap-y-10 sm:gap-y-12 gap-x-6 sm:gap-x-12 max-w-5xl mx-auto py-4">
+        <InfiniteMarquee durationSeconds={30}>
           {tcgGames.map((game) => (
             <Link
               key={game.name}
               href={game.href}
-              className="group relative flex flex-col items-center justify-center py-4 px-3 w-[calc(50%-1rem)] sm:w-[calc(33.333%-2rem)] max-w-[240px] transition-all duration-300 cursor-pointer shrink-0"
+              className="group relative flex flex-col items-center justify-center py-4 px-4 w-[160px] sm:w-[200px] transition-all duration-300 cursor-pointer shrink-0"
               title={game.name}
             >
               {/* Soon Badge */}
               {game.isSoon && (
-                <span className="absolute top-0 right-1 sm:right-3 px-2 py-0.5 rounded text-[10px] font-mono font-black uppercase tracking-wider bg-rose-500/15 dark:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/30 dark:border-rose-500/40 shadow-sm z-20">
+                <span className="absolute top-0 right-1 px-2 py-0.5 rounded text-[10px] font-mono font-black uppercase tracking-wider bg-rose-500/15 dark:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/30 dark:border-rose-500/40 shadow-sm z-20">
                   {t("games.soon")}
                 </span>
               )}
 
-              {/* Original Logo (Large, full authentic color, crisp contrast in both themes) */}
+              {/* Original Logo */}
               <div className="relative h-16 sm:h-20 w-full flex items-center justify-center">
                 <Image
                   src={game.logo}
                   alt={game.name}
                   width={220}
                   height={75}
-                  className={`max-h-12 sm:max-h-16 w-auto max-w-[150px] sm:max-w-[200px] object-contain transition-all duration-300 opacity-90 group-hover:opacity-100 group-hover:scale-110 drop-shadow-sm ${
+                  className={`max-h-12 sm:max-h-16 w-auto max-w-[150px] sm:max-w-[185px] object-contain transition-all duration-300 opacity-90 group-hover:opacity-100 group-hover:scale-110 drop-shadow-sm ${
                     game.invertInLight ? "filter invert dark:invert-0" : ""
                   }`}
                   unoptimized={true}
@@ -459,12 +527,12 @@ export default function MarketingPage() {
               <span className="sr-only">{game.name}</span>
             </Link>
           ))}
-        </div>
+        </InfiniteMarquee>
       </section>
 
       {/* INTERACTIVE DUAL AUDIENCE SWITCHER */}
       <section id="for-stores" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-[var(--tt-border-subtle)]">
-        <div className="text-center mb-10">
+        <Reveal className="text-center mb-10">
           <span className="text-xs font-bold uppercase tracking-widest text-[#E10E0E] block mb-2">
             {t("audience.badge")}
           </span>
@@ -476,30 +544,56 @@ export default function MarketingPage() {
             <button
               type="button"
               onClick={() => setActiveTab("players")}
-              className={`px-5 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+              className={`relative px-5 py-2.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer ${
                 activeTab === "players"
-                  ? "bg-[#E10E0E] text-white shadow-lg shadow-[#E10E0E]/30"
+                  ? "text-white"
                   : "text-[var(--tt-text-muted)] hover:text-[var(--tt-text-main)]"
               }`}
             >
-              <IconCard className="w-4 h-4" /> {t("audience.tab_players")}
+              {activeTab === "players" && (
+                <motion.span
+                  layoutId="audience-active-pill"
+                  transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                  className="absolute inset-0 rounded-xl bg-[#E10E0E] shadow-lg shadow-[#E10E0E]/30 z-0"
+                />
+              )}
+              <span className="relative z-10 flex items-center gap-2">
+                <IconCard className="w-4 h-4" /> {t("audience.tab_players")}
+              </span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("stores")}
-              className={`px-5 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+              className={`relative px-5 py-2.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer ${
                 activeTab === "stores"
-                  ? "bg-[#E10E0E] text-white shadow-lg shadow-[#E10E0E]/30"
+                  ? "text-white"
                   : "text-[var(--tt-text-muted)] hover:text-[var(--tt-text-main)]"
               }`}
             >
-              <IconStore className="w-4 h-4" /> {t("audience.tab_stores")}
+              {activeTab === "stores" && (
+                <motion.span
+                  layoutId="audience-active-pill"
+                  transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                  className="absolute inset-0 rounded-xl bg-[#E10E0E] shadow-lg shadow-[#E10E0E]/30 z-0"
+                />
+              )}
+              <span className="relative z-10 flex items-center gap-2">
+                <IconStore className="w-4 h-4" /> {t("audience.tab_stores")}
+              </span>
             </button>
           </div>
-        </div>
+        </Reveal>
 
+        <AnimatePresence mode="wait">
         {activeTab === "players" ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-in fade-in duration-300">
+          <motion.div
+            key="players-grid"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+          >
             <div className="p-8 rounded-3xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] hover:border-red-500/40 transition-all flex flex-col justify-between shadow-sm">
               <div>
                 <div className="w-12 h-12 rounded-2xl bg-red-600/15 border border-red-500/30 flex items-center justify-center text-red-500 mb-6">
@@ -551,9 +645,16 @@ export default function MarketingPage() {
                 {t("audience.players.pickup_footer")}
               </div>
             </div>
-          </div>
+          </motion.div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 animate-in fade-in duration-300">
+          <motion.div
+            key="stores-grid"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
+          >
             {/* 1. POS */}
             <div className="p-8 rounded-3xl bg-[var(--tt-bg-surface)] border border-red-500/30 hover:border-red-500/50 shadow-[0_0_30px_rgba(225,14,14,0.12)] transition-all flex flex-col justify-between relative overflow-hidden">
               <div className="absolute top-4 right-4 px-2.5 py-1 rounded-full bg-red-500/20 text-[#FF5555] border border-red-500/30 text-[9px] font-mono font-bold uppercase tracking-wider">
@@ -640,8 +741,9 @@ export default function MarketingPage() {
                 {t("audience.stores.holding_footer")}
               </div>
             </div>
-          </div>
+          </motion.div>
         )}
+        </AnimatePresence>
       </section>
 
       {/* SYSTEM SHOWCASE */}
@@ -651,7 +753,7 @@ export default function MarketingPage() {
 
       {/* BENTO GRID: CARACTERÍSTICAS TÉCNICAS */}
       <section id="features" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-[var(--tt-border-subtle)]">
-        <div className="text-center mb-16">
+        <Reveal className="text-center mb-16">
           <span className="text-xs font-bold uppercase tracking-widest text-[#E10E0E] block mb-2">
             {t("features.badge")}
           </span>
@@ -661,13 +763,14 @@ export default function MarketingPage() {
           <p className="text-[var(--tt-text-muted)] text-base max-w-2xl mx-auto mt-3">
             {t("features.subtitle")}
           </p>
-        </div>
+        </Reveal>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Flagship Bento Card: POS Mostrador */}
-          <div
+          <SpotlightCard
             id="pos"
-            className="md:col-span-3 p-8 sm:p-10 rounded-3xl bg-[var(--tt-bg-surface)] dark:bg-gradient-to-br dark:from-[#141824] dark:via-[#0E121B] dark:to-[#1A0E13] border-2 border-red-500/40 hover:border-red-500/60 shadow-[0_0_50px_rgba(225,14,14,0.12)] transition-all relative overflow-hidden group scroll-mt-28"
+            spotlightColor="rgba(225, 14, 14, 0.14)"
+            className="md:col-span-3 p-8 sm:p-10 rounded-3xl bg-[var(--tt-bg-surface)] dark:bg-gradient-to-br dark:from-[#141824] dark:via-[#0E121B] dark:to-[#1A0E13] border-2 border-red-500/40 hover:border-red-500/60 shadow-[0_0_50px_rgba(225,14,14,0.12)] transition-all group scroll-mt-28"
           >
             <div className="absolute top-0 right-0 w-96 h-96 bg-red-600/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20 group-hover:bg-red-600/15 transition-all"></div>
             <div className="absolute bottom-0 left-1/3 w-80 h-80 bg-blue-600/5 rounded-full blur-3xl pointer-events-none"></div>
@@ -811,10 +914,13 @@ export default function MarketingPage() {
                 </div>
               </div>
             </div>
-          </div>
+          </SpotlightCard>
 
           {/* Bento 1: Shield */}
-          <div className="md:col-span-2 p-8 rounded-3xl bg-[var(--tt-bg-surface)] dark:bg-gradient-to-br dark:from-[#0E121B] dark:via-[#0B1516] dark:to-[#0A1A17] border border-emerald-500/30 hover:border-emerald-500/50 shadow-[0_0_40px_rgba(16,185,129,0.06)] transition-all relative overflow-hidden group">
+          <SpotlightCard
+            spotlightColor="rgba(16, 185, 129, 0.14)"
+            className="md:col-span-2 p-8 rounded-3xl bg-[var(--tt-bg-surface)] dark:bg-gradient-to-br dark:from-[#0E121B] dark:via-[#0B1516] dark:to-[#0A1A17] border border-emerald-500/30 hover:border-emerald-500/50 shadow-[0_0_40px_rgba(16,185,129,0.06)] transition-all group"
+          >
             <div className="relative z-10">
               <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-500 dark:text-emerald-400 border border-emerald-500/30 mb-4 inline-flex items-center gap-1.5">
                 <IconShieldCheck className="w-3 h-3 text-emerald-500 dark:text-emerald-400" />
@@ -830,10 +936,13 @@ export default function MarketingPage() {
                 <span>{t("features.bento_shield_p3")}</span>
               </div>
             </div>
-          </div>
+          </SpotlightCard>
 
           {/* Bento 2: F29 */}
-          <div className="p-8 rounded-3xl bg-[var(--tt-bg-surface)] dark:bg-gradient-to-br dark:from-[#0E121B] dark:via-[#0E1724] dark:to-[#0B1A24] border border-cyan-500/30 hover:border-cyan-500/50 shadow-[0_0_40px_rgba(6,182,212,0.06)] transition-all flex flex-col justify-between">
+          <SpotlightCard
+            spotlightColor="rgba(6, 182, 212, 0.14)"
+            className="p-8 rounded-3xl bg-[var(--tt-bg-surface)] dark:bg-gradient-to-br dark:from-[#0E121B] dark:via-[#0E1724] dark:to-[#0B1A24] border border-cyan-500/30 hover:border-cyan-500/50 shadow-[0_0_40px_rgba(6,182,212,0.06)] transition-all"
+          >
             <div>
               <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-cyan-500/20 text-cyan-500 dark:text-cyan-400 border border-cyan-500/30 mb-4 inline-flex items-center gap-1.5">
                 <IconReceipt className="w-3 h-3 text-cyan-500 dark:text-cyan-400" />
@@ -847,10 +956,13 @@ export default function MarketingPage() {
             <div className="pt-4 border-t border-cyan-500/20 text-xs text-cyan-500 dark:text-cyan-400 font-mono">
               {t("features.bento_f29_p")}
             </div>
-          </div>
+          </SpotlightCard>
 
           {/* Bento 3: Holding */}
-          <div className="p-8 rounded-3xl bg-[var(--tt-bg-surface)] border border-purple-500/30 hover:border-purple-500/50 transition-all flex flex-col justify-between">
+          <SpotlightCard
+            spotlightColor="rgba(168, 85, 247, 0.14)"
+            className="p-8 rounded-3xl bg-[var(--tt-bg-surface)] border border-purple-500/30 hover:border-purple-500/50 transition-all"
+          >
             <div>
               <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-500/20 text-purple-500 dark:text-purple-400 border border-purple-500/30 mb-4 inline-flex items-center gap-1.5">
                 <IconStore className="w-3 h-3 text-purple-500 dark:text-purple-400" />
@@ -864,10 +976,13 @@ export default function MarketingPage() {
             <div className="pt-4 border-t border-purple-500/20 text-xs text-purple-500 dark:text-purple-400 font-mono">
               {t("features.bento_branch_p")}
             </div>
-          </div>
+          </SpotlightCard>
 
           {/* Bento 4: Vitrina */}
-          <div className="md:col-span-2 p-8 rounded-3xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] hover:border-[var(--tt-border-subtle)] transition-all relative overflow-hidden group">
+          <SpotlightCard
+            spotlightColor="rgba(59, 130, 246, 0.14)"
+            className="md:col-span-2 p-8 rounded-3xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] hover:border-[var(--tt-border-subtle)] transition-all group"
+          >
             <div className="relative z-10">
               <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-blue-600/20 text-blue-500 dark:text-blue-400 border border-blue-500/30 mb-4 inline-block">
                 {t("features.bento_domain_badge")}
@@ -881,10 +996,13 @@ export default function MarketingPage() {
                 <span>{t("features.bento_domain_p")}</span>
               </div>
             </div>
-          </div>
+          </SpotlightCard>
 
           {/* Bento 5: Radar */}
-          <div className="p-8 rounded-3xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] hover:border-[var(--tt-border-subtle)] transition-all flex flex-col justify-between">
+          <SpotlightCard
+            spotlightColor="rgba(168, 85, 247, 0.12)"
+            className="p-8 rounded-3xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] hover:border-[var(--tt-border-subtle)] transition-all"
+          >
             <div>
               <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-500/20 text-purple-500 dark:text-purple-400 border border-purple-500/30 mb-4 inline-block">
                 {t("features.bento_radar_badge")}
@@ -897,10 +1015,13 @@ export default function MarketingPage() {
             <div className="pt-4 border-t border-[var(--tt-border-subtle)] text-xs text-[var(--tt-text-muted)] font-mono">
               {t("features.bento_radar_p")}
             </div>
-          </div>
+          </SpotlightCard>
 
           {/* Bento 6: Crédito */}
-          <div className="md:col-span-2 p-8 rounded-3xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] hover:border-[var(--tt-border-subtle)] transition-all flex flex-col justify-between">
+          <SpotlightCard
+            spotlightColor="rgba(245, 158, 11, 0.14)"
+            className="md:col-span-2 p-8 rounded-3xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] hover:border-[var(--tt-border-subtle)] transition-all"
+          >
             <div>
               <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-500 dark:text-amber-300 border border-amber-500/30 mb-4 inline-block">
                 {t("features.bento_credit_badge")}
@@ -913,44 +1034,44 @@ export default function MarketingPage() {
             <div className="pt-4 border-t border-[var(--tt-border-subtle)] text-xs text-[var(--tt-text-muted)] font-mono">
               {t("features.bento_credit_p")}
             </div>
-          </div>
+          </SpotlightCard>
         </div>
       </section>
 
       {/* CÓMO FUNCIONA */}
       <section className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-[var(--tt-border-subtle)]">
-        <div className="text-center mb-16">
+        <Reveal className="text-center mb-16">
           <span className="text-xs font-bold uppercase tracking-widest text-[#E10E0E] block mb-2">
             {t("how_it_works.badge")}
           </span>
           <h2 className="text-3xl sm:text-4xl font-black text-[var(--tt-text-main)]">{t("how_it_works.title")}</h2>
-        </div>
+        </Reveal>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div className="relative p-8 rounded-3xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] text-center shadow-sm">
+        <StaggerContainer className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <StaggerItem className="relative p-8 rounded-3xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] hover:border-[#E10E0E]/40 hover:-translate-y-1 transition-all text-center shadow-sm">
             <div className="w-12 h-12 rounded-full bg-[#E10E0E]/20 text-[#E10E0E] font-mono font-black text-lg flex items-center justify-center mx-auto mb-6 border border-[#E10E0E]/30">
               {t("how_it_works.step1_num")}
             </div>
             <h3 className="text-lg font-bold text-[var(--tt-text-main)] mb-2">{t("how_it_works.step1_title")}</h3>
             <p className="text-[var(--tt-text-muted)] text-sm leading-relaxed">{t("how_it_works.step1_desc")}</p>
-          </div>
+          </StaggerItem>
 
-          <div className="relative p-8 rounded-3xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] text-center shadow-sm">
+          <StaggerItem className="relative p-8 rounded-3xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] hover:border-blue-500/40 hover:-translate-y-1 transition-all text-center shadow-sm">
             <div className="w-12 h-12 rounded-full bg-blue-600/20 text-blue-500 dark:text-blue-400 font-mono font-black text-lg flex items-center justify-center mx-auto mb-6 border border-blue-500/30">
               {t("how_it_works.step2_num")}
             </div>
             <h3 className="text-lg font-bold text-[var(--tt-text-main)] mb-2">{t("how_it_works.step2_title")}</h3>
             <p className="text-[var(--tt-text-muted)] text-sm leading-relaxed">{t("how_it_works.step2_desc")}</p>
-          </div>
+          </StaggerItem>
 
-          <div className="relative p-8 rounded-3xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] text-center shadow-sm">
+          <StaggerItem className="relative p-8 rounded-3xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] hover:border-emerald-500/40 hover:-translate-y-1 transition-all text-center shadow-sm">
             <div className="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-500 dark:text-emerald-400 font-mono font-black text-lg flex items-center justify-center mx-auto mb-6 border border-emerald-500/30">
               {t("how_it_works.step3_num")}
             </div>
             <h3 className="text-lg font-bold text-[var(--tt-text-main)] mb-2">{t("how_it_works.step3_title")}</h3>
             <p className="text-[var(--tt-text-muted)] text-sm leading-relaxed">{t("how_it_works.step3_desc")}</p>
-          </div>
-        </div>
+          </StaggerItem>
+        </StaggerContainer>
       </section>
 
       {/* PRICING SECTION */}
@@ -960,13 +1081,13 @@ export default function MarketingPage() {
 
       {/* FAQ SECTION */}
       <section id="faq" className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-[var(--tt-border-subtle)]">
-        <div className="text-center mb-14">
+        <Reveal className="text-center mb-14">
           <span className="text-xs font-bold uppercase tracking-widest text-[#E10E0E] block mb-2">
             {t("faq_section.badge")}
           </span>
           <h2 className="text-3xl sm:text-4xl font-black text-[var(--tt-text-main)]">{t("faq_section.title")}</h2>
           <p className="text-[var(--tt-text-muted)] text-sm mt-2">{t("faq_section.subtitle")}</p>
-        </div>
+        </Reveal>
 
         <div className="space-y-3.5">
           {(showAllFaqs ? faqs : faqs.slice(0, 4)).map((faq, index) => {
@@ -979,18 +1100,28 @@ export default function MarketingPage() {
                 <button
                   type="button"
                   onClick={() => setOpenFaq(isOpen ? null : index)}
-                  className="w-full p-5 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-[var(--tt-text-main)] hover:text-red transition-colors"
+                  className="w-full p-5 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-[var(--tt-text-main)] hover:text-red transition-colors cursor-pointer"
                 >
                   <span>{faq.q}</span>
-                  <span className={`text-xl transition-transform font-mono ${isOpen ? "rotate-45 text-[#E10E0E]" : "text-[var(--tt-text-muted)]"}`}>
+                  <span className={`text-xl transition-transform duration-300 font-mono ${isOpen ? "rotate-45 text-[#E10E0E]" : "text-[var(--tt-text-muted)]"}`}>
                     +
                   </span>
                 </button>
-                {isOpen && (
-                  <div className="px-5 pb-5 text-xs sm:text-sm text-[var(--tt-text-muted)] leading-relaxed border-t border-[var(--tt-border-subtle)] pt-3 animate-in fade-in duration-200">
-                    {faq.a}
-                  </div>
-                )}
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                      className="overflow-hidden"
+                    >
+                      <div className="px-5 pb-5 text-xs sm:text-sm text-[var(--tt-text-muted)] leading-relaxed border-t border-[var(--tt-border-subtle)] pt-3">
+                        {faq.a}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             );
           })}
@@ -1001,7 +1132,7 @@ export default function MarketingPage() {
             <button
               type="button"
               onClick={() => setShowAllFaqs(!showAllFaqs)}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[var(--tt-bg-surface)] hover:bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-medium)] text-[var(--tt-text-main)] text-xs sm:text-sm font-bold transition-all shadow-md active:scale-95 group"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[var(--tt-bg-surface)] hover:bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-medium)] text-[var(--tt-text-main)] text-xs sm:text-sm font-bold transition-all shadow-md active:scale-95 group cursor-pointer"
             >
               <span>
                 {showAllFaqs
@@ -1020,6 +1151,7 @@ export default function MarketingPage() {
 
       {/* FINAL CTA BANNER */}
       <section className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <Reveal>
         <div className="relative rounded-3xl bg-gradient-to-r from-red-500/10 via-amber-500/5 to-red-500/10 dark:from-red-950/60 dark:via-[#111522] dark:to-amber-950/40 border border-red-500/30 p-8 sm:p-14 text-center overflow-hidden shadow-2xl">
           <div className="absolute top-0 right-0 w-96 h-96 bg-red-600/10 rounded-full blur-[100px] pointer-events-none"></div>
 
@@ -1050,7 +1182,9 @@ export default function MarketingPage() {
             </Link>
           </div>
         </div>
+        </Reveal>
       </section>
     </div>
+    </MotionConfig>
   );
 }

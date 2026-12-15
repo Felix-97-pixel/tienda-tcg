@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { AnimatePresence, motion } from "framer-motion";
+import { Reveal } from "@/app/landing/_components/Marketing/MotionPrimitives";
 import {
   IconBox,
   IconPosTerminal,
@@ -328,7 +330,7 @@ export default function SystemShowcase() {
   return (
     <section className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-[var(--tt-border-subtle)]">
       {/* Section Header */}
-      <div className="text-center max-w-3xl mx-auto mb-10">
+      <Reveal className="text-center max-w-3xl mx-auto mb-10">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] mb-4 backdrop-blur-md shadow-sm">
           <IconSparkles className="w-3.5 h-3.5 text-[#E10E0E]" />
           <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--tt-text-muted)]">
@@ -344,10 +346,10 @@ export default function SystemShowcase() {
         <p className="text-[var(--tt-text-muted)] text-sm sm:text-base mt-4 leading-relaxed font-normal">
           {t("subtitle")}
         </p>
-      </div>
+      </Reveal>
 
       {/* Tab Switcher Navigation Bar */}
-      <div className="w-full max-w-full mx-auto mb-10 px-2 sm:px-4">
+      <Reveal delay={0.08} className="w-full max-w-full mx-auto mb-10 px-2 sm:px-4">
         <div
           style={{ scrollbarColor: "#E10E0E rgba(255,255,255,0.06)", scrollbarWidth: "thin" }}
           className="w-fit max-w-full mx-auto flex items-center justify-start overflow-x-auto gap-1.5 xl:gap-2 p-2 pb-3 lg:pb-2 rounded-2xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] backdrop-blur-xl shadow-xl [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-white/[0.06] [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:mx-2 [&::-webkit-scrollbar-thumb]:bg-[#E10E0E] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-[#FF2E2E]"
@@ -359,27 +361,36 @@ export default function SystemShowcase() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTabId(tab.id)}
-                className={`flex items-center gap-2 py-2 xl:py-2.5 px-3.5 xl:px-4 rounded-xl text-xs xl:text-sm font-semibold transition-all duration-200 select-none whitespace-nowrap shrink-0 ${
+                className={`relative flex items-center gap-2 py-2 xl:py-2.5 px-3.5 xl:px-4 rounded-xl text-xs xl:text-sm font-semibold transition-colors duration-200 select-none whitespace-nowrap shrink-0 cursor-pointer ${
                   isActive
-                    ? "bg-gradient-to-r from-[#E10E0E] to-[#FF2E2E] text-white font-bold shadow-lg shadow-[#E10E0E]/30 border border-white/10"
+                    ? "text-white font-bold"
                     : "text-[var(--tt-text-muted)] hover:text-[var(--tt-text-main)] hover:bg-[var(--tt-bg-subtle)]"
                 }`}
               >
-                {tab.id === "inventory" && <IconBox className={`w-4 h-4 shrink-0 ${isActive ? "text-white" : "text-[var(--tt-text-muted)]"}`} />}
-                {tab.id === "pos" && <IconPosTerminal className={`w-4 h-4 shrink-0 ${isActive ? "text-white" : "text-[var(--tt-text-muted)]"}`} />}
-                {tab.id === "buylist" && <IconTag className={`w-4 h-4 shrink-0 ${isActive ? "text-white" : "text-[var(--tt-text-muted)]"}`} />}
-                {tab.id === "dashboard" && <IconBarChart className={`w-4 h-4 shrink-0 ${isActive ? "text-white" : "text-[var(--tt-text-muted)]"}`} />}
-                {tab.id === "shield" && <IconShieldCheck className={`w-4 h-4 shrink-0 ${isActive ? "text-white" : "text-[var(--tt-text-muted)]"}`} />}
-                {tab.id === "accounting" && <IconReceipt className={`w-4 h-4 shrink-0 ${isActive ? "text-white" : "text-[var(--tt-text-muted)]"}`} />}
-                <span>{tab.shortLabel}</span>
+                {isActive && (
+                  <motion.span
+                    layoutId="showcase-active-tab"
+                    transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#E10E0E] to-[#FF2E2E] shadow-lg shadow-[#E10E0E]/30 border border-white/10 z-0"
+                  />
+                )}
+                <span className="relative z-10 flex items-center gap-2">
+                  {tab.id === "inventory" && <IconBox className={`w-4 h-4 shrink-0 ${isActive ? "text-white" : "text-[var(--tt-text-muted)]"}`} />}
+                  {tab.id === "pos" && <IconPosTerminal className={`w-4 h-4 shrink-0 ${isActive ? "text-white" : "text-[var(--tt-text-muted)]"}`} />}
+                  {tab.id === "buylist" && <IconTag className={`w-4 h-4 shrink-0 ${isActive ? "text-white" : "text-[var(--tt-text-muted)]"}`} />}
+                  {tab.id === "dashboard" && <IconBarChart className={`w-4 h-4 shrink-0 ${isActive ? "text-white" : "text-[var(--tt-text-muted)]"}`} />}
+                  {tab.id === "shield" && <IconShieldCheck className={`w-4 h-4 shrink-0 ${isActive ? "text-white" : "text-[var(--tt-text-muted)]"}`} />}
+                  {tab.id === "accounting" && <IconReceipt className={`w-4 h-4 shrink-0 ${isActive ? "text-white" : "text-[var(--tt-text-muted)]"}`} />}
+                  <span>{tab.shortLabel}</span>
+                </span>
               </button>
             );
           })}
         </div>
-      </div>
+      </Reveal>
 
       {/* Main Interactive Showcase Window */}
-      <div className="relative">
+      <Reveal delay={0.14} className="relative">
         {/* Dynamic Atmospheric Glow according to the active tab */}
         <div
           className={`absolute inset-0 bg-gradient-to-b ${activeTab.glowColor} blur-3xl -z-10 rounded-3xl opacity-80 transition-all duration-700`}
@@ -415,15 +426,25 @@ export default function SystemShowcase() {
 
           {/* Screenshot Display with Floating Visual Pills */}
           <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full bg-[#080A10] overflow-hidden group">
-            <Image
-              key={activeTab.id}
-              src={activeTab.imageSrc}
-              alt={activeTab.title}
-              fill
-              sizes="(max-width: 1280px) 100vw, 1280px"
-              priority
-              className="object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.01]"
-            />
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeTab.id}
+                initial={{ opacity: 0, scale: 1.02 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.99 }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                className="absolute inset-0"
+              >
+                <Image
+                  src={activeTab.imageSrc}
+                  alt={activeTab.title}
+                  fill
+                  sizes="(max-width: 1280px) 100vw, 1280px"
+                  priority
+                  className="object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.01]"
+                />
+              </motion.div>
+            </AnimatePresence>
 
             {/* Subtle Gradient Vignette to blend into dark layout */}
             <div className="absolute inset-0 bg-gradient-to-t from-[#090C14] via-transparent to-black/10 pointer-events-none" />
@@ -523,7 +544,7 @@ export default function SystemShowcase() {
             </div>
           </div>
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }

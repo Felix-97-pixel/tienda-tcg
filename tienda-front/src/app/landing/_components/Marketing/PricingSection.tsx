@@ -5,6 +5,11 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { PLATFORM_SELLER_COMMISSION_PERCENT } from "@/utils/paymentFees";
 import {
+  Reveal,
+  StaggerContainer,
+  StaggerItem,
+} from "@/app/landing/_components/Marketing/MotionPrimitives";
+import {
   IconPosTerminal,
   IconCheckCircle,
   IconSparkles,
@@ -85,7 +90,7 @@ export default function PricingSection() {
       className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 border-t border-[var(--tt-border-subtle)]"
     >
       {/* Header Section */}
-      <div className="text-center mb-14">
+      <Reveal className="text-center mb-14">
         <div className="inline-flex flex-wrap items-center justify-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] text-[var(--tt-text-muted)] text-xs font-bold mb-4 shadow-sm backdrop-blur-md">
           <IconCheckCircle className="w-4 h-4 text-emerald-500 dark:text-emerald-400 shrink-0" />
           <span>{t("pill_free")}</span>
@@ -103,10 +108,10 @@ export default function PricingSection() {
         <p className="text-[var(--tt-text-muted)] text-base md:text-lg max-w-3xl mx-auto leading-relaxed">
           {t("description", { pct: commissionPct })}
         </p>
-      </div>
+      </Reveal>
 
       {/* Tarjeta Principal Única: $0/mes + Comisión solo por Venta Online */}
-      <div className="relative rounded-3xl p-6 sm:p-10 bg-[var(--tt-bg-surface)] border-2 border-[#E10E0E]/60 shadow-[0_0_60px_rgba(225,14,14,0.12)] overflow-hidden">
+      <Reveal delay={0.08} className="relative rounded-3xl p-6 sm:p-10 bg-[var(--tt-bg-surface)] border-2 border-[#E10E0E]/60 shadow-[0_0_60px_rgba(225,14,14,0.12)] overflow-hidden">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Columna Izquierda: Estructura Transparente */}
           <div className="lg:col-span-7 space-y-6">
@@ -226,12 +231,12 @@ export default function PricingSection() {
             </div>
           </div>
         </div>
-      </div>
+      </Reveal>
 
       {/* Bloques de Soporte y Cumplimiento Tributario F29 */}
-      <div className="mt-10 grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <StaggerContainer className="mt-10 grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Bloque Cumplimiento Tributario F29 y Pago Directo MP Split */}
-        <div className="p-6 md:p-7 rounded-3xl bg-[var(--tt-bg-surface)] border border-cyan-500/30 shadow-sm flex flex-col justify-between gap-4">
+        <StaggerItem className="p-6 md:p-7 rounded-3xl bg-[var(--tt-bg-surface)] border border-cyan-500/30 shadow-sm flex flex-col justify-between gap-4">
           <div className="flex items-start gap-4">
             <div className="w-11 h-11 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-600 dark:text-cyan-400 shrink-0">
               <IconReceipt className="w-5 h-5" />
@@ -253,10 +258,10 @@ export default function PricingSection() {
               </p>
             </div>
           </div>
-        </div>
+        </StaggerItem>
 
         {/* Bloque Soporte Directo e Igualitario */}
-        <div className="p-6 md:p-7 rounded-3xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] shadow-sm flex flex-col justify-between gap-4">
+        <StaggerItem className="p-6 md:p-7 rounded-3xl bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] shadow-sm flex flex-col justify-between gap-4">
           <div className="flex items-start gap-4">
             <div className="w-11 h-11 rounded-2xl bg-[#E10E0E]/15 border border-[#E10E0E]/30 flex items-center justify-center text-[#E10E0E] shrink-0">
               <IconHeadphones className="w-5 h-5" />
@@ -287,11 +292,11 @@ export default function PricingSection() {
               <IconArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
-        </div>
-      </div>
+        </StaggerItem>
+      </StaggerContainer>
 
       {/* Grid de Todos los Módulos Incluidos sin Costo Adicional */}
-      <div className="mt-14 bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] rounded-3xl p-8 md:p-12 shadow-xl">
+      <Reveal className="mt-14 bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] rounded-3xl p-8 md:p-12 shadow-xl">
         <div className="text-center mb-10">
           <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#E10E0E] block mb-2">
             {t("modules.eyebrow")}
@@ -304,11 +309,11 @@ export default function PricingSection() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {includedModules.map((module, idx) => (
-            <div
+            <StaggerItem
               key={idx}
-              className="bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-medium)] rounded-2xl p-5 flex gap-4 items-start hover:border-red-500/40 transition-all group shadow-sm"
+              className="bg-[var(--tt-bg-subtle)] border border-[var(--tt-border-medium)] rounded-2xl p-5 flex gap-4 items-start hover:border-red-500/40 hover:-translate-y-0.5 transition-all group shadow-sm"
             >
               <div className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-[var(--tt-bg-surface)] border border-[var(--tt-border-medium)] group-hover:scale-105 transition-transform shadow-inner">
                 {module.icon}
@@ -326,9 +331,9 @@ export default function PricingSection() {
                   {module.desc}
                 </p>
               </div>
-            </div>
+            </StaggerItem>
           ))}
-        </div>
+        </StaggerContainer>
 
         <div className="mt-8 pt-8 border-t border-[var(--tt-border-subtle)] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--tt-text-muted)]">
           <div className="flex items-center gap-2">
@@ -343,7 +348,7 @@ export default function PricingSection() {
             <IconArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }
